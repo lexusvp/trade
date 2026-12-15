@@ -1,10 +1,11 @@
 import unittest
 from copy import deepcopy
 
-from jsonschema import Draft202012Validator, FormatChecker
-from referencing import Registry, Resource
-
-from app.research_manifest import artifact_digest_matches, manifest_consistency_errors
+from app.research_manifest import (
+    artifact_digest_matches,
+    build_research_manifest_validator,
+    manifest_consistency_errors,
+)
 from test_research_experiment_manifest import load_json
 
 
@@ -17,10 +18,7 @@ class ResearchManifestAdversarialTests(unittest.TestCase):
     def setUpClass(cls):
         schema = load_json("schemas/research-experiment.schema.json")
         common = load_json("schemas/common.schema.json")
-        registry = Registry().with_resource(common["$id"], Resource.from_contents(common))
-        cls.validator = Draft202012Validator(
-            schema, registry=registry, format_checker=FormatChecker()
-        )
+        cls.validator = build_research_manifest_validator(schema, common)
         cls.sample = load_json("examples/research-experiment.sample.json")
 
     def assert_schema_error(self, manifest, path, rule):
@@ -151,7 +149,37 @@ class ResearchManifestAdversarialTests(unittest.TestCase):
             }
             for start in ("2026-12-04T01:03:00Z", "2026-12-04T01:02:00Z")
         ]
-        self.assert_consistency_errors(manifest, "splits[1].test: folds must be listed in test-start order")
+        self.assert_consistency_errors(
+            manifest,
+            "splits[1].test: folds must be listed in test-start order",
+            "splits[1].test: overlaps or precedes the preceding test-window end",
+        )
+
+    def test_walk_forward_fixture_duplicate_and_extended_test_windows_are_rejected(self):
+        fold_one = {
+            "train": window("2025-01-02T00:00:00Z", "2025-01-03T00:00:00Z"),
+            "validation": window("2025-01-03T00:00:00Z", "2025-01-04T00:00:00Z"),
+            "test": window("2025-01-04T00:00:00Z", "2025-01-05T00:00:00Z"),
+        }
+        fold_two = {
+            "train": window("2025-01-02T00:00:00Z", "2025-01-04T00:00:00Z"),
+            "validation": window("2025-01-04T00:00:00Z", "2025-01-05T00:00:00Z"),
+            "test": window("2025-01-05T00:00:00Z", "2025-01-06T00:00:00Z"),
+        }
+
+        manifest = deepcopy(self.sample)
+        manifest["splits"] = [fold_one, deepcopy(fold_one)]
+        self.assert_consistency_errors(
+            manifest,
+            "splits[1].test: overlaps or precedes the preceding test-window end",
+        )
+
+        manifest["splits"] = [fold_one, fold_two]
+        manifest["splits"][0]["test"]["end"] = "2025-01-05T12:00:00Z"
+        self.assert_consistency_errors(
+            manifest,
+            "splits[1].test: overlaps or precedes the preceding test-window end",
+        )
 
     def test_adjacent_fold_windows_and_submicrosecond_precision_are_valid(self):
         manifest = deepcopy(self.sample)
