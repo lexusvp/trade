@@ -147,6 +147,26 @@ class AccountTests(unittest.TestCase):
                                        .join(members).where(members.c.user_id == user_id)).all(),
                              ["ws-invited"])
 
+    def test_revoked_invitation_does_not_complete_setup_without_workspace_name(self):
+        nonce = self.challenge()
+        login = self.login(nonce, sub="google-revoked", email="revoked@example.test")
+        self.assertEqual(login.status_code, 200, login.text)
+
+        with self.db.begin() as db:
+            user_id = db.scalar(select(users.c.user_id).where(users.c.email == "revoked@example.test"))
+            db.execute(insert(workspaces).values(workspace_id="ws-revoked", name="Revoked workspace"))
+            db.execute(insert(members).values(
+                workspace_id="ws-revoked", user_id=user_id, role="reviewer", status="active"
+            ))
+            db.execute(update(members).where(
+                members.c.workspace_id == "ws-revoked", members.c.user_id == user_id
+            ).values(status="revoked"))
+
+        rejected = self.client.post("/api/v1/auth/onboarding", json={"display_name": "Revoked Reviewer"})
+        self.assertEqual(rejected.status_code, 422, rejected.text)
+        with self.db() as db:
+            self.assertIsNone(db.scalar(select(users.c.display_name).where(users.c.email == "revoked@example.test")))
+
 
     def test_missing_and_expired_challenges_are_rejected(self):
         nonce = self.challenge()
