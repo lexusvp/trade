@@ -92,8 +92,13 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
   function complete(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    void submit("onboarding", { display_name: String(data.get("display_name")).trim(),
-      workspace_name: String(data.get("workspace_name")).trim() });
+    const payload: { display_name: string; workspace_name?: string } = {
+      display_name: String(data.get("display_name")).trim(),
+    };
+    if (account?.workspaces.length === 0) {
+      payload.workspace_name = String(data.get("workspace_name")).trim();
+    }
+    void submit("onboarding", payload);
   }
 
   const account = view.kind === "member" ? view.account : null;
@@ -128,9 +133,11 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
       {account.display_name === null ? <form className="account-card account-form" onSubmit={complete}>
         <label htmlFor="display-name">Your name</label>
         <input id="display-name" name="display_name" autoComplete="name" maxLength={80} required pattern=".*\S.*" />
-        <label htmlFor="workspace-name">Workspace name</label>
-        <input id="workspace-name" name="workspace_name" placeholder="e.g. Magnolia Research" maxLength={80} required pattern=".*\S.*" />
-        <button className="primary-action" disabled={busy}>Create workspace <ArrowRight size={16} aria-hidden="true" /></button>
+        {account.workspaces.length === 0 ? <>
+          <label htmlFor="workspace-name">Workspace name</label>
+          <input id="workspace-name" name="workspace_name" placeholder="e.g. Magnolia Research" maxLength={80} required pattern=".*\S.*" />
+          <button className="primary-action" disabled={busy}>Create workspace <ArrowRight size={16} aria-hidden="true" /></button>
+        </> : <button className="primary-action" disabled={busy}>Save account <ArrowRight size={16} aria-hidden="true" /></button>}
       </form> : <div className="account-card">
         <h2>Welcome, {account.display_name}</h2>
         {account.workspaces.map(w => <div key={w.workspace_id}>
