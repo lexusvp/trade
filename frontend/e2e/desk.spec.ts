@@ -378,14 +378,15 @@ test.describe("Authoring and invitation handoff", () => {
     const plans = DESK + "/api/v1/workspaces/" + workspace + "/plans";
     await page.goto(DESK + "/account");
     await page.getByText("Invite a reviewer", { exact: true }).click();
-    await page.getByLabel("Reviewer email").fill("invited@example.test");
+    await page.getByLabel("Reviewer email").fill("setup@example.test");
     await page.getByRole("button", { name: "Create invitation" }).click();
     const code = await page.getByLabel("Private invitation code").inputValue();
     const reviewer = await browser.newPage({ viewport: { width: 320, height: 720 } });
     await reviewer.context().addCookies([{
-      name: "trade_web_session", value: ("invited-" + REVIEWER_SESSION).slice(0, 43), url: DESK,
+      name: "trade_web_session", value: ("setup-" + REVIEWER_SESSION).slice(0, 43), url: DESK,
     }]);
     await reviewer.goto(DESK + "/account");
+    await expect(reviewer.getByRole("heading", { name: "Set up your workspace" })).toBeVisible();
     await reviewer.getByText("Accept invitation", { exact: true }).click();
     await reviewer.getByLabel("Invitation code").fill(code);
     await reviewer.getByRole("button", { name: "Join workspace" }).click();
@@ -425,7 +426,7 @@ test.describe("Authoring and invitation handoff", () => {
     await expect(reviewer.getByRole("region", { name: "Plan detail" })).toContainText("approved");
     const saved = (await (await page.request.get(plans + "/" + id)).json());
     expect(saved.decision.reviewer_id).not.toBe(saved.submitted_by);
-    expect(fixtureSQL("SELECT count(*) FROM workspace_invitations WHERE workspace_id=? AND invited_email='invited@example.test' AND consumed_at IS NOT NULL", workspace)).toBe("[(1,)]");
+    expect(fixtureSQL("SELECT count(*) FROM workspace_invitations WHERE workspace_id=? AND invited_email='setup@example.test' AND consumed_at IS NOT NULL", workspace)).toBe("[(1,)]");
     expect(fixtureSQL("SELECT count(*) FROM evidence_editions WHERE workspace_id=? AND source='Synthetic closing bar'", workspace)).toBe("[(1,)]");
     expect(fixtureSQL("SELECT count(*) FROM audit_events WHERE target=? AND action='plan.approved'", id)).toBe("[(1,)]");
     for (const client of [page, reviewer]) {

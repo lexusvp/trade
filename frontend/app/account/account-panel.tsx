@@ -141,9 +141,9 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
           </div>
           <AuthorActions workspace={w.workspace_id} role={w.role} />
         </div>)}
-        <AcceptInvite />
         {account.workspaces.length === 0 && <p>You have no active workspace memberships.</p>}
       </div>}
+      <AcceptInvite />
       <button type="button" className="quiet-link" disabled={busy} onClick={() => void submit("logout")}>Sign out</button>
     </>}
     {error && <p className="account-feedback" role="alert">{error}</p>}
