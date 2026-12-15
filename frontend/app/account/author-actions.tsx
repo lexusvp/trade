@@ -112,14 +112,15 @@ type Submission = {
   note: string;
 };
 
-function SubmitPlan({ workspace }: { workspace: string }) {
+function SubmitPlan({ workspace, accountEmail }: { workspace: string; accountEmail: string }) {
   const [pending, setPending] = useState<Submission>();
   const [restored, setRestored] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const storageKey = `workspace-plan-submission:${workspace}`;
+  const storageKey = `workspace-plan-submission:${encodeURIComponent(accountEmail.toLowerCase())}:${workspace}`;
 
   useEffect(() => {
+    sessionStorage.removeItem(`workspace-plan-submission:${workspace}`);
     const saved = sessionStorage.getItem(storageKey);
     if (saved) {
       try {
@@ -218,11 +219,17 @@ function SubmitPlan({ workspace }: { workspace: string }) {
   );
 }
 
-export function AuthorActions({ workspace, role }: { workspace: string; role: string }) {
+export function AuthorActions({ workspace, role, accountEmail }: {
+  workspace: string;
+  role: string;
+  accountEmail: string;
+}) {
   return (
     <>
       {role === "owner" && <InviteReviewer workspace={workspace} />}
-      {(role === "owner" || role === "analyst") && <SubmitPlan workspace={workspace} />}
+      {(role === "owner" || role === "analyst") && (
+        <SubmitPlan workspace={workspace} accountEmail={accountEmail} />
+      )}
     </>
   );
 }

@@ -424,6 +424,9 @@ test.describe("Authoring and invitation handoff", () => {
     });
     await page.getByRole("button", { name: "Save evidence and submit" }).click();
     await expect(page.getByText(/Submission unconfirmed/)).toBeVisible();
+    const ownerDraftKey = "workspace-plan-submission:" + encodeURIComponent("admin@example.test") + ":" + workspace;
+    expect(await page.evaluate(key => sessionStorage.getItem(key), ownerDraftKey)).toBeTruthy();
+    expect(await page.evaluate(key => sessionStorage.getItem(key), "workspace-plan-submission:" + workspace)).toBeNull();
     await page.reload();
     await page.getByText("Submit a plan", { exact: true }).click();
     await expect(page.getByLabel("Plan summary")).toHaveValue("Handoff fixture");

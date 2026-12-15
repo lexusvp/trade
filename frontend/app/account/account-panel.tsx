@@ -146,7 +146,7 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
           <Link className="underline" href={`/workspace/overview?workspace=${encodeURIComponent(w.workspace_id)}`}>Private runs</Link>
           <Link className="underline" href={`/workspaces/${encodeURIComponent(w.workspace_id)}/reviews`}>Reviews</Link>
           </div>
-          <AuthorActions workspace={w.workspace_id} role={w.role} />
+          <AuthorActions workspace={w.workspace_id} role={w.role} accountEmail={account.email} />
         </div>)}
         {account.workspaces.length === 0 && <p>You have no active workspace memberships.</p>}
       </div>}
