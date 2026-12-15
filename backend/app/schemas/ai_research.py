@@ -59,11 +59,14 @@ class SignalRequest(BaseModel):
     @field_validator("prices")
     @classmethod
     def validate_prices(cls, prices):
-        for price in prices or ():
-            if isinstance(price, bool) or not isinstance(price, (int, float)):
-                raise ValueError("Historical prices must be finite positive numbers")
-            if not math.isfinite(price) or price <= 0:
-                raise ValueError("Historical prices must be finite positive numbers")
+        if any(
+            isinstance(price, bool)
+            or not isinstance(price, (int, float))
+            or not math.isfinite(price)
+            or price <= 0
+            for price in prices or ()
+        ):
+            raise ValueError("Historical prices must be finite positive numbers")
         if prices:
             quoted_price(prices[-1])
         return prices
