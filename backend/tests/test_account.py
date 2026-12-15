@@ -381,6 +381,28 @@ class AccountTests(unittest.TestCase):
                                 f"expected {expected_reason}, got {[getattr(r, 'reason', None) for r in decode_records]}")
                 self.assertNoSensitiveInLogs(records, token, nonce)
 
+    def test_key_selection_failures_return_401_without_session(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        payload = dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                       email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce)
+        cases = [
+            ("malformed", "not-a-jwt"),
+            ("missing-kid", jwt.encode(payload, self.key, algorithm="RS256")),
+            ("unknown-kid", jwt.encode(payload, self.key, algorithm="RS256", headers={"kid": "unknown"})),
+        ]
+        for name, token in cases:
+            with self.subTest(name=name):
+                response, records = self._post_credential(token)
+                self.assertEqual(response.status_code, 401)
+                self.assertRegex(response.headers.get("X-Request-ID", ""), r"^[0-9a-f]{16}$")
+                self.assertNotIn("Traceback", response.text)
+                jwks_records = [r for r in records if getattr(r, "stage", None) == "jwks"]
+                self.assertTrue(any(getattr(r, "outcome", None) == "key-selection-rejected"
+                                    for r in jwks_records), [getattr(r, "outcome", None) for r in jwks_records])
+                self.assertNoSensitiveInLogs(records, token, nonce)
+                self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
     def test_invalid_google_signature_returns_401_with_sanitized_log(self):
         nonce = self.challenge()
         with patch.object(self, "key", rsa.generate_private_key(public_exponent=65537, key_size=2048)):

@@ -249,6 +249,10 @@ def verify_google(credential: str, correlation_id: str | None = None):
         _log_auth_event(correlation_id, "jwks", "connection-failure",
                         _elapsed_ms(jwks_start), _jwks_failure_reason_code(exc))
         raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
+    except PyJWTError as exc:
+        _log_auth_event(correlation_id, "jwks", "key-selection-rejected",
+                        _elapsed_ms(jwks_start), type(exc).__name__)
+        raise _auth_error(401, "Google could not verify this sign-in.", correlation_id) from None
     # Stage 2: verify the signature and decode the claims.
     decode_start = time.monotonic()
     try:
