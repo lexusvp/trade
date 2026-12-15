@@ -17,7 +17,7 @@ _RFC3339 = re.compile(
 
 
 def _timestamp_key(value: str) -> tuple[datetime, Decimal]:
-    match = _RFC3339.fullmatch(value)
+    match = _RFC3339.fullmatch(value.upper())
     if match is None:
         raise ValueError(f"invalid RFC 3339 timestamp: {value}")
     offset = match.group("offset")

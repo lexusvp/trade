@@ -97,6 +97,18 @@ class ResearchExperimentManifestTests(unittest.TestCase):
         )
         self.validator.validate(manifest)
 
+    def test_timestamps_accept_lowercase_rfc3339_separators(self):
+        manifest = deepcopy(self.sample)
+        dataset = manifest["datasets"][0]
+        dataset["retrieved_at"] = "2026-12-11t02:00:00z"
+        dataset["observation_window"] = {
+            "start": "2026-12-04t01:00:00z",
+            "end": "2026-12-04t01:04:00z",
+        }
+        dataset["event_time_cutoff"] = "2026-12-04t01:04:00z"
+        dataset["availability_cutoff"] = "2026-12-04t01:04:00z"
+        self.validator.validate(manifest)
+
     def test_fold_requires_timestamp_boundaries(self):
         manifest = deepcopy(self.sample)
         manifest["splits"] = [{

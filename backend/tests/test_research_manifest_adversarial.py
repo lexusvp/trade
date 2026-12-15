@@ -190,6 +190,18 @@ class ResearchManifestAdversarialTests(unittest.TestCase):
         }]
         self.assert_consistency_errors(manifest)
 
+    def test_consistency_checks_accept_lowercase_rfc3339_separators(self):
+        manifest = deepcopy(self.sample)
+        manifest["datasets"][0]["observation_window"] = window(
+            "2026-12-04t01:00:00z", "2026-12-04t01:04:00z"
+        )
+        manifest["splits"] = [{
+            "train": window("2026-12-04t01:00:00z", "2026-12-04t01:02:00z"),
+            "validation": None,
+            "test": window("2026-12-04t01:02:00z", "2026-12-04t01:04:00z"),
+        }]
+        self.assert_consistency_errors(manifest)
+
     def test_dataset_cutoff_can_precede_evaluation_for_frozen_training_input(self):
         manifest = deepcopy(self.sample)
         dataset = manifest["datasets"][0]
