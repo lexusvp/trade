@@ -320,6 +320,7 @@ test.describe("Review navigation", () => {
       await page.locator("#test-password").fill(process.env.DESK_PREVIEW_PASSWORD!);
       await page.getByText("Sign in to test workspace").click();
       await expect(page).toHaveURL(DESK + "/account");
+      await expect(page.getByText("Sign out")).toBeVisible();
       await page.context().clearCookies();
     }
   });
