@@ -4,11 +4,19 @@
 
 ## Run locally
 
-Use Python 3.12 with the [backend dependencies](../../../backend/requirements.txt) installed. From the repository root, run the following. Only the last command requires the backend packages. It uses the existing application test harness and a temporary SQLite database.
+Use Python 3.12 with the [backend dependencies](../../../backend/requirements.txt) installed. From the repository root, run the specialist checks:
 
 ```sh
 python -m unittest discover -s docs/research/ai-quant-specialists -v
 python docs/research/ai-quant-specialists/verify_pilot.py
+```
+
+The Week 4 checks live in the separate [#49 source tree at pinned revision `f217b8f`](https://github.com/vitrixLab/trade/tree/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton). Fetch that PR revision into a separate worktree, then run its checks:
+
+```sh
+git fetch origin refs/pull/49/head:refs/remotes/origin/pr-49
+git worktree add ../trade-week4 f217b8fcdedd8f948deca14f357d42eb8a6082e3
+cd ../trade-week4
 python -m unittest discover -s docs/research/black-scholes-merton -v
 python docs/research/black-scholes-merton/verify_reference.py
 python docs/research/black-scholes-merton/verify_workspace.py
@@ -41,10 +49,10 @@ Use the [pilot design](pilot.md) for the separate human study. Prespecify sample
 
 ## Week 4 workspace trace
 
-The [workspace check](../black-scholes-merton/verify_workspace.py) uses the actual FastAPI handlers with simulated identities. It verifies the two original CSV digests from `4dc07999f10f0deef6ee17c2ca696f70548f1b6c` before constructing evidence. The [saved run](../black-scholes-merton/workspace-trace.json) used the UTC correction at `8ea254ebdfc6adaa60a215becc43a28a0c93393d`. New runs generate new IDs and timestamps. Compare the relationships, amounts and HTTP outcomes within each run.
+The [workspace check](https://github.com/vitrixLab/trade/blob/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton/verify_workspace.py) uses the actual FastAPI handlers with simulated identities. It verifies the two original CSV digests from `4dc07999f10f0deef6ee17c2ca696f70548f1b6c` before constructing evidence. The [saved run](https://github.com/vitrixLab/trade/blob/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton/workspace-trace.json) used the UTC correction at `8ea254ebdfc6adaa60a215becc43a28a0c93393d`. New runs generate new IDs and timestamps. Compare the relationships, amounts and HTTP outcomes within each run.
 
 - **VOL01.** Plan `818853fc-5757-4eb9-8099-3f7765f3df16` retained evidence `f1c70aff-5782-41a2-b290-d544f6e77293` after a successor edition appeared. Submission and decision retries preserved their UTC timestamps. Self-review after a role change returned 403. The distinct reviewer rejected the historical claim. Changed retries and a second terminal decision returned 409. Revoked access returned 404. The database contained one decision and two plan audit events.
-- **VOL02.** Ten prices and all three hedge events reconciled. Final cash was −2.6648010946 USD with zero shares. Four [boundary tests](../black-scholes-merton/test_reference.py) cover expiry, exact zero-volatility bounds, invalid inputs and finite bracket limits. The record contains only synthetic inputs and a simulated review. Historical evaluation requires admitted data and accepted costs.
+- **VOL02.** Ten prices and all three hedge events reconciled. Final cash was −2.6648010946 USD with zero shares. Four [boundary tests](https://github.com/vitrixLab/trade/blob/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton/test_reference.py) cover expiry, exact zero-volatility bounds, invalid inputs and finite bracket limits. The record contains only synthetic inputs and a simulated review. Historical evaluation requires admitted data and accepted costs.
 
 ## SHA-256 for review
 
@@ -54,6 +62,6 @@ Hash the bytes with CRLF normalized to LF. The register and the original option 
 | --- | --- |
 | [review-cases.csv](review-cases.csv) | `e6e23d5acf623e770af947a39abe9d22f170d99145af3dfc880d0bdf7e7b39a4` |
 | [pilot-cases.json](pilot-cases.json) | `e770831841703c763be96464fb9d4c4b8e33a20375f5fa197b4f4fce892f0e38` |
-| [european-reference.csv](../black-scholes-merton/european-reference.csv) | `3418858630f3d479f2e9893fe31c8ca4de28f2ce0403042a551ebec4ff1d8732` |
-| [hedge-ledger.csv](../black-scholes-merton/hedge-ledger.csv) | `64265ef47d02bb33640b194879198bfb14b2169ebe384290c43a0ecc69fc77aa` |
-| [workspace-trace.json](../black-scholes-merton/workspace-trace.json) | `c1d77701185ad96975ba161402f075ab088a21d5ffb039155f9c23e3601e72ad` |
+| [european-reference.csv](https://github.com/vitrixLab/trade/blob/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton/european-reference.csv) | `3418858630f3d479f2e9893fe31c8ca4de28f2ce0403042a551ebec4ff1d8732` |
+| [hedge-ledger.csv](https://github.com/vitrixLab/trade/blob/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton/hedge-ledger.csv) | `64265ef47d02bb33640b194879198bfb14b2169ebe384290c43a0ecc69fc77aa` |
+| [workspace-trace.json](https://github.com/vitrixLab/trade/blob/f217b8fcdedd8f948deca14f357d42eb8a6082e3/docs/research/black-scholes-merton/workspace-trace.json) | `c1d77701185ad96975ba161402f075ab088a21d5ffb039155f9c23e3601e72ad` |
