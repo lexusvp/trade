@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, insert, select, text, update
+from sqlalchemy import create_engine, event, func, insert, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -983,7 +983,24 @@ class WorkspacePlansTests(unittest.TestCase):
 
     def test_create_evidence_analyst(self):
         client = self._as("user-analyst")
+        body = {
+            "source": "Market bar data",
+            "observed_at": "2026-12-05T10:00:00Z",
+            "measures": [["price", "2600.25"]],
+        }
+        headers = {"Idempotency-Key": "evidence-create-retry"}
         response = self._post(
+            client,
+            "/api/v1/workspaces/ws-alpha/evidence",
+            json=body,
+            headers=headers,
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        body = response.json()
+        self.assertEqual(body["workspace_id"], "ws-alpha")
+        self.assertEqual(body["created_by"], "user-analyst")
+        self.assertIsInstance(body["edition_id"], str)
+        retried = self._post(
             client,
             "/api/v1/workspaces/ws-alpha/evidence",
             json={
@@ -991,12 +1008,23 @@ class WorkspacePlansTests(unittest.TestCase):
                 "observed_at": "2026-12-05T10:00:00Z",
                 "measures": [["price", "2600.25"]],
             },
+            headers=headers,
         )
-        self.assertEqual(response.status_code, 201, response.text)
-        body = response.json()
-        self.assertEqual(body["workspace_id"], "ws-alpha")
-        self.assertEqual(body["created_by"], "user-analyst")
-        self.assertIsInstance(body["edition_id"], str)
+        self.assertEqual(retried.status_code, 200, retried.text)
+        self.assertEqual(retried.json()["edition_id"], body["edition_id"])
+        changed = self._post(
+            client,
+            "/api/v1/workspaces/ws-alpha/evidence",
+            json={
+                "source": "Different source",
+                "observed_at": "2026-12-05T10:00:00Z",
+                "measures": [["price", "2600.25"]],
+            },
+            headers=headers,
+        )
+        self.assertEqual(changed.status_code, 409)
+        with self.Session() as db:
+            self.assertEqual(db.scalar(select(func.count()).select_from(evidence_editions)), 1)
 
     def test_create_evidence_viewer_forbidden(self):
         client = self._as("user-viewer")

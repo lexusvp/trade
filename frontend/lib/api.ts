@@ -107,8 +107,9 @@ export const workspacePlans = {
       }
     ),
   evidence: {
-    create: (workspaceId: string, body: unknown) =>
+    create: (workspaceId: string, body: unknown, headers?: Record<string, string>) =>
       apiRequest(`/v1/workspaces/${encodeURIComponent(workspaceId)}/evidence`, {
+        headers,
         method: "POST",
         body: JSON.stringify(body),
       }),

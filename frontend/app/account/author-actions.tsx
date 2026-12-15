@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, workspacePlans } from "@/lib/api";
 
 function openPlan(workspace: string, plan?: string) {
@@ -101,16 +101,45 @@ function InviteReviewer({ workspace }: { workspace: string }) {
   );
 }
 
-type Submission = { key: string; edition: string; summary: string };
+type Submission = {
+  key: string;
+  evidenceKey: string;
+  edition?: string;
+  summary: string;
+  source: string;
+  observedAt: string;
+  observedLocal: string;
+  note: string;
+};
 
 function SubmitPlan({ workspace }: { workspace: string }) {
   const [pending, setPending] = useState<Submission>();
+  const [restored, setRestored] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const storageKey = `workspace-plan-submission:${workspace}`;
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved) {
+      try {
+        const submission = JSON.parse(saved) as Submission;
+        if (submission.key && submission.evidenceKey && submission.summary &&
+            submission.source && submission.observedAt && submission.observedLocal && submission.note) {
+          setPending(submission);
+        } else {
+          sessionStorage.removeItem(storageKey);
+        }
+      } catch {
+        sessionStorage.removeItem(storageKey);
+      }
+    }
+    setRestored(true);
+  }, [storageKey]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !restored) return;
     const data = new FormData(event.currentTarget);
     setError("");
     setBusy(true);
@@ -120,25 +149,40 @@ function SubmitPlan({ workspace }: { workspace: string }) {
         const summary = String(data.get("summary")).trim();
         const source = String(data.get("source")).trim();
         const note = String(data.get("note")).trim();
+        const observed = String(data.get("observed"));
         if (!summary || !source || !note) {
           setError("Enter the plan summary, source and observation.");
           return;
         }
-        const observedAt = new Date(String(data.get("observed")));
+        const observedAt = new Date(observed);
         if (Number.isNaN(observedAt.getTime())) {
           setError("Enter a valid observation date and time.");
           return;
         }
-        const evidence = await workspacePlans.evidence.create(workspace, {
-          source, observed_at: observedAt.toISOString(), measures: [["Observation", note]],
-        });
-        // Retain the edition, body and key together until this exact intent resolves.
-        attempt = { key: crypto.randomUUID(), edition: evidence.edition_id, summary };
+        attempt = {
+          key: crypto.randomUUID(),
+          evidenceKey: crypto.randomUUID(),
+          summary, source, observedAt: observedAt.toISOString(), observedLocal: observed, note,
+        };
+        sessionStorage.setItem(storageKey, JSON.stringify(attempt));
         setPending(attempt);
       }
+      if (!attempt.edition) {
+        const evidence = await workspacePlans.evidence.create(workspace, {
+          source: attempt.source,
+          observed_at: attempt.observedAt,
+          measures: [["Observation", attempt.note]],
+        }, { "Idempotency-Key": attempt.evidenceKey });
+        attempt = { ...attempt, edition: evidence.edition_id };
+        sessionStorage.setItem(storageKey, JSON.stringify(attempt));
+        setPending(attempt);
+      }
+      const edition = attempt.edition;
+      if (!edition) throw new Error("Evidence creation did not return an edition.");
       const plan = await workspacePlans.create(workspace, {
-        summary: attempt.summary, evidence_edition_ids: [attempt.edition],
+        summary: attempt.summary, evidence_edition_ids: [edition],
       }, { "Idempotency-Key": attempt.key });
+      sessionStorage.removeItem(storageKey);
       openPlan(workspace, plan.plan_id);
     } catch (err) {
       setError(attempt && (!(err instanceof ApiError) || err.status >= 500)
@@ -152,19 +196,20 @@ function SubmitPlan({ workspace }: { workspace: string }) {
   return (
     <details className="account-action">
       <summary>Submit a plan</summary>
-      <form className="account-form" onSubmit={submit}>
-        <fieldset className="account-form" disabled={busy || !!pending}>
+      <form className="account-form" key={pending?.key ?? "new"} onSubmit={submit}>
+        <fieldset className="account-form" disabled={busy || !!pending || !restored}>
           <legend>Dated evidence for independent review</legend>
           <label htmlFor={`summary-${workspace}`}>Plan summary</label>
-          <input id={`summary-${workspace}`} name="summary" required />
+          <input id={`summary-${workspace}`} name="summary" defaultValue={pending?.summary ?? ""} required />
           <label htmlFor={`source-${workspace}`}>Evidence source</label>
-          <input id={`source-${workspace}`} name="source" required />
+          <input id={`source-${workspace}`} name="source" defaultValue={pending?.source ?? ""} required />
           <label htmlFor={`observed-${workspace}`}>Observed at (your local time)</label>
-          <input id={`observed-${workspace}`} type="datetime-local" name="observed" required />
+          <input id={`observed-${workspace}`} type="datetime-local" name="observed"
+            defaultValue={pending?.observedLocal ?? ""} required />
           <label htmlFor={`note-${workspace}`}>Observation</label>
-          <input id={`note-${workspace}`} name="note" required />
+          <input id={`note-${workspace}`} name="note" defaultValue={pending?.note ?? ""} required />
         </fieldset>
-        <button className="primary-action" disabled={busy}>
+        <button className="primary-action" disabled={busy || !restored}>
           {pending ? "Retry submission" : "Save evidence and submit"}
         </button>
         {error && <p role="alert">{error}</p>}

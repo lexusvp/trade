@@ -398,6 +398,17 @@ test.describe("Authoring and invitation handoff", () => {
     await page.getByLabel("Evidence source").fill("Synthetic closing bar");
     await page.getByLabel("Observed at (your local time)").fill("2026-01-12T09:45");
     await page.getByLabel("Observation", { exact: true }).fill("Reference close 41");
+    const evidenceKeys: string[] = [];
+    const evidencePath = DESK + "/api/v1/workspaces/" + workspace + "/evidence";
+    await page.route(evidencePath, async route => {
+      evidenceKeys.push(route.request().headers()["idempotency-key"]);
+      if (evidenceKeys.length === 1) {
+        expect((await route.fetch()).status()).toBe(201);
+        await route.abort();
+      } else {
+        await route.continue();
+      }
+    });
     const keys: string[] = [];
     await page.route(plans, async route => {
       keys.push(route.request().headers()["idempotency-key"]);
@@ -410,12 +421,23 @@ test.describe("Authoring and invitation handoff", () => {
     });
     await page.getByRole("button", { name: "Save evidence and submit" }).click();
     await expect(page.getByText(/Submission unconfirmed/)).toBeVisible();
+    await page.reload();
+    await page.getByText("Submit a plan", { exact: true }).click();
+    await expect(page.getByLabel("Plan summary")).toHaveValue("Handoff fixture");
+    await expect(page.getByRole("button", { name: "Retry submission" })).toBeVisible();
+    await page.getByRole("button", { name: "Retry submission" }).click();
+    await expect(page.getByText(/Submission unconfirmed/)).toBeVisible();
+    await page.reload();
+    await page.getByText("Submit a plan", { exact: true }).click();
+    await expect(page.getByRole("button", { name: "Retry submission" })).toBeVisible();
     await page.getByRole("button", { name: "Retry submission" }).click();
     const detail = page.getByRole("region", { name: "Plan detail" });
     await expect(detail).toContainText("Awaiting review");
     const id = new URL(page.url()).searchParams.get("plan")!;
     expect(keys[0]).toBeTruthy();
     expect(keys).toEqual([keys[0], keys[0]]);
+    expect(evidenceKeys[0]).toBeTruthy();
+    expect(evidenceKeys).toEqual([evidenceKeys[0], evidenceKeys[0]]);
     expect(fixtureSQL("SELECT count(*) FROM transaction_plans WHERE summary='Handoff fixture'")).toBe("[(1,)]");
     expect(fixtureSQL("SELECT count(*) FROM audit_events WHERE target=? AND action='plan.submitted'", id)).toBe("[(1,)]");
     const edition = (await (await page.request.get(plans + "/" + id)).json()).evidence_edition_ids[0];
