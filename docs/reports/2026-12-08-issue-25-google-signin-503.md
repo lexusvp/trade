@@ -1,11 +1,11 @@
 # Issue #25 review: Google Sign-In verification 503
 
-**Repository:** `vitrixLab/trade`  
-**Issue:** [#25 — Fix Google Sign-In verification 503 on PythonAnywhere and audit GIS popup integration](https://github.com/vitrixLab/trade/issues/25)  
-**State:** OPEN  
-**Report date:** 8 December 2026  
-**Reviewed branch:** `fix/research-contracts-and-auth-matrix`  
-**Reviewed commit:** `e61ecb72ad500d2a3e3ad5b38db3b9fdfcfa1fb4`  
+**Repository:** `vitrixLab/trade`
+**Issue:** [#25 — Fix Google Sign-In verification 503 on PythonAnywhere and audit GIS popup integration](https://github.com/vitrixLab/trade/issues/25)
+**State:** OPEN
+**Report date:** 8 December 2026
+**Reviewed branch:** `fix/research-contracts-and-auth-matrix`
+**Reviewed commit:** `e61ecb72ad500d2a3e3ad5b38db3b9fdfcfa1fb4`
 **Scope:** Code-level review of the issue and the current PR branch. The PythonAnywhere web worker, Web-tab configuration, and production response headers were not accessible. Worker-runtime explanations remain hypotheses until verified.
 
 ## Executive assessment

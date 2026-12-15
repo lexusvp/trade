@@ -1,9 +1,9 @@
 # OpenCode local CLI instructions: remediate Google Sign-In (Issue #25)
 
-**Repository:** `vitrixLab/trade`  
-**Related pull request:** [#24 — Correct research data contracts and verify the API authorization matrix](https://github.com/vitrixLab/trade/pull/24)  
-**Related incident:** [Issue #25 — Fix Google Sign-In verification 503 on PythonAnywhere and audit GIS popup integration](https://github.com/vitrixLab/trade/issues/25)  
-**Investigation report:** [2026-12-08-issue-25-google-signin-503.md](../reports/2026-12-08-issue-25-google-signin-503.md)  
+**Repository:** `vitrixLab/trade`
+**Related pull request:** [#24 — Correct research data contracts and verify the API authorization matrix](https://github.com/vitrixLab/trade/pull/24)
+**Related incident:** [Issue #25 — Fix Google Sign-In verification 503 on PythonAnywhere and audit GIS popup integration](https://github.com/vitrixLab/trade/issues/25)
+**Investigation report:** [2026-12-08-issue-25-google-signin-503.md](../reports/2026-12-08-issue-25-google-signin-503.md)
 **Intended execution environment:** OpenCode running in a local checkout of this repository.
 
 This document is an execution brief for OpenCode. It is not evidence that the production incident has been fixed. The production PythonAnywhere worker traceback and runtime configuration are still required to identify the exact cause of the HTTP 503.

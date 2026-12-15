@@ -22,16 +22,8 @@
 namespace {
 
 std::chrono::system_clock::time_point makeUTC(int hour, int minute = 0) {
-    std::tm tm{};
-    tm.tm_year = 126; // 2026
-    tm.tm_mon  = 0;   // January
-    tm.tm_mday = 5;
-    tm.tm_hour = hour;
-    tm.tm_min  = minute;
-    tm.tm_sec  = 0;
-    tm.tm_isdst = 0;
-    std::time_t t = timegm(&tm);
-    return std::chrono::system_clock::from_time_t(t);
+    const auto date = std::chrono::sys_days{std::chrono::year{2026}/1/5};
+    return date + std::chrono::hours{hour} + std::chrono::minutes{minute};
 }
 
 } // namespace

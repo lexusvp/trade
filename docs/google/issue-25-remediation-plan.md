@@ -1,9 +1,9 @@
 # Google Sign-In 503 Remediation Plan
 
-**Tracking:** [Downstream issue #18](https://github.com/Hopkins-Talent-Group/trade/issues/18)  
-**Upstream source:** [vitrixLab/trade#25](https://github.com/vitrixLab/trade/issues/25)  
-**Affected production flow:** `https://trade.thekeithhopkins.com/login` → PythonAnywhere API  
-**Status:** Investigation required; root cause not yet confirmed  
+**Tracking:** [Downstream issue #18](https://github.com/Hopkins-Talent-Group/trade/issues/18)
+**Upstream source:** [vitrixLab/trade#25](https://github.com/vitrixLab/trade/issues/25)
+**Affected production flow:** `https://trade.thekeithhopkins.com/login` → PythonAnywhere API
+**Status:** Investigation required; root cause not yet confirmed
 **Last synthesized:** 2026-12-08
 
 ## 1. Objective
