@@ -888,6 +888,24 @@ class WorkspacePlansTests(unittest.TestCase):
         self.assertEqual(body["role"], "reviewer")
         self.assertEqual(body["status"], "active")
 
+    def test_invitation_email_matching_is_case_insensitive(self):
+        with self.Session() as db:
+            db.execute(update(users).where(users.c.user_id == "user-invitee")
+                       .values(email="INVITEE@EXAMPLE.TEST"))
+            db.commit()
+        created = self._post(
+            self.client,
+            "/api/v1/workspaces/ws-alpha/invitations",
+            json={"invited_email": "Invitee@Example.Test", "role": "reviewer"},
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        self.assertEqual(created.json()["invited_email"], "invitee@example.test")
+        accepted = self._post(
+            self._as("user-invitee"),
+            f"/api/v1/workspaces/ws-alpha/invitations/{created.json()['token']}/accept",
+        )
+        self.assertEqual(accepted.status_code, 200, accepted.text)
+
     def test_accept_wrong_email_is_indistinguishable_from_unknown(self):
         with self.Session() as db:
             token = "accept-wrong-token"

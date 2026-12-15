@@ -69,7 +69,7 @@ function InviteReviewer({ workspace }: { workspace: string }) {
     setBusy(true);
     try {
       const invite = await workspacePlans.invite(workspace, {
-        invited_email: String(data.get("email")).trim(), role: "reviewer",
+        invited_email: String(data.get("email")).trim().toLowerCase(), role: "reviewer",
       });
       setResult(workspace + "." + invite.token);
     } catch (err) {
@@ -124,8 +124,13 @@ function SubmitPlan({ workspace }: { workspace: string }) {
           setError("Enter the plan summary, source and observation.");
           return;
         }
+        const observedAt = new Date(String(data.get("observed")));
+        if (Number.isNaN(observedAt.getTime())) {
+          setError("Enter a valid observation date and time.");
+          return;
+        }
         const evidence = await workspacePlans.evidence.create(workspace, {
-          source, observed_at: String(data.get("observed")) + "Z", measures: [["Observation", note]],
+          source, observed_at: observedAt.toISOString(), measures: [["Observation", note]],
         });
         // Retain the edition, body and key together until this exact intent resolves.
         attempt = { key: crypto.randomUUID(), edition: evidence.edition_id, summary };
@@ -154,7 +159,7 @@ function SubmitPlan({ workspace }: { workspace: string }) {
           <input id={`summary-${workspace}`} name="summary" required />
           <label htmlFor={`source-${workspace}`}>Evidence source</label>
           <input id={`source-${workspace}`} name="source" required />
-          <label htmlFor={`observed-${workspace}`}>Observed at (UTC)</label>
+          <label htmlFor={`observed-${workspace}`}>Observed at (your local time)</label>
           <input id={`observed-${workspace}`} type="datetime-local" name="observed" required />
           <label htmlFor={`note-${workspace}`}>Observation</label>
           <input id={`note-${workspace}`} name="note" required />

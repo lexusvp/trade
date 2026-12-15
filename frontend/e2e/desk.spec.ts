@@ -370,6 +370,7 @@ test.describe("Review navigation", () => {
 });
 
 test.describe("Authoring and invitation handoff", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
   test.skip(!process.env.DESK_TEST_DIR, "Requires isolated Desk fixtures.");
 
   test("owner invites and submits once, reviewer decides, both reopen the same edition", async ({ page, browser }) => {
@@ -395,7 +396,7 @@ test.describe("Authoring and invitation handoff", () => {
     await page.getByText("Submit a plan", { exact: true }).click();
     await page.getByLabel("Plan summary").fill("Handoff fixture");
     await page.getByLabel("Evidence source").fill("Synthetic closing bar");
-    await page.getByLabel("Observed at (UTC)").fill("2026-01-12T09:45");
+    await page.getByLabel("Observed at (your local time)").fill("2026-01-12T09:45");
     await page.getByLabel("Observation", { exact: true }).fill("Reference close 41");
     const keys: string[] = [];
     await page.route(plans, async route => {
@@ -441,7 +442,7 @@ test.describe("Authoring and invitation handoff", () => {
       expect(reopened.evidence_editions).toEqual(saved.evidence_editions);
       await expect(record.locator(".decision-recorded time")).toHaveAttribute("datetime", saved.decision.decided_at);
       await expect(record).toContainText("Citation " + edition);
-      await expect(record).toContainText("2026-01-12T09:45");
+      await expect(record).toContainText("2026-01-12T17:45");
       await expect(record).toContainText("Evidence checked independently");
     }
     await reviewer.close();

@@ -363,11 +363,12 @@ def invite_member(
     token = str(uuid4()).replace("-", "")
     now = int(time.time())
     invitation_id = str(uuid4())
+    invited_email = body.invited_email.lower()
     db.execute(
         insert(workspace_invitations).values(
             invitation_id=invitation_id,
             workspace_id=workspace_id,
-            invited_email=body.invited_email,
+            invited_email=invited_email,
             role=body.role,
             token=token,
             expires=now + 7 * 24 * 60 * 60,
@@ -379,7 +380,7 @@ def invite_member(
         invitation_id=invitation_id,
         workspace_id=workspace_id,
         token=token,
-        invited_email=body.invited_email,
+        invited_email=invited_email,
         role=body.role,
     )
 
@@ -420,8 +421,10 @@ def accept_invitation(
             workspace_invitations.c.invitation_id == invitation.invitation_id,
             workspace_invitations.c.workspace_id == workspace_id,
             workspace_invitations.c.token == token,
-            workspace_invitations.c.invited_email
-            == select(users.c.email).where(users.c.user_id == user_id).scalar_subquery(),
+            func.lower(workspace_invitations.c.invited_email)
+            == select(func.lower(users.c.email))
+            .where(users.c.user_id == user_id)
+            .scalar_subquery(),
             workspace_invitations.c.consumed_at.is_(None),
             workspace_invitations.c.expires > int(time.time()),
         )
