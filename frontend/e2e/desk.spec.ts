@@ -391,6 +391,9 @@ test.describe("Authoring and invitation handoff", () => {
     await reviewer.getByText("Accept invitation", { exact: true }).click();
     await reviewer.getByLabel("Invitation code").fill(code);
     await reviewer.getByRole("button", { name: "Join workspace" }).click();
+    await expect(reviewer).toHaveURL(new RegExp("/account\\?next=.*"));
+    await reviewer.getByLabel("Your name").fill("Setup Reviewer");
+    await reviewer.getByRole("button", { name: "Save account" }).click();
     await expect(reviewer).toHaveURL(DESK + "/workspaces/" + workspace + "/reviews");
 
     await page.getByText("Submit a plan", { exact: true }).click();
