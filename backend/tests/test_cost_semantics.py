@@ -349,6 +349,46 @@ class CostProvenancePersistenceTests(unittest.TestCase):
                 self.assertEqual(sorted(p["suggested_plan"]["estimated_costs"]["total"]
                                         for p in saved if p["suggested_plan"]), [20.09, 20.78])
 
+    def test_historical_source_precision_is_not_actionable_quote_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            url = "sqlite:///" + str(Path(tmp) / "history.sqlite")
+            engine = create_engine(url)
+            research_records.create(engine)
+            session = sessionmaker(engine)
+
+            def database():
+                with session() as db:
+                    yield db
+
+            try:
+                with patch.dict(app.dependency_overrides, {
+                    get_db: database,
+                    require_researcher: lambda: {"sub": "reviewer"},
+                }), TestClient(app) as client:
+                    def submit(family, price):
+                        return client.post("/api/v1/ai/signal", json={
+                            "instrument_id": "EXAMPLE",
+                            "strategy_family": family,
+                            "prices": [1 / 256] * 30 + [price],
+                        })
+
+                    trend = submit("trend", 2.30)
+                    mean_reversion = submit("mean_reversion", 2.30)
+                    self.assertEqual(trend.status_code, 200, trend.text)
+                    self.assertEqual(mean_reversion.status_code, 200, mean_reversion.text)
+                    self.assertEqual(trend.json()["suggested_plan"]["estimated_costs"]["total"], 20.19)
+                    self.assertEqual(mean_reversion.json()["suggested_plan"]["estimated_costs"]["total"], 21.57)
+
+                    for family in ("trend", "mean_reversion"):
+                        for price in (0, 0.001):
+                            self.assertEqual(submit(family, price).status_code, 422)
+
+                    with engine.connect() as db:
+                        saved = db.execute(select(research_records.c.payload)).scalars().all()
+                        self.assertEqual(len(saved), 2)
+            finally:
+                engine.dispose()
+
     def test_signal_record_persists_cost_model_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             url = "sqlite:///" + str(Path(tmp) / "research.sqlite")

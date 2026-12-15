@@ -1,5 +1,7 @@
 """Schemas for AI research endpoints."""
 
+import math
+
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime
@@ -58,7 +60,12 @@ class SignalRequest(BaseModel):
     @classmethod
     def validate_prices(cls, prices):
         for price in prices or ():
-            quoted_price(price)
+            if isinstance(price, bool) or not isinstance(price, (int, float)):
+                raise ValueError("Historical prices must be finite positive numbers")
+            if not math.isfinite(price) or price <= 0:
+                raise ValueError("Historical prices must be finite positive numbers")
+        if prices:
+            quoted_price(prices[-1])
         return prices
 
 
