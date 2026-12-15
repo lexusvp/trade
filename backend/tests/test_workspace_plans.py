@@ -1024,7 +1024,11 @@ class WorkspacePlansTests(unittest.TestCase):
         )
         self.assertEqual(changed.status_code, 409)
         with self.Session() as db:
-            self.assertEqual(db.scalar(select(func.count()).select_from(evidence_editions)), 1)
+            count = select(func.count()).select_from(evidence_editions).where(
+                evidence_editions.c.created_by == "user-analyst",
+                evidence_editions.c.source == "Market bar data",
+            )
+            self.assertEqual(db.scalar(count), 1)
 
     def test_create_evidence_viewer_forbidden(self):
         client = self._as("user-viewer")

@@ -121,22 +121,25 @@ function SubmitPlan({ workspace, accountEmail }: { workspace: string; accountEma
 
   useEffect(() => {
     sessionStorage.removeItem(`workspace-plan-submission:${workspace}`);
-    const saved = sessionStorage.getItem(storageKey);
-    if (saved) {
-      try {
-        const submission = JSON.parse(saved) as Submission;
-        if (submission.key && submission.evidenceKey && submission.summary &&
-            submission.source && submission.observedAt && submission.observedLocal && submission.note) {
-          setPending(submission);
-        } else {
+    const restore = window.setTimeout(() => {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        try {
+          const submission = JSON.parse(saved) as Submission;
+          if (submission.key && submission.evidenceKey && submission.summary &&
+              submission.source && submission.observedAt && submission.observedLocal && submission.note) {
+            setPending(submission);
+          } else {
+            sessionStorage.removeItem(storageKey);
+          }
+        } catch {
           sessionStorage.removeItem(storageKey);
         }
-      } catch {
-        sessionStorage.removeItem(storageKey);
       }
-    }
-    setRestored(true);
-  }, [storageKey]);
+      setRestored(true);
+    }, 0);
+    return () => window.clearTimeout(restore);
+  }, [storageKey, workspace]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
