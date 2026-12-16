@@ -112,7 +112,7 @@ All statuses start as `planned` or `blocked`; opening this register does not aut
 - **Evidence record fields:** ID; revision/base SHA and environment; route/component; viewport/device class; category (UI/UX/A11y/CX/Responsive/Performance); severity; expected vs actual; reproduction/evidence link or screenshot; recommended remediation; acceptance test; supporting rule; status; owner for unresolved items. Sanitize evidence: no secrets, tokens, private reflections, customer data, prompts or identities.
 - **Performance-visible boundary:** #53 field targets at the 75th percentile, separately mobile/desktop: LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1. Keep lab and field results separate; no field claim without telemetry/field evidence; exclude identities, tokens, evidence and prompts from telemetry.
 - **Update protocol:** link exact revision SHAs and changed paths; record commands/results and failures/skips; keep authoring evidence separate from independent QA; skipped checks never pass; missing prerequisites stay blocked; update #53 with dated results and #51 rows in place; do not rewrite register statuses from planning documents.
-- **Rollback:** documentation/PR changes are isolated and reversible by reverting the relevant commit; no runtime change is included in the initial L0 execution PR. Any future runtime change follows its bounded PR rollback plan and does not alter #53/#51 dispositions without new evidence.
+- **Rollback:** documentation/PR changes are isolated and reversible by reverting the relevant commit; the initial L0 execution register commit (`b361c04`) made no runtime change. The owner-directed `/dashboard` sample UI commit on `docs/frontend-UI-flow` is tracked in the execution log below; any future runtime change follows its bounded PR rollback plan and does not alter #53/#51 dispositions without new evidence.
 
 ## 6. Open decisions and dependencies
 
@@ -128,7 +128,13 @@ All statuses start as `planned` or `blocked`; opening this register does not aut
 | #44/#33/#54 cost, risk and offer UI acceptance criteria | Product/billing + Agent 3 with Agent 2 | Cost/risk/tier UI implementation and review | Review criteria to be recorded in #61/#54 |
 | Antislop/skills integration | Repository owner | Any future skills adoption | Deferred; PR #127 open |
 
-## 7. Tracked open FE-related PRs (inventory only; none accepted)
+## 7. Execution log (dated, evidence-bound)
+
+| Date | Increment | Revision / evidence | Boundary and status |
+| --- | --- | --- | --- |
+| 16 December 2026 | Bounded `/dashboard` illustrative portfolio UI: semantic status/provenance badges, sample/user-reported/unknown-value labeling, verification checklist, source panel, personal browser review marker, responsive layout | Branch `docs/frontend-UI-flow`, commit [`9a0f4b3`](https://github.com/vitrixLab/trade/commit/9a0f4b3e0617170094b0102a81a4268406373de9); local lint, `tsc --noEmit`, production build, 9 Playwright tests pass; independent Agent 2 verification/review pending | Sample-only bounded L2 increment authorized in conversation on 16 December 2026; no live portfolio, API/auth/database/deployment changes, no team decision/order placement, no #53 acceptance claim; `in review` |
+
+## 8. Tracked open FE-related PRs (inventory only; none accepted)
 
 GitHub sub-issues support issues only, so pull requests cannot be attached as sub-issues of #53 through the API. The open FE-related PRs below were identified from open PRs touching `frontend/` or `docs/frontend/` on 16 December 2026 and are tracked here and in [#74](https://github.com/vitrixLab/trade/issues/74) without claiming merge, acceptance or changed ownership. Non-FE PRs and PRs where frontend paths are incidental to a stale/stacked branch (for example #70 multi-tenancy docs) are excluded.
 
@@ -143,10 +149,10 @@ GitHub sub-issues support issues only, so pull requests cannot be attached as su
 | [#31](https://github.com/vitrixLab/trade/pull/31) | Account onboarding state and hardened backend package | Open; base `fix/research-contracts-and-auth-matrix` | Older account UI/backend package stacked on #24; no merge/acceptance claim |
 | [#30](https://github.com/vitrixLab/trade/pull/30) | Google redirect callback page prototype | Open; base `main` | Frontend-only prototype, not production OAuth flow; #25/G7 deployed identity remains separate |
 
-## 8. Related records
+## 9. Related records
 
 - [Parent #53](https://github.com/vitrixLab/trade/issues/53) · [FE/UI plan and adoption synthesis comment](https://github.com/vitrixLab/trade/issues/53#issuecomment-7755604683)
-- [Sub-issue #74](https://github.com/vitrixLab/trade/issues/74) · [Execution PR #75](https://github.com/vitrixLab/trade/pull/75)
+- [Sub-issue #74](https://github.com/vitrixLab/trade/issues/74) · [Execution PR #75](https://github.com/vitrixLab/trade/pull/75) · [UI branch PR #76](https://github.com/vitrixLab/trade/pull/76)
 - [Agent alignment #51](https://github.com/vitrixLab/trade/issues/51#issuecomment-7755529259)
 - [PR #73 research synthesis](https://github.com/vitrixLab/trade/pull/73) at `1d46307d5aab8335e2bf7d8fdd94c08f012c2d03`
 - Agent 1 [#58](https://github.com/vitrixLab/trade/issues/58) · Agent 2 [#60](https://github.com/vitrixLab/trade/issues/60) · Agent 3 [#61](https://github.com/vitrixLab/trade/issues/61)
