@@ -176,6 +176,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
             rel="noreferrer"
           >
             {sample.source.name} <ArrowUpRight size={15} aria-hidden="true" />
+            <span className={styles.srOnly}> (opens in a new tab)</span>
           </a>
         </section>
       </div>

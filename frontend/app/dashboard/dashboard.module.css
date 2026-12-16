@@ -5,6 +5,10 @@
   --dashboard-accent: var(--green);
   --dashboard-accent-strong: #294531;
   --dashboard-accent-soft: #e7eadf;
+  --dashboard-accent-border: #b9c8b7;
+  --dashboard-on-accent: #ffffff;
+  --dashboard-reviewed-bg: #e2e8dc;
+  --dashboard-reviewed-border: #9fac99;
   --dashboard-warning-bg: #f7efe0;
   --dashboard-warning-border: #d5bd8c;
   --dashboard-warning-ink: #5f410e;
@@ -125,7 +129,7 @@
 }
 
 .badgeSample {
-  border-color: #b9c8b7;
+  border-color: var(--dashboard-accent-border);
   background: var(--dashboard-accent-soft);
   color: var(--dashboard-accent-strong);
 }
@@ -236,7 +240,7 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 1px solid #b9c8b7;
+  border: 1px solid var(--dashboard-accent-border);
   border-radius: 50%;
   background: var(--dashboard-accent-soft);
   color: var(--dashboard-accent-strong);
@@ -344,7 +348,7 @@
   border: 1px solid var(--dashboard-accent);
   border-radius: 5px;
   background: var(--dashboard-accent);
-  color: #fff;
+  color: var(--dashboard-on-accent);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -356,8 +360,8 @@
 }
 
 .reviewButton[aria-pressed="true"] {
-  border-color: #9fac99;
-  background: #e2e8dc;
+  border-color: var(--dashboard-reviewed-border);
+  background: var(--dashboard-reviewed-bg);
   color: var(--dashboard-accent-strong);
 }
 

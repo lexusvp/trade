@@ -45,3 +45,28 @@ test("the portfolio dashboard reflows at 320px and keeps a 44px review action", 
   const box = await button.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
 });
+
+test("the portfolio dashboard supports keyboard review, 390px reflow and an explicit new-tab source cue", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInToDashboard(page);
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByRole("link", { name: /Sample portfolio snapshot.*opens in a new tab/ })).toHaveAttribute("target", "_blank");
+
+  const review = page.getByRole("button", { name: "Mark as reviewed" });
+  for (let step = 0; step < 30; step += 1) {
+    if (await review.evaluate(element => element === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(review).toBeFocused();
+  const outline = await review.evaluate(element => {
+    const style = getComputedStyle(element);
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(outline.style).not.toBe("none");
+  expect(outline.width).toBeGreaterThanOrEqual(2);
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Snapshot marked as reviewed in this browser.")).toBeAttached();
+});
