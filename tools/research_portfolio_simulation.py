@@ -50,11 +50,11 @@ def simulate_data_integrity(cfg: Config) -> dict[str, Any]:
     }
     results = {}
     for name, faults in cases.items():
-        # Randomized fault markers model a data admission audit, not market observations.
+        # Fixed fault markers model a data admission audit, not market observations.
         observed = {key: bool(value) for key, value in faults.items()}
         clean = not any(observed.values())
         results[name] = {
-            "injected_faults": list(faults.keys()) if any(faults.values()) else [],
+            "injected_faults": [key for key, injected in faults.items() if injected],
             "detected_faults": [key for key, found in observed.items() if found],
             "admitted": clean,
             "expected_admission": not any(faults.values()),
@@ -170,16 +170,17 @@ def simulate_customer_value(cfg: Config) -> dict[str, Any]:
     control_conversion, variant_conversion = 0.08, 0.083
     def sample_rate(rate: float, count: int) -> float:
         return sum(rng.random() < rate for _ in range(count)) / count
-    half = n // 2
+    control_n = n // 2
+    variant_n = n - control_n
     control = {
-        "task_completion": sample_rate(control_completion, half),
-        "trust_positive": sample_rate(control_trust, half),
-        "conversion": sample_rate(control_conversion, half),
+        "task_completion": sample_rate(control_completion, control_n),
+        "trust_positive": sample_rate(control_trust, control_n),
+        "conversion": sample_rate(control_conversion, control_n),
     }
     variant = {
-        "task_completion": sample_rate(variant_completion, half),
-        "trust_positive": sample_rate(variant_trust, half),
-        "conversion": sample_rate(variant_conversion, half),
+        "task_completion": sample_rate(variant_completion, variant_n),
+        "trust_positive": sample_rate(variant_trust, variant_n),
+        "conversion": sample_rate(variant_conversion, variant_n),
     }
     deltas = {key: variant[key] - control[key] for key in control}
     guardrails = {
@@ -191,7 +192,7 @@ def simulate_customer_value(cfg: Config) -> dict[str, Any]:
         "stage": "P3_product_differentiation_and_customer_value",
         "design": {
             "users": n,
-            "allocation": "50/50 randomized synthetic assignment",
+            "allocation": {"control": control_n, "variant": variant_n},
             "assumed_control_rates": {
                 "task_completion": control_completion,
                 "trust_positive": control_trust,

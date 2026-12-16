@@ -14,3 +14,9 @@
 - **Scope:** standalone research simulation; no live trading, broker integration, API behavior, account data or deployment changes.
 
 Future changes to this artifact should preserve provenance and append the exact commit SHA, test command/results, reviewer identity and reviewed SHA once independently verified.
+
+## [Review fixes for PR #85](https://github.com/vitrixLab/trade/pull/85#pullrequestreview-6366155764)
+
+OpenAI Codex (GPT-6) implemented the two review corrections and regression tests on 2026-12-16 at the owner's request. The reviewed revision was `817cbc4d99292709e33e06b975c854ed7dd8e38f`. The simulation now lists only injected faults and reports exact group sizes for even and odd populations. Human review is pending.
+
+All seven local tests passed with `python -B -m unittest discover -s tests -p test_research_portfolio_simulation.py`.

@@ -7,7 +7,7 @@
 1. **P0 — Evidence and data integrity.** Inject look-ahead leakage, duplicate observations, stale observations, missing observations and survivorship filtering. The admission gate must reject every corrupted fixture and admit the clean point-in-time fixture.
 2. **P1 — Architecture and risk controls.** Apply deterministic gates for data integrity, human review, leverage and drawdown. Unsafe scenarios must be blocked before strategy evaluation.
 3. **P2 — Empirical strategy validation.** Generate synthetic return paths, deduct a simple annualized cost assumption, and summarize net return and drawdown distributions. This demonstrates a simulation harness; it does not perform empirical validation.
-4. **P3 — Product differentiation and customer value.** Simulate a randomized 50/50 experiment with explicit hypothetical task-completion, trust and conversion rates plus guardrails. This is a design exercise, not customer evidence.
+4. **P3 — Product differentiation and customer value.** Simulate a balanced two-arm experiment with explicit hypothetical task-completion, trust and conversion rates plus guardrails. The allocation reports exact group sizes. An odd extra user joins the variant group. This is a design exercise, not customer evidence.
 
 The order is intentional: later-stage outputs must not be used to bypass earlier evidence or risk gates.
 

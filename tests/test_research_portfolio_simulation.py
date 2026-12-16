@@ -1,6 +1,6 @@
 import unittest
 
-from tools.research_portfolio_simulation import Config, run_simulation
+from tools.research_portfolio_simulation import Config, run_simulation, simulate_customer_value
 
 
 class PortfolioSimulationTests(unittest.TestCase):
@@ -24,6 +24,22 @@ class PortfolioSimulationTests(unittest.TestCase):
         self.assertTrue(integrity["all_gates_pass"])
         for name, case in integrity["cases"].items():
             self.assertEqual(case["admitted"], case["expected_admission"], name)
+
+    def test_injected_faults_match_the_fixture(self):
+        cases = self.result["stages"][0]["cases"]
+        self.assertEqual(cases["clean_point_in_time"]["injected_faults"], [])
+        for fault in ("lookahead", "duplicate", "stale", "missing", "survivorship"):
+            name = next(key for key in cases if key.startswith(fault + "_"))
+            self.assertEqual(cases[name]["injected_faults"], [fault])
+
+    def test_customer_allocation_uses_every_user(self):
+        for users in (200, 201):
+            product = simulate_customer_value(Config(product_users=users))
+            sizes = {"control": 100, "variant": users - 100}
+            self.assertEqual(product["design"]["allocation"], sizes)
+            for arm, size in sizes.items():
+                for rate in product["observed_synthetic_rates"][arm].values():
+                    self.assertAlmostEqual(rate * size, round(rate * size))
 
     def test_risk_controls_block_unsafe_scenarios(self):
         risk = self.result["stages"][1]
