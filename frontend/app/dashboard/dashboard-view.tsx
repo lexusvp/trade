@@ -157,7 +157,8 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           </h2>
           <p className={styles.reviewNote}>
             This marker is personal to this browser and this dated edition. It is not a team
-            decision, a persisted approval, or a live portfolio update.
+            decision, a persisted approval, or a live portfolio update.{" "}
+            <span id="review-toggle-hint">Press again to clear the marker.</span>
           </p>
         </div>
         <div className={styles.reviewAction}>
@@ -166,6 +167,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
             className={styles.reviewButton}
             disabled={marker === null}
             aria-pressed={marker?.reviewed}
+            aria-describedby={marker?.reviewed ? "review-toggle-hint" : undefined}
             onClick={() => {
               if (!marker) return;
               setAnnounceChanges(true);
@@ -173,7 +175,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
             }}
           >
             <Check size={16} aria-hidden="true" />
-            {marker === null ? "Checking review…" : marker.reviewed ? "Reviewed" : "Mark as reviewed"}
+            {marker === null ? "Checking review…" : "Mark as reviewed"}
           </button>
           <p className={styles.srOnly} role="status" aria-live="polite">
             {announceChanges && marker && (marker.reviewed

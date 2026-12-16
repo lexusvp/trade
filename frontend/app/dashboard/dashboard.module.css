@@ -87,10 +87,17 @@
   background: var(--dashboard-accent);
 }
 
+/* Keep "portfolio snapshot" on one line at phone widths while Instrument Serif loads. */
+@font-face {
+  font-family: "Portfolio title fallback";
+  src: local("Georgia"), local("Times New Roman"), local("Liberation Serif"), local("DejaVu Serif"), local("Noto Serif");
+  size-adjust: 75%;
+}
+
 .title {
   max-width: 15ch;
   margin: 16px 0 14px;
-  font-family: var(--display);
+  font-family: "Instrument Serif", "Portfolio title fallback", serif;
   font-size: clamp(44px, 5.8vw, 76px);
   font-weight: 400;
   line-height: .98;

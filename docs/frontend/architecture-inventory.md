@@ -111,12 +111,12 @@ Use `loading.tsx`, Suspense and pending transitions where approved; do not copy 
 ## 7. Access and error semantics
 
 - **Server access (`lib/server-access.ts`):** `readAccess()` is cached per request; missing/malformed `trade_web_session` (must be 43 URL-safe base64 chars) → public. A backend `401` → public. A valid `user` response with a finite `expires_at` exposes `validFor` and `needsSetup = display_name === null`. Fetch/timeout/upstream failures fall back to public with `unavailable: true` so public routes remain available; `requirePage` throws when an unavailable session blocks a protected route.
-- **Destination safety (`lib/access.ts`):** `returnPath` accepts only known user `siteLinks` paths and defaults to `/account`; `withDestination` only emits `/login` or `/account` with encoded `next`. `canOpen` enforces public/user and setup restrictions.
+- **Destination safety** — `returnPath` in `lib/access.ts` accepts only known user routes and defaults to `/account`. `withDestination` omits `next` for that default and encodes other user destinations. `canOpen` enforces public/user and setup restrictions.
 - **Server/Next boundary:** `next.config.js` rewrites `/api/v1/:path*` to `BACKEND_ORIGIN` (and optional `/api/market/collection`); `backend-origin.mjs` requires a bare HTTP(S) origin, rejects credentials/query/path/hash, requires HTTPS on hosted Vercel, and requires `BACKEND_ORIGIN` for production builds outside Vercel. Browser cookie forwarding stays same-origin via rewrites.
 - **Current structured-error gaps (candidate Q3/error contract work):**
   - Team reviews `fetchQueue` maps 401/404 and all non-OK statuses to `null` → `notFound()`; 403/409/422/503 lack distinct UI treatment and field errors.
   - `lib/api.ts` throws `body.detail` or `API error: <status>` without mapping status to login resume, denied explanation, neutral not-found, canonical reload on 409, field mapping on 422 or safe retry on 503; both demo and team decision forms surface a string error.
-  - Page `redirect()` uses Next's `307`; protected deep links preserve `next` for known user routes; denied/expired/revoked states are only partially represented by redirect/reload.
+  - Signed-out requests to `/account` redirect to `/login` with HTTP 307. The [redirect contract](./route-state-error-contract.md) also covers the encoded `next` destinations for `/dashboard` and `/approvals`. Redirects and reloads provide partial coverage of denied, expired and revoked sessions.
   - No API/auth/DB/deployment change is authorized by this inventory; any implementation requires separate bounded authorization and verification.
 
 ## 8. Ownership, evidence and open dependencies

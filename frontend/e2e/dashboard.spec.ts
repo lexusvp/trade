@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+function reviewToggle(page: Page) {
+  return page.getByRole("button", { name: "Mark as reviewed", exact: true });
+}
+
 async function signInToDashboard(page: Page) {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
@@ -26,13 +30,13 @@ test("the portfolio dashboard labels sample provenance and keeps review status l
   const source = page.getByRole("link", { name: /Sample portfolio snapshot/ });
   await expect(source).toHaveAttribute("href", /examples\/portfolio-snapshot\.sample\.json$/);
 
-  const review = page.getByRole("button", { name: "Mark as reviewed" });
+  const review = reviewToggle(page);
   await expect(review).toHaveAttribute("aria-pressed", "false");
   await review.click();
-  await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(reviewToggle(page)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Snapshot marked as reviewed in this browser.")).toBeAttached();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(reviewToggle(page)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("This marker is personal to this browser", { exact: false })).toBeVisible();
 });
 
@@ -59,8 +63,8 @@ for (const failure of ["quota exceeded", "storage denied"]) {
     const overview = page.getByRole("link", { name: "Back to overview" });
     const list = page.getByRole("region", { name: "Review list" });
     const portfolio = list.getByRole("link", { name: /Portfolio/ });
-    await page.getByRole("button", { name: "Mark as reviewed" }).click();
-    await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await reviewToggle(page).click();
+    await expect(reviewToggle(page)).toHaveAttribute("aria-pressed", "true");
     await overview.click();
     await expect(portfolio.getByText("Reviewed", { exact: true })).toBeVisible();
     await expect(list.getByText("2 to review")).toBeVisible();
@@ -68,7 +72,7 @@ for (const failure of ["quota exceeded", "storage denied"]) {
     await portfolio.click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByText(/until you reload this tab/)).toBeVisible();
-    await page.getByRole("button", { name: "Reviewed", exact: true }).click();
+    await reviewToggle(page).click();
     await expect(page.getByText("Not reviewed", { exact: true })).toBeVisible();
     await overview.click();
     await expect(list.getByText("3 to review")).toBeVisible();
@@ -81,25 +85,26 @@ test("review announcements follow changes from another tab and repeat after a cl
   const other = await context.newPage();
   await other.goto("/dashboard");
   const status = page.getByRole("main").getByRole("status");
-  const mark = page.getByRole("button", { name: "Mark as reviewed" });
-  const clear = other.getByRole("button", { name: "Reviewed", exact: true });
-  await expect(other.getByRole("button", { name: "Mark as reviewed" })).toBeEnabled();
+  const mark = reviewToggle(page);
+  const otherToggle = reviewToggle(other);
+  await expect(otherToggle).toHaveAttribute("aria-pressed", "false");
   await mark.click();
   await expect(status).toHaveText("Snapshot marked as reviewed in this browser.");
-  await clear.click();
+  await expect(otherToggle).toHaveAttribute("aria-pressed", "true");
+  await otherToggle.click();
   await expect(mark).toHaveAttribute("aria-pressed", "false");
   await expect(status).toHaveText("Snapshot review marker cleared in this browser.");
   await mark.click();
   await expect(status).toHaveText("Snapshot marked as reviewed in this browser.");
-  await expect(clear).toHaveAttribute("aria-pressed", "true");
+  await expect(otherToggle).toHaveAttribute("aria-pressed", "true");
   await other.close();
 });
 
 test("a saved review stays pending until the browser can read the marker", async ({ page }) => {
   await signInToDashboard(page);
-  await page.getByRole("button", { name: "Mark as reviewed" }).click();
-  const reviewed = page.getByRole("button", { name: "Reviewed", exact: true });
-  await expect(reviewed).toHaveAttribute("aria-pressed", "true");
+  await reviewToggle(page).click();
+  const toggle = reviewToggle(page);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
   let resume!: () => void;
   const scripts = new Promise<void>(resolve => { resume = resolve; });
@@ -118,7 +123,7 @@ test("a saved review stays pending until the browser can read the marker", async
   } finally {
     resume();
   }
-  await expect(reviewed).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(summary.getByText("Reviewed", { exact: true })).toBeVisible();
 });
 
@@ -127,7 +132,7 @@ test("the portfolio dashboard reflows at 320px and keeps a 44px review action", 
   await signInToDashboard(page);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  const button = page.getByRole("button", { name: "Mark as reviewed" });
+  const button = reviewToggle(page);
   const box = await button.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
 });
@@ -139,7 +144,7 @@ test("the portfolio dashboard supports keyboard review, 390px reflow and an expl
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByRole("link", { name: /Sample portfolio snapshot.*opens in a new tab/ })).toHaveAttribute("target", "_blank");
 
-  const review = page.getByRole("button", { name: "Mark as reviewed" });
+  const review = reviewToggle(page);
   for (let step = 0; step < 30; step += 1) {
     if (await review.evaluate(element => element === document.activeElement)) break;
     await page.keyboard.press("Tab");
@@ -153,6 +158,47 @@ test("the portfolio dashboard supports keyboard review, 390px reflow and an expl
   expect(outline.width).toBeGreaterThanOrEqual(2);
 
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Snapshot marked as reviewed in this browser.")).toBeAttached();
+  await expect(review).toHaveAttribute("aria-pressed", "true");
+  await expect(review).toHaveAccessibleDescription("Press again to clear the marker.");
+  await expect(review).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(review).toHaveAttribute("aria-pressed", "false");
+  await expect(review).toBeFocused();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("marker cleared");
+});
+
+test("the mobile title keeps its line count when Instrument Serif loads", async ({ page, browser }) => {
+  await signInToDashboard(page);
+  // Reuse the session without carrying over fonts cached during sign-in.
+  const cold = await browser.newPage({
+    storageState: await page.context().storageState(),
+    viewport: { width: 390, height: 844 },
+  });
+  let release!: () => void;
+  const fonts = new Promise<void>(resolve => { release = resolve; });
+  await cold.route("**/*.woff*", async route => {
+    await fonts;
+    await route.continue();
+  });
+  const title = cold.getByRole("heading", { level: 1 });
+  const measure = () => title.evaluate(element => ({
+    fontStatus: Array.from(document.fonts).find(face =>
+      face.family.includes("Instrument Serif") && face.style === "normal"
+    )?.status,
+    height: element.getBoundingClientRect().height,
+    lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+  }));
+  try {
+    await cold.goto(page.url(), { waitUntil: "domcontentloaded" });
+    await expect(title).toBeVisible();
+    const fallback = await measure();
+    // WebKit can report "error" while a font request is held.
+    expect(["loading", "error"]).toContain(fallback.fontStatus);
+    expect(fallback.height).toBeCloseTo(2 * fallback.lineHeight, 0);
+    release();
+    await expect.poll(measure).toMatchObject({ fontStatus: "loaded", height: fallback.height });
+  } finally {
+    release();
+    await cold.close();
+  }
 });
