@@ -13,6 +13,8 @@ const headers = { "Cache-Control": "no-store" };
 function localRequest(request: Request) {
   if (!workerReplayEnabled()) return false;
 
+  // Replay is enabled only for a process explicitly bound as loopback by
+  // deployment configuration. Request headers are never a peer-address proof.
   const forwardingHeaders = [
     "forwarded",
     "x-forwarded-for",

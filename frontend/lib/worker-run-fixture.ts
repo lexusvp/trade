@@ -35,7 +35,11 @@ export function workerRunFixtureDirectory() {
 }
 
 export function workerReplayEnabled() {
-  return Boolean(workerRunFixtureDirectory() && process.env.TRADE_WORKER_REPLAY_ROOT);
+  return Boolean(
+    workerRunFixtureDirectory() &&
+    process.env.TRADE_WORKER_REPLAY_ROOT &&
+    process.env.TRADE_WORKER_REPLAY_BOUNDARY === "loopback"
+  );
 }
 
 // Pin the published #43 manifest so a job and its later downloads use the same input bytes.

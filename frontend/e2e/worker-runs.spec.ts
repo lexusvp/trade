@@ -5,7 +5,9 @@ import path from "node:path";
 
 const route = "/workspace/worker-runs";
 const directory = process.env.TRADE_WORKER_FIXTURE_DIR;
-const enabled = directory && process.env.TRADE_WORKER_REPLAY_ROOT;
+const enabled = directory &&
+  process.env.TRADE_WORKER_REPLAY_ROOT &&
+  process.env.TRADE_WORKER_REPLAY_BOUNDARY === "loopback";
 
 test("worker jobs require local opt-in, same-origin submission and an allowed fixture", async ({ request, baseURL }) => {
   const jobs = route + "/jobs";

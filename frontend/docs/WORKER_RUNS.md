@@ -16,6 +16,7 @@ python ../agent1-week2-ui/build/worker-fixture/verify.py
 Set-Location ../agent1-week2-ui/frontend
 $env:TRADE_WORKER_FIXTURE_DIR = (Resolve-Path ../build/worker-fixture).Path
 $env:TRADE_WORKER_REPLAY_ROOT = (Resolve-Path ../../issue-43-portable-review).Path
+$env:TRADE_WORKER_REPLAY_BOUNDARY = 'loopback'
 $env:BACKEND_ORIGIN = 'http://127.0.0.1:18000'
 $env:PYTHONPATH = (Resolve-Path ../../pr-review-deps).Path
 npm.cmd ci
@@ -29,7 +30,7 @@ Open [AI worker runs](http://127.0.0.1:13042/workspace/worker-runs). Run each re
 
 ## Run and evidence contract
 
-- The local browser submits a same-origin `POST /workspace/worker-runs/jobs?fixture=synthetic-pair-success` or `?fixture=synthetic-replay-failure`. The response is 202 with a unique `jobId`, fixture `id`, status, elapsed milliseconds, decision cutoff, evidence link and candidate list. Submissions for the same pending fixture share the job. One process serializes jobs and reads one archive leg at a time. Replay routes accept only direct loopback URLs and matching loopback `Host` and `Origin` headers; forwarded and public-host requests are rejected.
+- The local browser submits a same-origin `POST /workspace/worker-runs/jobs?fixture=synthetic-pair-success` or `?fixture=synthetic-replay-failure`. The response is 202 with a unique `jobId`, fixture `id`, status, elapsed milliseconds, decision cutoff, evidence link and candidate list. Submissions for the same pending fixture share the job. One process serializes jobs and reads one archive leg at a time. Replay routes remain disabled unless the deployment explicitly sets `TRADE_WORKER_REPLAY_BOUNDARY=loopback` alongside the fixture and replay paths. The server must be bound to loopback and must not be exposed through a public host or proxy; request headers are treated as defense in depth, not peer-address proof.
 - Poll `GET /workspace/worker-runs/jobs?id=<jobId>`. A queued job runs and then completes or fails. Elapsed time includes queueing, input checks and Python startup. A successful match requires all three timestamps on each leg to agree in order. A prefix mismatch rejects the replay. Other worker errors use `WORKER_UNAVAILABLE`. Pending and failed jobs have zero candidates. A lost status response clears the displayed candidate and offers a retry.
 - The local server holds up to 32 runs in memory and evicts the oldest finished run when full. A tab remembers its last job per fixture. Unknown, evicted and pre-restart IDs return 404. Unknown fixture IDs return 400 and foreign submission origins return 403.
 - The evidence link selects the fixture by ID. The view shows decision time, feature close, reader revision and the archive, receipt and decision snapshot. Each replay stages checksum-verified bytes in a temporary directory. Downloads verify the same pinned manifest. The recorded bundle and new runs share those inputs. Separate evidence for timing qualification lives in [#43](https://github.com/vitrixLab/trade/issues/43#issuecomment-7624616791).
