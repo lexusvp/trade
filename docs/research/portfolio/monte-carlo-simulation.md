@@ -17,7 +17,7 @@ From the repository root with Python 3.11+ (standard library only):
 
 ```sh
 python -m tools.research_portfolio_simulation --seed 20261216 --paths 2000 --observations 252 --users 4000 > portfolio-simulation.json
-python -m unittest tests.test_research_portfolio_simulation -v
+python -m unittest discover -s tests -p "test_research_portfolio_simulation.py" -v
 ```
 
 The seed makes a run reproducible. The output includes configuration, stage results, gate outcomes and explicit evidence boundaries. Change one parameter at a time and preserve the exact command, seed and output when comparing runs.
