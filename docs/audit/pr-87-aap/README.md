@@ -1,5 +1,7 @@
 # Annotation Architecture Process · Technical review
 
+See the [six open findings at 62e0999](initial-findings.md) for the follow-up audit covering the four archived editions and the review tooling.
+
 [Review summary and action checklist](github-review.md) · [Rule and test directory](traceability.md) · [Printable PDF](review.pdf) · [Static check results](snapshot.json)
 
 This report covers the [original publication](https://github.com/vitrixLab/trade/commit/98c687bfb2ff2200516fe62b32e0bbb0663ab19d) on [PR #87](https://github.com/vitrixLab/trade/pull/87). The scope and counts below describe that revision. The [governance issue](https://github.com/vitrixLab/trade/issues/86) tracks the decision. References follow the [repository linking rule](https://github.com/vitrixLab/trade/issues/29#issuecomment-7771058121).
