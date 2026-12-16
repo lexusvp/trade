@@ -6,6 +6,10 @@
 
 Under continuous trading, frictionless funding, a diffusion with known constant volatility and the other stated assumptions, a replicating hedge fixes the option’s relative value. The expected stock return drops out of the pricing equation. A European price and its sensitivities are conditional model outputs. A trading thesis needs separate evidence about future volatility, execution costs and risks. [Black & Scholes (1973)](https://doi.org/10.1086/260062) · [Merton (1973)](https://doi.org/10.2307/3003143)
 
+## Literature and standards index
+
+See the [literature, arXiv, ISO, IVSC, IFRS, DOI and ISBN index](literature-standards-index.md) for source classifications, verified identifiers, valuation conventions and the proposed empirical-validation programme. Preprints are explicitly distinguished from peer-reviewed research; the current synthetic fixtures are not market evidence.
+
 ## Eight findings and how to check them
 
 The log labels below preserve the November review, including its historical `ANALYSIS` label for 006. For a structured submission, use the current [evidence vocabulary](../../AI_QUANT_STRATEGY.md) and preserve the original ID. The [sample correction in #35](https://github.com/vitrixLab/trade/pull/35) tracks compatibility separately.
