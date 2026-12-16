@@ -11,8 +11,34 @@ let worker = Promise.resolve();
 const headers = { "Cache-Control": "no-store" };
 
 function localRequest(request: Request) {
-  const host = request.headers.get("host") ?? "";
-  return workerReplayEnabled() && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host);
+  if (!workerReplayEnabled()) return false;
+
+  const forwardingHeaders = [
+    "forwarded",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-real-ip",
+  ];
+  if (forwardingHeaders.some(name => request.headers.has(name))) return false;
+
+  let requestUrl: URL;
+  try {
+    requestUrl = new URL(request.url);
+  } catch {
+    return false;
+  }
+
+  const requestHostname = requestUrl.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const host = request.headers.get("host");
+  let hostHostname = "";
+  try {
+    hostHostname = new URL("http://" + host).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  } catch {
+    return false;
+  }
+
+  const loopback = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  return loopback(requestHostname) && loopback(hostHostname) && requestHostname === hostHostname;
 }
 
 function pending(job: Job) {
@@ -41,8 +67,13 @@ async function execute(job: Job, featureClose: string) {
 export async function POST(request: Request) {
   if (!localRequest(request)) return new Response(null, { status: 404, headers });
   const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (origin !== "http://" + host && origin !== "https://" + host) {
+  let requestOrigin = "";
+  try {
+    requestOrigin = new URL(request.url).origin;
+  } catch {
+    return new Response(null, { status: 403, headers });
+  }
+  if (origin !== requestOrigin) {
     return new Response(null, { status: 403, headers });
   }
   const id = new URL(request.url).searchParams.get("fixture");

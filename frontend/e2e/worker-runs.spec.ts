@@ -14,6 +14,23 @@ test("worker jobs require local opt-in, same-origin submission and an allowed fi
     headers: { Origin: "https://example.invalid" },
   });
   expect(denied.status()).toBe(enabled ? 403 : 404);
+  if (enabled) {
+    const spoofedHost = await request.post(jobs + "?fixture=synthetic-pair-success", {
+      headers: {
+        Host: "localhost",
+        Origin: "http://localhost",
+      },
+    });
+    expect(spoofedHost.status()).toBe(404);
+    const forwarded = await request.post(jobs + "?fixture=synthetic-pair-success", {
+      headers: {
+        Origin: baseURL!,
+        "X-Forwarded-For": "127.0.0.1",
+        "X-Forwarded-Host": "localhost",
+      },
+    });
+    expect(forwarded.status()).toBe(404);
+  }
   const unknown = await request.post(jobs + "?fixture=unknown", { headers: { Origin: baseURL! } });
   expect(unknown.status()).toBe(enabled ? 400 : 404);
 });
