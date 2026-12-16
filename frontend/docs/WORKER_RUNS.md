@@ -26,7 +26,7 @@ npm.cmd run test:integration
 npm.cmd run start -- --hostname 127.0.0.1 --port 13042
 ```
 
-Open [AI worker runs](http://127.0.0.1:13042/workspace/worker-runs). Run each replay. The verified input should produce a research question and a BTCUSD / ETHUSD pair with three aligned UTC observations for human review. The divergent input should show `REPLAY_VERIFICATION_FAILED` and zero candidates. Check both elapsed times, follow both evidence links and compare all six downloads with the package manifest. With only the fixture directory configured, the page provides the recorded preview. With neither variable set, the workspace omits the link and the routes return 404.
+Open [AI worker runs](http://127.0.0.1:13042/workspace/worker-runs). Run each replay. The verified input should produce a research question and a BTCUSD / ETHUSD pair with three aligned UTC observations for human review. The divergent input should show `REPLAY_VERIFICATION_FAILED` and zero candidates. Check both elapsed times, follow both evidence links and compare all six downloads with the package manifest. With only the fixture directory configured, the page provides the recorded preview. Fixture manifest and file checksums are verified in both preview and replay modes. With neither replay checkout and fixture directory set, the workspace omits the link and the routes return 404.
 
 ## Run and evidence contract
 

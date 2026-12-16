@@ -47,12 +47,16 @@ const manifestDigest = "4adf9201381d5c1bec68a016214865cbb930d8094f0a84df1c0729bc
 
 async function readFixtureFile(directory: string, name: string) {
   const bytes = await readFile(path.join(directory, name));
-  if (workerReplayEnabled()) {
-    const manifest = await readFile(path.join(directory, "SHA256SUMS.json"));
-    if (createHash("sha256").update(manifest).digest("hex") !== manifestDigest ||
-        createHash("sha256").update(bytes).digest("hex") !== JSON.parse(manifest.toString("utf8"))[name]) {
-      throw new Error("Worker fixture checksum mismatch.");
-    }
+  const manifest = await readFile(path.join(directory, "SHA256SUMS.json"));
+  let manifestEntries: Record<string, string>;
+  try {
+    manifestEntries = JSON.parse(manifest.toString("utf8"));
+  } catch {
+    throw new Error("Worker fixture manifest is invalid.");
+  }
+  if (createHash("sha256").update(manifest).digest("hex") !== manifestDigest ||
+      createHash("sha256").update(bytes).digest("hex") !== manifestEntries[name]) {
+    throw new Error("Worker fixture checksum mismatch.");
   }
   return bytes;
 }
