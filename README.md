@@ -30,7 +30,7 @@ The `mnq-robot replay` and `mnq-robot paper` commands share an explainable strat
 
 ## Portfolio research integration simulation
 
-A deterministic, standard-library Monte Carlo harness exercises the evidence-integrity, architecture/risk, synthetic strategy-validation, and customer-value experiment stages in that order. All generated data is synthetic; it is not empirical validation or a trading approval. [Simulation guide](docs/research/portfolio/monte-carlo-simulation.md) · [AI provenance](docs/research/portfolio/AI-TRANSPARENCY.md)
+Compare six asset classes across seven synthetic economic scenarios. The standard-library Monte Carlo tool reports inflation-adjusted returns, weighted tail losses and drawdown breaches. Evidence and risk checks run before market and product experiments. Historical validation is pending. [Simulation guide](docs/research/portfolio/monte-carlo-simulation.md) · [AI provenance](docs/research/portfolio/AI-TRANSPARENCY.md)
 
 ## Spot gold research
 

@@ -4,8 +4,9 @@ from tools.research_portfolio_simulation import Config, run_simulation, simulate
 
 
 class PortfolioSimulationTests(unittest.TestCase):
-    def setUp(self):
-        self.result = run_simulation(Config(seed=17, paths=250, observations=40, product_users=500))
+    @classmethod
+    def setUpClass(cls):
+        cls.result = run_simulation(Config(seed=17, paths=250, observations=40, product_users=500))
 
     def test_execution_order_is_preserved(self):
         self.assertEqual(
