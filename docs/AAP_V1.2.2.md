@@ -240,7 +240,7 @@ Every reference object MUST contain at least `reference` and `persistence_class`
 | Reference type | Required members beyond `persistence_class` |
 |---|---|
 | `source` | `reference`, `authority` (AUTHORITATIVE / ORIGINATING / SECONDARY / UNVERIFIED); `authority_declaration_ref` when authority is AUTHORITATIVE via a separate record; `revision` when revision-sensitive; `retrieved_at` when `persistence_class` is P4 or P5 |
-| each `evidence` item | `evidence_id`, `reference`, `verification_status`, `artifact_ref`, `applicable_revision` (or `"not_applicable"` with `revision_applicability_note`), `origin`, `collected_at`, `method`, `actor` |
+| each `evidence` item | Evidence is optional at L1. At every level, each item MUST include `evidence_id`, `reference`, `verification_status`, `artifact_ref`, and `applicable_revision` (or `"not_applicable"` with `revision_applicability_note`). L2 and L3 also require `origin`, `collected_at`, `method`, and `actor` (§5.4.1). |
 | each `validation_refs` item | `validation_id`, `reference`, `result` (PASS/FAIL/BLOCKED/NOT_APPLICABLE), `executed_at` |
 | `conformance_assessment_ref` | `assessment_id`, `reference`, `assessed_at`, `assessed_level` |
 
@@ -405,7 +405,7 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 - VAL-06: revision-sensitive claim without revision (TC-06N)
 - VAL-07: material claim without `claim_status` (TC-07N)
 - VAL-08: L2/L3 record without evidence (TC-08N1); evidence item missing `artifact_ref` (TC-08N2); evidence item missing `applicable_revision` (TC-08N3)
-- VAL-09: missing `origin` (TC-09N1); missing `collected_at` (TC-09N2); missing `method` (TC-09N3); missing `actor` (TC-09N4); missing `verification_status` (TC-09N5)
+- VAL-09: For L2 and L3, omit `origin` (TC-09N1), `collected_at` (TC-09N2), `method` (TC-09N3), or `actor` (TC-09N4) individually. At any level, omit `verification_status` from an evidence item (TC-09N5).
 - VAL-10: unrecognized lifecycle token (TC-10N1); unrecognized outcome token (TC-10N2); `BLOCKED` used as a lifecycle state (TC-10N3)
 - VAL-11: decision without `decision_owner` (TC-11N)
 - VAL-12: unresolved material conflict not marked UNRESOLVED (TC-12N)
@@ -429,7 +429,7 @@ Executable implementation is a Validation Engine (technical package) deliverable
 | VAL-06 | TC-06P revision-pinned claim accepted | TC-06N |
 | VAL-07 | TC-07P classified claim accepted | TC-07N |
 | VAL-08 | TC-08P linked evidence accepted | TC-08N1, TC-08N2, TC-08N3 |
-| VAL-09 | TC-09P complete provenance accepted | TC-09N1, TC-09N2, TC-09N3, TC-09N4, TC-09N5 |
+| VAL-09 | TC-09P accept the minimum provenance for each level (§5.4.1), including an L1 evidence item without `origin`, `collected_at`, `method`, or `actor` | TC-09N1, TC-09N2, TC-09N3, TC-09N4, TC-09N5 |
 | VAL-10 | TC-10P valid tokens accepted | TC-10N1, TC-10N2, TC-10N3 |
 | VAL-11 | TC-11P authorized decision owner accepted | TC-11N |
 | VAL-12 | TC-12P resolved conflict accepted | TC-12N |
@@ -574,11 +574,11 @@ V1.2.2's corrections derive from these entries as review input only. They do not
 | 7 | VAL-16 malformed reference-object tests | ✅ TC-16N4/N5 |
 | 8 | Every negative condition has an identifiable test ID | ✅ §§10.1, 10.2 |
 | 9 | `criterion_ref` condition repeated in §11.1 | ✅ all columns |
-| 10 | Historical baselines preserved | ✅ V1.0–V1.2.1 |
+| 10 | Historical baselines preserved | ⚠️ **Open** — §§16.1–16.4 lack persistent references to V1.0, V1.1, V1.2, and V1.2.1. Provide and verify a retrievable reference for each baseline. |
 | 11 | Review provenance verified | ⚠️ **Open** — entries explicitly incomplete; no completed review record exists |
 | 12 | Executable validator | ⚠️ **Pending** — technical package deliverable |
 
-**Freeze recommendation:** V1.2.2 is internally consistent and can be **frozen as the specification baseline for the technical package**. Gate 11 remains a provenance disclosure issue, not a specification-consistency issue: no conformance or "independently reviewed" claim may be made until a completed review record exists. Gate 12 is by design a separate milestone.
+**Freeze recommendation:** V1.2.2 can be **frozen as the specification baseline for the technical package**. Gate 10 remains open until persistent references confirm preservation of all four historical baselines. Gate 11 remains open until a completed review record exists. Until then, no conformance or "independently reviewed" claim may be made. Gate 12 is a separate milestone.
 
 **Next deliverable:** Technical package against frozen V1.2.2 — formal JSON Schema (superseding §§7.1/7.1.1 per §7.2), YAML examples and canonical fixtures, relationship registry, executable positive/negative test cases TC-01P/N through TC-17P/N with individual negative IDs, L1–L3 assessment checklist, and validator execution report.
 
