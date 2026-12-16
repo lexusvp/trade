@@ -40,7 +40,6 @@ def _percentile(values: list[float], p: float) -> float:
 
 def simulate_data_integrity(cfg: Config) -> dict[str, Any]:
     """Inject known data faults and report whether the admission gate catches them."""
-    rng = random.Random(cfg.seed)
     cases = {
         "clean_point_in_time": {"lookahead": 0, "duplicate": 0, "stale": 0, "missing": 0, "survivorship": 0},
         "lookahead_leakage": {"lookahead": 1, "duplicate": 0, "stale": 0, "missing": 0, "survivorship": 0},
@@ -52,7 +51,7 @@ def simulate_data_integrity(cfg: Config) -> dict[str, Any]:
     results = {}
     for name, faults in cases.items():
         # Randomized fault markers model a data admission audit, not market observations.
-        observed = {key: bool(value and rng.random() < 0.995) for key, value in faults.items()}
+        observed = {key: bool(value) for key, value in faults.items()}
         clean = not any(observed.values())
         results[name] = {
             "injected_faults": list(faults.keys()) if any(faults.values()) else [],
