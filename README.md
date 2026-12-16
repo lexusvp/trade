@@ -28,7 +28,7 @@ See the [system architecture](ARCHITECTURE.md) for request routing, authenticati
 
 The `mnq-robot replay` and `mnq-robot paper` commands share an explainable strategy, portfolio risk checks and a simulated fill ledger for Micro Gold and Micro Nasdaq-100 futures. Run the synthetic example or supply your own dated bars to measure results after costs. [Replay and paper trading guide](docs/futures-simulation.md)
 
-## Spot gold research
+## Portfolio research integration simulation\n\nA deterministic, standard-library Monte Carlo harness exercises the evidence-integrity, architecture/risk, synthetic strategy-validation, and customer-value experiment stages in that order. All generated data is synthetic; it is not empirical validation or a trading approval. [Simulation guide](docs/research/portfolio/monte-carlo-simulation.md) · [AI provenance](docs/research/portfolio/AI-TRANSPARENCY.md)\n\n## Spot gold research
 
 Directive 002 has an offline USGOLD paper simulator. It validates a long-entry signal against a dated bid/ask quote, sizes it in whole troy ounces, and replays partial fills and protective exits. The bundled example runs locally with synthetic inputs. [Run the example](docs/DIRECTIVE-002.md#run-the-offline-paper-example) · [Entry signal schema](schemas/usgold-entry.schema.json)
 
