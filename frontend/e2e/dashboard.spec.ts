@@ -36,6 +36,92 @@ test("the portfolio dashboard labels sample provenance and keeps review status l
   await expect(page.getByText("This marker is personal to this browser", { exact: false })).toBeVisible();
 });
 
+for (const failure of ["quota exceeded", "storage denied"]) {
+  test(`dashboard and overview share temporary reviews with ${failure}`, async ({ page }) => {
+    await page.route("**/api/market/prices", route => route.fulfill({ status: 503, json: {} }));
+    await signInToDashboard(page);
+    await page.evaluate(reason => {
+      if (reason === "storage denied") {
+        Object.defineProperty(window, "localStorage", {
+          get() { throw new DOMException("Blocked", "SecurityError"); },
+        });
+      } else {
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+          if (this === localStorage && key.startsWith("trade-analysis:reviewed:")) {
+            throw new DOMException("Full", "QuotaExceededError");
+          }
+          setItem.call(this, key, value);
+        };
+      }
+    }, failure);
+
+    const overview = page.getByRole("link", { name: "Back to overview" });
+    const list = page.getByRole("region", { name: "Review list" });
+    const portfolio = list.getByRole("link", { name: /Portfolio/ });
+    await page.getByRole("button", { name: "Mark as reviewed" }).click();
+    await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await overview.click();
+    await expect(portfolio.getByText("Reviewed", { exact: true })).toBeVisible();
+    await expect(list.getByText("2 to review")).toBeVisible();
+
+    await portfolio.click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText(/until you reload this tab/)).toBeVisible();
+    await page.getByRole("button", { name: "Reviewed", exact: true }).click();
+    await expect(page.getByText("Not reviewed", { exact: true })).toBeVisible();
+    await overview.click();
+    await expect(list.getByText("3 to review")).toBeVisible();
+    await expect(portfolio.getByText("Reviewed", { exact: true })).toHaveCount(0);
+  });
+}
+
+test("review announcements follow changes from another tab and repeat after a clear", async ({ page, context }) => {
+  await signInToDashboard(page);
+  const other = await context.newPage();
+  await other.goto("/dashboard");
+  const status = page.getByRole("main").getByRole("status");
+  const mark = page.getByRole("button", { name: "Mark as reviewed" });
+  const clear = other.getByRole("button", { name: "Reviewed", exact: true });
+  await expect(other.getByRole("button", { name: "Mark as reviewed" })).toBeEnabled();
+  await mark.click();
+  await expect(status).toHaveText("Snapshot marked as reviewed in this browser.");
+  await clear.click();
+  await expect(mark).toHaveAttribute("aria-pressed", "false");
+  await expect(status).toHaveText("Snapshot review marker cleared in this browser.");
+  await mark.click();
+  await expect(status).toHaveText("Snapshot marked as reviewed in this browser.");
+  await expect(clear).toHaveAttribute("aria-pressed", "true");
+  await other.close();
+});
+
+test("a saved review stays pending until the browser can read the marker", async ({ page }) => {
+  await signInToDashboard(page);
+  await page.getByRole("button", { name: "Mark as reviewed" }).click();
+  const reviewed = page.getByRole("button", { name: "Reviewed", exact: true });
+  await expect(reviewed).toHaveAttribute("aria-pressed", "true");
+
+  let resume!: () => void;
+  const scripts = new Promise<void>(resolve => { resume = resolve; });
+  await page.route("**/_next/static/**/*.js*", async route => {
+    await scripts;
+    await route.continue();
+  });
+  const summary = page.getByRole("region", { name: "Snapshot summary" });
+  try {
+    await page.reload({ waitUntil: "commit" });
+    await expect(summary.getByText("Checking…", { exact: true })).toBeVisible();
+    await expect(summary).not.toContainText("Not reviewed");
+    const pending = page.getByRole("button", { name: "Checking review…" });
+    await expect(pending).toBeDisabled();
+    await expect(pending).not.toHaveAttribute("aria-pressed");
+  } finally {
+    resume();
+  }
+  await expect(reviewed).toHaveAttribute("aria-pressed", "true");
+  await expect(summary.getByText("Reviewed", { exact: true })).toBeVisible();
+});
+
 test("the portfolio dashboard reflows at 320px and keeps a 44px review action", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await signInToDashboard(page);

@@ -359,6 +359,13 @@
   border-color: var(--dashboard-accent-strong);
 }
 
+.reviewButton:disabled {
+  cursor: wait;
+  border-color: var(--dashboard-border);
+  background: var(--dashboard-surface);
+  color: var(--muted);
+}
+
 .reviewButton[aria-pressed="true"] {
   border-color: var(--dashboard-reviewed-border);
   background: var(--dashboard-reviewed-bg);

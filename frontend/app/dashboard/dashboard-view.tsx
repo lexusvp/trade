@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -13,49 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 import type { DashboardSample } from "@/lib/dashboard-sample";
+import { setReviewed, useReviewMarker } from "@/lib/review-markers";
 import styles from "./dashboard.module.css";
-
-const storagePrefix = "trade-analysis:reviewed:";
-const tabReviews = new Map<string, boolean>();
-const reviewEvent = "trade-analysis-review";
-
-function subscribe(listener: () => void) {
-  window.addEventListener("storage", listener);
-  window.addEventListener(reviewEvent, listener);
-  return () => {
-    window.removeEventListener("storage", listener);
-    window.removeEventListener(reviewEvent, listener);
-  };
-}
-
-function readReviewed(edition: string) {
-  if (tabReviews.has(edition)) return tabReviews.get(edition) ? "1" : "0";
-  try {
-    return localStorage.getItem(storagePrefix + edition) === "1" ? "1" : "0";
-  } catch {
-    return "0";
-  }
-}
-
-function setReviewed(edition: string, reviewed: boolean) {
-  try {
-    if (reviewed) localStorage.setItem(storagePrefix + edition, "1");
-    else localStorage.removeItem(storagePrefix + edition);
-    tabReviews.delete(edition);
-  } catch {
-    tabReviews.set(edition, reviewed);
-  }
-  window.dispatchEvent(new Event(reviewEvent));
-}
-
-function useReviewed(edition: string) {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    () => readReviewed(edition),
-    () => null,
-  );
-  return snapshot === "1";
-}
 
 function formatSampleDate(date: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -67,8 +26,9 @@ function formatSampleDate(date: string) {
 }
 
 export function DashboardView({ sample }: { sample: DashboardSample }) {
-  const reviewed = useReviewed(sample.edition);
-  const [announcement, setAnnouncement] = useState("");
+  const marker = useReviewMarker(sample.edition);
+  const [announceChanges, setAnnounceChanges] = useState(false);
+  const scope = marker?.temporary ? "this tab only" : "this browser";
 
   return (
     <>
@@ -118,8 +78,14 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           </li>
           <li className={styles.metricCard}>
             <span className={styles.metricLabel}>Personal review state</span>
-            <strong className={styles.metricValue}>{reviewed ? "Reviewed" : "Not reviewed"}</strong>
-            <span className={styles.metricDetail}>Stored only in this browser for this dated edition.</span>
+            <strong className={styles.metricValue}>
+              {marker === null ? "Checking…" : marker.reviewed ? "Reviewed" : "Not reviewed"}
+            </strong>
+            <span className={styles.metricDetail}>
+              {marker?.temporary
+                ? "Browser storage unavailable. Changes last until you reload this tab."
+                : "Stored only in this browser for this dated edition."}
+            </span>
           </li>
         </ul>
       </section>
@@ -198,21 +164,21 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           <button
             type="button"
             className={styles.reviewButton}
-            aria-pressed={reviewed}
+            disabled={marker === null}
+            aria-pressed={marker?.reviewed}
             onClick={() => {
-              const next = !reviewed;
-              setReviewed(sample.edition, next);
-              setAnnouncement(
-                next
-                  ? "Snapshot marked as reviewed in this browser."
-                  : "Snapshot review marker cleared in this browser.",
-              );
+              if (!marker) return;
+              setAnnounceChanges(true);
+              setReviewed(sample.edition, !marker.reviewed);
             }}
           >
-            <Check size={16} aria-hidden="true" /> {reviewed ? "Reviewed" : "Mark as reviewed"}
+            <Check size={16} aria-hidden="true" />
+            {marker === null ? "Checking review…" : marker.reviewed ? "Reviewed" : "Mark as reviewed"}
           </button>
           <p className={styles.srOnly} role="status" aria-live="polite">
-            {announcement}
+            {announceChanges && marker && (marker.reviewed
+              ? `Snapshot marked as reviewed in ${scope}.`
+              : `Snapshot review marker cleared in ${scope}.`)}
           </p>
         </div>
       </section>
