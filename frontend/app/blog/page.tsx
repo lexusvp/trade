@@ -25,6 +25,7 @@ export default async function Blog({searchParams}:{searchParams:Promise<{page?:s
           <Link href={"/blog/"+post.slug} aria-label={"Read "+post.title} className="block overflow-hidden rounded-xl">
             <Image src={post.image.src} alt={post.image.alt} width={1200} height={675} unoptimized className="aspect-video w-full object-cover"/>
           </Link>
+          <p className="text-xs text-[var(--muted)]">Photo via <a href="https://unsplash.com/" rel="noreferrer" className="underline">Unsplash</a></p>
           <h2 className="text-2xl font-semibold"><Link className="hover:underline" href={"/blog/"+post.slug}>{post.title}</Link></h2>
           <p>{post.paragraphs[0]}</p>
           <Link className="inline-block py-3 underline" href={"/blog/"+post.slug} aria-label={"Read "+post.title}>Read article →</Link>
