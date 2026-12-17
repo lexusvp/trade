@@ -113,6 +113,7 @@ export default async function ReviewsPage({
     return notFound();
   }
 
+  const queueTotal = "kind" in queue ? null : queue.total;
   const isDecided = status === "decided";
   const emptyMessage = isDecided
     ? "No decided plans."
@@ -127,7 +128,9 @@ export default async function ReviewsPage({
         <div className="eyebrow"><span className="short-rule" /> Team workspace</div>
         <h1>{heading}</h1>
         <p className="intro">
-          {queue.total} plan{queue.total !== 1 ? "s" : ""} {isDecided ? "decided" : "awaiting review"} in this workspace.
+          {queueTotal === null
+            ? "The queue is changing. Refresh to load the latest results."
+            : `${queueTotal} plan${queueTotal !== 1 ? "s" : ""} ${isDecided ? "decided" : "awaiting review"} in this workspace.`}
         </p>
         <nav aria-label="Review queue views" className="page-shortcuts">
           <a className={!isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=pending`}>Awaiting review</a>
