@@ -8,7 +8,7 @@
 **Baseline:** AAP V1.2.1 (historical: V1.2, V1.1, V1.0)  
 **Review input:** Review records in §16.6 (attribution unverified; provenance entries incomplete)
 
-**Working revision:** V1.2.2 draft 7 (17 December 2026 UTC). See §16.5 for the change history.
+**Working revision:** V1.2.2 draft 8 (17 December 2026 UTC). See §16.5 for the change history.
 
 V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.6 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
 
@@ -144,7 +144,7 @@ For evidence supporting an L2 or L3 annotation, the following evidence-object me
 | `actor` | MUST | Responsible operator or reviewer |
 | `verification_status` | MUST | Verification status |
 
-`data_classification`, `integrity_information`, `limitations`, and `reviewer` are SHOULD. At L1, evidence is optional (MAY); if present, `evidence_id`, `reference`, `persistence_class`, `artifact_ref`, `applicable_revision`, and `verification_status` MUST be present.
+`data_classification`, `integrity_information`, `limitations`, and `reviewer` are SHOULD. At L1, a VERIFIED claim requires nonempty evidence (§6.1). Other L1 records MAY omit evidence unless verification is required (§5.4). For each supplied item, `evidence_id`, `reference`, `persistence_class`, `artifact_ref`, `applicable_revision`, and `verification_status` MUST be present.
 
 ### 5.5 Governance and Decision Layer
 
@@ -169,7 +169,7 @@ Records SHOULD identify the execution or verification actor and applicable evide
 | INFERRED | Derived from available information rather than directly observed |
 | DISPUTED | Materially challenged or contradicted by identified evidence |
 
-VERIFIED MUST identify its evidence and verification basis. It does not independently establish that evidence is authentic, complete, or sufficient for every possible use.
+At every level, including L1, each VERIFIED claim MUST have at least one supporting item in `evidence`. The item or its referenced record MUST identify the verification process applied to that claim. The classification does not independently establish that evidence is authentic, complete, or sufficient for every possible use.
 
 ### 6.2 Artifact lifecycle states
 
@@ -218,7 +218,7 @@ Every outcome MUST have a defined scope. Every decision MUST identify its owner,
 | revision | **MUST at L2 and L3; at L1, MUST when any claim is revision-sensitive** | Applicable revision |
 | owner | MUST at L3; SHOULD at L2 | Responsible artifact owner |
 | relationships | Required at L2 | Linked or dependent artifacts (§8) |
-| evidence | Nonempty at L2 and L3 | Evidence reference objects (§7.1.1); each includes `persistence_class`, `artifact_ref`, and `applicable_revision` |
+| evidence | Nonempty at L2 and L3, and at L1 for VERIFIED claims or when verification is otherwise required | Evidence reference objects (§7.1.1); each includes `persistence_class`, `artifact_ref`, and `applicable_revision` |
 | decision_owner | Required where a decision exists (see §6.3) | Accountable decision authority |
 | approver | Required where an approval claim is made; otherwise MAY be absent (null) | Authorized approving actor and approval record reference |
 | decision | Conditional — present where a verification or decision outcome is recorded | Verification or decision outcome (§6.3) |
@@ -245,7 +245,7 @@ Every reference object MUST contain at least `reference` and `persistence_class`
 | Reference type | Required members beyond `persistence_class` |
 |---|---|
 | `source` | `reference`, `authority` (AUTHORITATIVE / ORIGINATING / SECONDARY / UNVERIFIED); `authority_declaration_ref` when authority rules are recorded separately or authority is AUTHORITATIVE (§5.3.3); `revision` when revision-sensitive; `retrieved_at` when `persistence_class` is P4 or P5 |
-| each `evidence` item | Evidence is optional at L1. At every level, each item MUST include `evidence_id`, `reference`, `verification_status`, `artifact_ref`, and `applicable_revision` (or `"not_applicable"` with `revision_applicability_note`). L2 and L3 also require `origin`, `collected_at`, `method`, and `actor` (§5.4.1). |
+| each `evidence` item | At every level, each item MUST include `evidence_id`, `reference`, `verification_status`, `artifact_ref`, and `applicable_revision` (or `"not_applicable"` with `revision_applicability_note`). L2 and L3 also require `origin`, `collected_at`, `method`, and `actor` (§5.4.1). |
 | `gate_ref` | `reference`, `result` (overall result per §9.1). The reference MUST identify the gate record for the decision scope and the result MUST match that record. |
 | each `validation_refs` item | `validation_id`, `reference`, `result` (PASS/FAIL/BLOCKED/NOT_APPLICABLE), `executed_at` |
 | `conformance_assessment_ref` | `assessment_id`, `reference`, `assessed_at`, `assessment_result` (PASS, FAIL or BLOCKED), `assessed_level` (L1, L2 or L3), `assessed_namespace`, `assessed_id`, and `assessed_revision` whenever the annotation has a revision (always at L2 and L3) |
@@ -420,8 +420,8 @@ SKIP and DEFERRED describe a subsequent action that the owner declines or postpo
 | VAL-04 | Reference resolution | Target resolves to the intended artifact or is explicitly marked unresolved | Link check or manual verification record |
 | VAL-05 | Persistence classification | Every required reference object has a P1–P5 classification | Reference metadata |
 | VAL-06 | Revision consistency | Revision-sensitive claims identify the applicable revision | Revision-pinned source |
-| VAL-07 | Claim integrity | Material claims have an appropriate claim classification | Claim record and supporting evidence |
-| VAL-08 | Evidence traceability | L2/L3 records have at least one evidence item. All supplied evidence items (including L1) include `artifact_ref` and `applicable_revision` (or a justified `"not_applicable"`) and link to the applicable artifact and revision | Evidence records |
+| VAL-07 | Claim integrity | Material claims have an appropriate claim classification. For every VERIFIED claim, including at L1, verify that at least one evidence item supports the claim and identifies its verification basis directly or by reference (§6.1) | Claim record and supporting evidence |
+| VAL-08 | Evidence traceability | L2/L3 records and L1 records with VERIFIED claims or other verification requirements have at least one evidence item. All supplied evidence items (including L1) include `artifact_ref` and `applicable_revision` (or a justified `"not_applicable"`) and link to the applicable artifact and revision | Evidence records |
 | VAL-09 | Provenance completeness | The mandatory provenance members of §5.4.1 for the evidence type and level are recorded | Provenance metadata |
 | VAL-10 | Status validity | Lifecycle and outcome tokens use declared vocabularies; `BLOCKED` is not used as a lifecycle state | Validated status fields |
 | VAL-11 | Decision accountability | At each level verify the authorized owner, date, `criterion_ref` identifying the criterion within the decision scope, and outcome-specific fields (§6.3). Require a same-scope `gate_ref` matching the retained checks and aggregate (§9.1). Reject any decision outside the corresponding row of §9.2. | Decision, gate record and individual check results |
@@ -444,8 +444,8 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 - VAL-04: unresolved mandatory reference presented as resolved (TC-04N)
 - VAL-05: `source` missing `persistence_class` (TC-05N1); evidence item missing `persistence_class` (TC-05N2); validation_refs item missing `persistence_class` (TC-05N3); conformance_assessment_ref missing `persistence_class` (TC-05N4), gate_ref missing `persistence_class` (TC-05N5)
 - VAL-06: revision-sensitive claim without revision (TC-06N)
-- VAL-07: material claim without `claim_status` (TC-07N)
-- VAL-08: L2/L3 record without evidence (TC-08N1); evidence item missing `artifact_ref` (TC-08N2); evidence item missing `applicable_revision` (TC-08N3)
+- VAL-07: material claim without `claim_status` (TC-07N), L1 VERIFIED claim with omitted evidence (TC-07N1), empty evidence array (TC-07N2), unrelated evidence only (TC-07N3), supporting evidence without an identified verification basis (TC-07N4)
+- VAL-08: L2/L3 record without evidence (TC-08N1); evidence item missing `artifact_ref` (TC-08N2); evidence item missing `applicable_revision` (TC-08N3), L1 VERIFIED record with no evidence items (TC-08N4)
 - VAL-09: For L2 and L3, omit `origin` (TC-09N1), `collected_at` (TC-09N2), `method` (TC-09N3), or `actor` (TC-09N4) individually. At any level, omit `verification_status` from an evidence item (TC-09N5).
 - VAL-10: unrecognized lifecycle token (TC-10N1); unrecognized outcome token (TC-10N2); `BLOCKED` used as a lifecycle state (TC-10N3)
 - VAL-11: decision without `decision_owner` (TC-11N), missing `gate_ref` (TC-11N1), SKIP without a reason (TC-11N2), NOT_APPLICABLE without justification (TC-11N3), DEFERRED with only a target date (TC-11N4), wrong overall gate result (TC-11N5), missing decision date (TC-11N6), missing `criterion_ref` for PASS (TC-11N7) or FAIL (TC-11N8), gate for a different scope (TC-11N9), DEFERRED without any review condition or date (TC-11N10). Incompatible decisions with an accurately reported gate include PASS on FAIL (TC-11N11), PASS on BLOCKED (TC-11N12), PASS on NOT_APPLICABLE (TC-11N13), FAIL on PASS (TC-11N14), FAIL on BLOCKED (TC-11N15), FAIL on NOT_APPLICABLE (TC-11N16), BLOCKED on PASS (TC-11N17), BLOCKED on FAIL (TC-11N18), BLOCKED on NOT_APPLICABLE (TC-11N19), NOT_APPLICABLE on PASS (TC-11N20), NOT_APPLICABLE on FAIL (TC-11N21), NOT_APPLICABLE on BLOCKED (TC-11N22). Also reject missing `criterion_ref` for SKIP (TC-11N23), NOT_APPLICABLE (TC-11N24), DEFERRED (TC-11N25) and BLOCKED (TC-11N26), a blank identifier (TC-11N27) or a criterion outside the decision scope (TC-11N28).
@@ -482,8 +482,8 @@ For TC-16N18 through TC-16N21 keep the §7.3 gate and decision at PASS and vary 
 | VAL-04 | TC-04P resolved target accepted | TC-04N |
 | VAL-05 | TC-05P classified references accepted | TC-05N1, TC-05N2, TC-05N3, TC-05N4, TC-05N5 |
 | VAL-06 | TC-06P revision-pinned claim accepted | TC-06N |
-| VAL-07 | TC-07P classified claim accepted | TC-07N |
-| VAL-08 | TC-08P linked evidence accepted | TC-08N1, TC-08N2, TC-08N3 |
+| VAL-07 | TC-07P accept an L1 VERIFIED claim with supporting evidence and a verification basis, and an L1 UNVERIFIED claim without evidence when verification is optional | TC-07N, TC-07N1, TC-07N2, TC-07N3, TC-07N4 |
+| VAL-08 | TC-08P linked evidence accepted | TC-08N1, TC-08N2, TC-08N3, TC-08N4 |
 | VAL-09 | TC-09P accept the minimum provenance for each level (§5.4.1), including an L1 evidence item without `origin`, `collected_at`, `method`, or `actor` | TC-09N1, TC-09N2, TC-09N3, TC-09N4, TC-09N5 |
 | VAL-10 | TC-10P valid tokens accepted | TC-10N1, TC-10N2, TC-10N3 |
 | VAL-11 | TC-11P accept each allowed gate and decision pair in §9.2 with an in-scope `criterion_ref` and all other required fields | TC-11N, TC-11N1, TC-11N2, TC-11N3, TC-11N4, TC-11N5, TC-11N6, TC-11N7, TC-11N8, TC-11N9, TC-11N10, TC-11N11, TC-11N12, TC-11N13, TC-11N14, TC-11N15, TC-11N16, TC-11N17, TC-11N18, TC-11N19, TC-11N20, TC-11N21, TC-11N22, TC-11N23, TC-11N24, TC-11N25, TC-11N26, TC-11N27, TC-11N28 |
@@ -508,7 +508,7 @@ For TC-16N18 through TC-16N21 keep the §7.3 gate and decision at PASS and vary 
 | revision | COND — MUST when any claim is revision-sensitive | MUST | MUST |
 | claim_status | COND — MUST when material claim | COND — MUST when material claim | COND — MUST when material claim |
 | relationships | MAY | MUST | MUST |
-| evidence | MAY | MUST | MUST |
+| evidence | MUST be nonempty for VERIFIED claims or when verification is otherwise required, MAY otherwise | MUST be nonempty | MUST be nonempty |
 | owner | MAY | SHOULD | MUST |
 | decision_owner | COND — MUST when decision exists | COND — MUST when decision exists | COND — MUST when decision exists |
 | decision / decision_date | COND — MUST when an outcome is recorded | COND — MUST when an outcome is recorded | COND — MUST when an outcome is recorded |
@@ -578,6 +578,8 @@ The [published proposal](https://github.com/vitrixLab/trade/blob/98c687bfb2ff220
 Draft 6 updates [draft 5](https://github.com/vitrixLab/trade/blob/2120525cd49a21d93e53b0d20bb9159fc7deca72/docs/AAP_V1.2.2.md) to require an explicit positive assessment for L3 following [review 6383441331](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383441331).
 
 Draft 7 extends the [draft 6](https://github.com/vitrixLab/trade/blob/fb0ce0a7488398e8f2242ea925ab07e815004cd4/docs/AAP_V1.2.2.md) criterion requirement to all decision outcomes at every level following [review 6383672750](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383672750).
+
+Draft 8 clarifies the [draft 7](https://github.com/vitrixLab/trade/blob/bb3b9eaa83c284f9ece3082aa89ae7e3616b8d55/docs/AAP_V1.2.2.md) evidence requirement for VERIFIED claims at L1 following [review 6383770964](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383770964).
 
 | V1.2.1 review finding | V1.2.2 disposition |
 |---|---|
