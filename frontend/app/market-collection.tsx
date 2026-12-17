@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { displayTime, sourcePath, type Series } from "@/lib/collection";
 import { ArrowRight } from "lucide-react";
+import { Skeleton } from "./ui-skeleton";
 
 export const collectionUrl = "/api/market/collection";
 
@@ -49,11 +50,10 @@ export function MarketCollection() {
         {failed && <p role="status">Collection storage is unavailable.</p>}
         {!failed && !series && (
           <div className="market-loading" role="status" aria-label="Loading observations">
-            <span className="skeleton skeleton-line" style={{ width: "46%" }} />
-            <span className="skeleton skeleton-value" />
-            <span className="skeleton skeleton-line" style={{ width: "72%" }} />
-            <span className="skeleton skeleton-line" style={{ width: "58%" }} />
-            <span className="sr-only">Loading observations…</span>
+            <Skeleton width="46%" />
+            <Skeleton variant="value" />
+            <Skeleton width="72%" />
+            <Skeleton width="58%" />
           </div>
         )}
         {series?.length === 0 && <p>No observations collected yet.</p>}
