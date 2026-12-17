@@ -32,3 +32,56 @@ test("reading cards preserve browser reactions and handle offline sources", asyn
   await page.getByRole("link",{name:"Research blog"}).click();
   await expect(page.getByRole("heading",{name:/two gold prices/})).toBeVisible();
 });
+
+test("news and blog links retain pages and open standalone articles", async ({page}) => {
+  const stories = Array.from({length:10},(_,i)=>({source:"Example",title:"Story "+i,date:1800000000000,
+    url:"https://example.org/"+i}));
+  await page.route("**/api/news",route=>route.fulfill({json:{stories,total:1,available:1}}));
+  await page.setViewportSize({width:320,height:720});
+  await page.goto("/news");
+  await expect(page.locator("article")).toHaveCount(9);
+  await page.getByRole("link",{name:"Next",exact:true}).click();
+  await expect(page).toHaveURL("/news?page=2");
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toContainText("Story 9");
+  await page.getByRole("link",{name:"Previous"}).click();
+  await expect(page.locator("article")).toHaveCount(9);
+  await page.goto("/blog?page=2");
+  await page.getByRole("link",{name:"Reading the gap between bid and ask",exact:true}).click();
+  await expect(page).toHaveURL("/blog/reading-a-spread");
+  await expect(page.locator("h1")).toContainText("Reading the gap");
+  await expect(page.getByRole("link",{name:/Research blog/}).first()).toHaveAttribute("href","/blog?page=2");
+  await page.goto("/blog/write");
+  await expect(page.getByRole("link",{name:/Sign in to check/})).toBeVisible();
+  await expect(page.locator("textarea")).toHaveCount(0);
+});
+
+test("member editor retains rejected text and confirms a queued submission", async ({page}) => {
+  await page.goto("/account");
+  const form = page.getByRole("form", {name:"Local test account"});
+  await form.getByLabel("Username").fill("admin");
+  await form.getByLabel("Password").fill("admin");
+  await form.getByRole("button", {name:"Sign in to test workspace"}).click();
+  await expect(page.getByRole("heading",{name:"Welcome, Test Admin"})).toBeVisible();
+  await page.goto("/blog/write");
+  await expect(page.getByText(/needs an active publishing membership/)).toBeVisible();
+
+  let expired = true;
+  await page.route("**/api/v1/auth/blog/submissions",route=>{
+    if (route.request().method()==="GET") return route.fulfill({json:[]});
+    expect(route.request().postDataJSON()).toEqual({title:"Field notes",body:"My notes on matching market observations."});
+    return route.fulfill({status:expired ? 403 : 201,json:{}});
+  });
+  await page.reload();
+  await page.getByLabel("Title").fill("Field notes");
+  const body = page.getByLabel("Article",{exact:true});
+  await body.fill("My notes on matching market observations.");
+  const submit = page.getByRole("button",{name:"Submit for review"});
+  await submit.click();
+  await expect(page.getByText(/Your text is still here/)).toBeVisible();
+  await expect(body).toHaveValue("My notes on matching market observations.");
+  expired = false;
+  await submit.click();
+  await expect(page.getByText(/Field notes.*pending/)).toBeVisible();
+  await expect(body).toHaveValue("");
+});

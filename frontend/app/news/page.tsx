@@ -4,14 +4,14 @@ import { NewsFeed } from "../news-feed";
 
 export const metadata = {title:"Finance news — Trade Analysis"};
 
-export default async function News() {
+export default async function News({searchParams}:{searchParams:Promise<{page?:string|string[]}>}) {
   return <>
     <SiteHeader current="/news" access={await readAccess()}/>
     <main id="main" className="feed-layout">
       <div className="feed-rail"><h1>Business headlines</h1>
         <p>Open a headline to read the original reporting. Feeds may be delayed.</p>
       </div>
-      <div className="feed-stream"><NewsFeed/></div>
+      <div className="feed-stream"><NewsFeed page={(await searchParams).page}/></div>
     </main>
   </>;
 }
