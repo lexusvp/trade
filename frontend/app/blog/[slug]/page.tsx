@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { posts } from "@/lib/posts";
 import { readAccess } from "@/lib/server-access";
@@ -30,6 +31,7 @@ export default async function Post(props:Props) {
       <div className="feed-stream">
         <article className="feed-card space-y-5 leading-7">
           <h1 className="text-3xl font-semibold leading-tight">{post.title}</h1>
+          <Image src={post.image.src} alt={post.image.alt} width={1200} height={675} unoptimized className="aspect-video w-full rounded-xl object-cover"/>
           {post.paragraphs.map(text=><p key={text}>{text}</p>)}
           <Link className="inline-block underline" href={post.link}>{post.action}</Link>
           <p className="text-xs">Likes and saves stay on this browser.</p>

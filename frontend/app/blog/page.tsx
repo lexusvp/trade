@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { readAccess } from "@/lib/server-access";
 import { SiteHeader } from "../site-header";
 import { Actions } from "../news-feed";
@@ -21,6 +22,9 @@ export default async function Blog({searchParams}:{searchParams:Promise<{page?:s
       <div className="feed-stream">
         {entries.map(post=><article key={post.slug} id={post.slug} className="feed-card space-y-3">
           <p className="text-sm font-semibold text-[var(--green)]">Trade Analysis · {post.topic}</p>
+          <Link href={"/blog/"+post.slug} aria-label={"Read "+post.title} className="block overflow-hidden rounded-xl">
+            <Image src={post.image.src} alt={post.image.alt} width={1200} height={675} unoptimized className="aspect-video w-full object-cover"/>
+          </Link>
           <h2 className="text-2xl font-semibold"><Link className="hover:underline" href={"/blog/"+post.slug}>{post.title}</Link></h2>
           <p>{post.paragraphs[0]}</p>
           <Link className="inline-block py-3 underline" href={"/blog/"+post.slug} aria-label={"Read "+post.title}>Read article →</Link>
