@@ -4,6 +4,7 @@ import { headlines, outlets } from "../lib/headlines";
 
 const xml = `<rss><channel><item><title><![CDATA[Today&#8217;s &#x201C;news&#x201D; &amp;amp;]]></title>
   <link>https://www.bbc.com/news/example?a=1&amp;b=2</link>
+  <description><![CDATA[<p>Markets <strong>rose</strong> &amp; held.</p><script>bad()</script>]]></description>
   <pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
   <media:thumbnail url="https://ichef.bbci.co.uk/example.jpg?w=1&amp;h=2"/>
 </item></channel></rss>`;
@@ -38,9 +39,21 @@ test("RSS references decode once for display, images and copied links", async ({
   await context.grantPermissions(["clipboard-read","clipboard-write"]);
   await page.route("**/api/news",r=>r.fulfill({json:{stories,available:1,total:9}}));
   await page.goto("/news");
-  await expect(page.getByRole("link",{name:stories[0].title})).toHaveAttribute("href",url);
+  const path = "/news/"+stories[0].id;
+  const headline = page.getByRole("link",{name:stories[0].title});
+  await expect(headline).toHaveAttribute("href",path);
+  await headline.click();
+  await expect(page).toHaveURL(path);
+  await page.reload();
+  await expect(page.getByText("Markets rose & held.",{exact:true})).toBeVisible();
+  const original = page.getByRole("link",{name:/Read more at BBC Business/});
+  await expect(original).toHaveAttribute("href",url);
+  await expect(original).toHaveAttribute("target","_blank");
   await page.getByRole("button",{name:"Copy link"}).click();
-  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(url);
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(page.url());
+  await page.goto("/news/000000000000000000000000");
+  await expect(page.getByText("Summary unavailable")).toBeVisible();
+  await expect(page.getByRole("link",{name:/Read more/})).toHaveCount(0);
 });
 
 test("retained quotes credit the saved provider across views", async ({page}) => {

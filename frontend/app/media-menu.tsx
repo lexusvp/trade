@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ChartCandlestick, FlaskConical, Newspaper, Braces, BookOpen, ArrowUpRight, ChevronDown, ArrowRight } from "lucide-react";
+import { ChartCandlestick, FlaskConical, Newspaper, Braces, BookOpen, ChevronDown, ArrowRight } from "lucide-react";
 import { createContext, useContext, type ReactNode, useEffect, useRef, useState } from "react";
 import type { headlines } from "@/lib/headlines";
 import styles from "./media-menu.module.css";
@@ -30,10 +30,10 @@ function FeaturedNews() {
     return ()=>controller.abort();
   },[]);
   if (!stories?.length) return <p role="status">{stories ? "Headlines unavailable. Open News to retry." : "Loading headlines…"}</p>;
-  return stories.map(story=><a key={story.url} href={story.url} rel="noreferrer">
+  return stories.map(story=><Link key={story.url} href={`/news/${story.id}`} prefetch={false}>
     <Preview photo={story.image} title={story.title} label={story.source}/>
-    <ArrowUpRight size={15} aria-hidden="true"/>
-  </a>);
+    <ArrowRight size={15} aria-hidden="true"/>
+  </Link>);
 }
 
 const MenuContext = createContext<{

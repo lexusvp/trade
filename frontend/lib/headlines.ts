@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
 
 export const outlets = [
@@ -33,6 +34,16 @@ function safe(value: unknown, hosts: string[]) {
   return url.href;
 }
 
+// RSS descriptions often contain HTML. Keep only a short plain-text excerpt.
+function excerpt(value:unknown) {
+  if (typeof value !== "string") return;
+  const text = decode(value.slice(0,8192))
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi," ")
+    .replace(/<[^>]+>/g," ").replaceAll("&nbsp;"," ").replace(/\s+/g," ").trim();
+  if (!text) return;
+  return text.length <= 480 ? text : text.slice(0,480).replace(/\s+\S*$/,"") + "\u2026";
+}
+
 export function headlines(xml: string, [source,,...hosts]: string[]) {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) return [];
   const parser = new XMLParser({ignoreAttributes:false, processEntities:false, parseTagValue:false,
@@ -48,7 +59,9 @@ export function headlines(xml: string, [source,,...hosts]: string[]) {
       if ("@_type" in entry && !String(entry["@_type"]).startsWith("image/")) return;
       return safe(entry["@_url"], hosts);
     }).find(Boolean);
-    return [{source, url, date, image,
+    const id = createHash("sha256").update(url).digest("hex").slice(0,24);
+    const summary = excerpt(item.description) ?? excerpt(item.summary);
+    return [{id, source, url, date, image, summary,
       title:decode(item.title).slice(0,260)}];
   }).slice(0,6);
 }

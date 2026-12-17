@@ -9,7 +9,7 @@ export default async function News({searchParams}:{searchParams:Promise<{page?:s
     <SiteHeader current="/news" access={await readAccess()}/>
     <main id="main" className="feed-layout">
       <div className="feed-rail"><h1>Business headlines</h1>
-        <p>Open a headline to read the original reporting. Feeds may be delayed.</p>
+        <p>Open a headline for a summary and a link to the original reporting. Feeds may be delayed.</p>
       </div>
       <div className="feed-stream"><NewsFeed page={(await searchParams).page}/></div>
     </main>

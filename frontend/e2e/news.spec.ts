@@ -15,7 +15,7 @@ test("reading cards preserve browser reactions and handle offline sources", asyn
   await page.setViewportSize({width:320,height:760});
   let offline = true;
   await page.route("**/api/news",route=>offline ? route.abort() : route.fulfill({json:{
-    total:9,available:1,stories:[{source:"BBC Business",title:"Example market update",date:1800000000000,
+    total:9,available:1,stories:[{id:"1234567890abcdef12345678",source:"BBC Business",title:"Example market update",date:1800000000000,
       url:"https://www.bbc.com/news/example"}]}}));
   await page.goto("/news");
   await expect(page.getByRole("button",{name:"Retry"})).toBeVisible();
@@ -27,14 +27,14 @@ test("reading cards preserve browser reactions and handle offline sources", asyn
   await page.getByRole("button",{name:"Save"}).click();
   await page.reload();
   await expect(page.getByRole("button",{name:"Save"})).toHaveAttribute("aria-pressed","true");
-  await expect(page.getByRole("link",{name:"Example market update"})).toHaveAttribute("href","https://www.bbc.com/news/example");
+  await expect(page.getByRole("link",{name:"Example market update"})).toHaveAttribute("href","/news/1234567890abcdef12345678");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole("link",{name:"Research blog"}).click();
   await expect(page.getByRole("heading",{name:/two gold prices/})).toBeVisible();
 });
 
 test("news and blog links retain pages and open standalone articles", async ({page}) => {
-  const stories = Array.from({length:10},(_,i)=>({source:"Example",title:"Story "+i,date:1800000000000,
+  const stories = Array.from({length:10},(_,i)=>({id:String(i).padStart(24,"0"),source:"Example",title:"Story "+i,date:1800000000000,
     url:"https://example.org/"+i}));
   await page.route("**/api/news",route=>route.fulfill({json:{stories,total:1,available:1}}));
   await page.setViewportSize({width:320,height:720});

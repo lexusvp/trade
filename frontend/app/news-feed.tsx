@@ -12,7 +12,7 @@ type Snapshot = {stories: ReturnType<typeof headlines>; available:number; total:
 const subscribe = () => () => {};
 const imageFallback = "/images/news-image-unavailable.svg";
 
-function NewsImage({src}: {src?:string}) {
+export function NewsImage({src}: {src?:string}) {
   const [failed,setFailed] = useState(false);
   const [loaded,setLoaded] = useState(false);
 
@@ -29,7 +29,7 @@ function NewsImage({src}: {src?:string}) {
   </div>;
 }
 
-export function Actions({url}: {url:string}) {
+export function Actions({url,sharePath=url}: {url:string;sharePath?:string}) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [message,setMessage] = useState("");
   const key = "trade:reading:" + url;
@@ -51,7 +51,7 @@ export function Actions({url}: {url:string}) {
   }
 
   async function copy() {
-    const link = new URL(url,location.origin).href;
+    const link = new URL(sharePath,location.origin).href;
     try { await navigator.clipboard.writeText(link); setMessage("Link copied"); }
     catch { setMessage(link); }
   }
@@ -72,7 +72,7 @@ export function Actions({url}: {url:string}) {
   </>;
 }
 
-export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
+export function useNews() {
   const [data,setData] = useState<Snapshot | null>();
   const [attempt,retry] = useState(0);
   useEffect(()=>{
@@ -85,6 +85,11 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
     return ()=>controller.abort();
   },[attempt]);
 
+  return {data, reload:()=>{setData(undefined);retry(x=>x+1);}};
+}
+
+export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
+  const {data,reload} = useNews();
   const {current,pages,entries} = paginate(data?.stories ?? [],page,limit ?? 9);
   return <section aria-label="Finance news" className="my-6 min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -96,7 +101,7 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
     </div>
     <p className="mb-4 text-sm text-[var(--muted)]">Likes and saves stay on this browser. {data && `${data.available} of ${data.total} feeds available.`}</p>
     {data === undefined ? <p>Loading headlines…</p> : !data?.stories.length ?
-      <p>Headlines unavailable. <button className="min-h-11 underline" onClick={()=>{setData(undefined);retry(x=>x+1)}}>Retry</button></p> :
+      <p>Headlines unavailable. <button className="min-h-11 underline" onClick={reload}>Retry</button></p> :
       <div className={limit === 3 ? "grid gap-4 md:grid-cols-3" : "grid gap-4"}>
         {entries.map(story=>
           <article key={story.url} className="flex min-w-0 flex-col rounded-2xl border bg-white p-4 shadow-sm">
@@ -106,11 +111,11 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
                 {new Date(story.date).toISOString().slice(0,16).replace("T"," ")} UTC
               </time>
             </div>
-            <a href={story.url} rel="noreferrer" className="grow hover:underline">
+            <Link href={`/news/${story.id}`} prefetch={false} className="grow hover:underline">
               <NewsImage src={story.image}/>
               <h3 className="break-words text-lg font-semibold leading-snug">{story.title}</h3>
-            </a>
-            <Actions url={story.url}/>
+            </Link>
+            <Actions url={story.url} sharePath={`/news/${story.id}`}/>
           </article>)}
       </div>}
     {!limit && <Pagination path="/news" current={current} pages={pages}/>}
