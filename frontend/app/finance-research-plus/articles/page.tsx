@@ -53,7 +53,7 @@ export default async function Library({searchParams}:{searchParams:Promise<{q?:s
       <p>{a.summary}</p>
       <small>{a.indicator} · {a.topic}</small>
       <a href={a.url} target="_blank" rel="noopener noreferrer">Original publication ↗</a>
-      <Actions url={library+"/"+a.id}/>
+      <Actions title={a.title} url={library+"/"+a.id}/>
     </article>)}
     <Pagination path={path} current={current} pages={pages}/>
   </ResearchShell>;

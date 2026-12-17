@@ -22,7 +22,9 @@ test("reading cards preserve browser reactions and handle offline sources", asyn
   offline = false;
   await page.getByRole("button",{name:"Retry"}).press("Enter");
   await expect(page.locator('article img[src*="/source-trail/"][src$="/preview.jpg"]')).toBeVisible();
-  await page.getByRole("button",{name:"Save"}).click();
+  const actions = page.getByRole("group",{name:"Example market update"});
+  await actions.getByRole("button",{name:"Save"}).press("Space");
+  await expect(page.getByText("Saved on this browser.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button",{name:"Save"})).toHaveAttribute("aria-pressed","true");
   await expect(page.getByRole("link",{name:"Example market update"})).toHaveAttribute("href","/news/1234567890abcdef12345678");
@@ -40,6 +42,7 @@ test("news and blog links retain pages and open standalone articles", async ({pa
   await expect(page.locator("article")).toHaveCount(9);
   await page.getByRole("link",{name:"Next",exact:true}).click();
   await expect(page).toHaveURL("/news?page=2");
+  await expect(page.getByRole('navigation',{name:'Pagination'}).locator('[aria-current="page"]')).toContainText("Page 2 of 2");
   await expect(page.locator("article")).toHaveCount(1);
   await expect(page.locator("article")).toContainText("Story 9");
   await page.getByRole("link",{name:"Previous"}).click();
@@ -73,6 +76,11 @@ test("member editor retains rejected text and confirms a queued submission", asy
   await page.reload();
   await page.getByLabel("Title").fill("Field notes");
   const body = page.getByLabel("Article",{exact:true});
+  await expect(body).toHaveAccessibleDescription(/20 to 12,000 characters/);
+  await body.fill(" ".repeat(25));
+  await page.getByRole("button",{name:"Submit for review"}).click();
+  await expect(body).toBeFocused();
+  await expect(page.getByRole("status")).toContainText("at least 20 characters");
   await body.fill("My notes on matching market observations.");
   const submit = page.getByRole("button",{name:"Submit for review"});
   await submit.click();

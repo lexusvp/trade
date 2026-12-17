@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Download, FileText, Link2, Newspaper, RefreshCw } from "lucide-react";
 import { collectionUrl, useCollection } from "../../market-collection";
@@ -56,13 +56,13 @@ function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () 
       {lastAttempt && <p>Last attempt <time dateTime={lastAttempt.retrievedAt}>{displayTime(lastAttempt.retrievedAt)}</time></p>}
     </div>
     <div className={styles.actions}>
-      <button onClick={toggle} aria-pressed={saved} aria-label={"Bookmark " + symbol}>
+      <button onClick={toggle} aria-pressed={saved} aria-label={(saved ? "Saved " : "Save ") + symbol}>
         <Bookmark size={17} fill={saved ? "currentColor" : "none"} />{saved ? "Saved" : "Save"}
       </button>
-      <Link prefetch={false} href={sourcePath(symbol)}><FileText size={17} />Source</Link>
-      <button onClick={share}><Link2 size={17} />Copy link</button>
+      <Link prefetch={false} href={sourcePath(symbol)}><FileText size={17} />Source<span className="sr-only"> for {symbol}</span></Link>
+      <button onClick={share}><Link2 size={17} />Copy link<span className="sr-only"> for {symbol}</span></button>
     </div>
-    {copy && <p aria-live="polite" className="break-all px-5 pb-4 text-sm">{copy}</p>}
+    <p aria-live="polite" className="break-all px-5 pb-4 text-sm empty:p-0">{copy}</p>
   </article>;
 }
 
@@ -85,6 +85,7 @@ export function CollectionFeed() {
   });
   const [onlySaved, setOnlySaved] = useState(false);
   const [temporary, setTemporary] = useState(false);
+  const savedFilter = useRef<HTMLButtonElement>(null);
   const ready = Boolean(series?.length);
   useEffect(() => {
     if (ready) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
@@ -92,6 +93,8 @@ export function CollectionFeed() {
 
   function toggle(symbol: string) {
     const next = saved.includes(symbol) ? saved.filter(s => s !== symbol) : [...saved, symbol];
+    // Removing a card from the Saved view also removes its focused button.
+    if (onlySaved) savedFilter.current?.focus();
     setSaved(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); }
     catch { setTemporary(true); }
@@ -106,7 +109,7 @@ export function CollectionFeed() {
       <Link className="mb-2 px-3 underline" href="/evidence">Pair charts</Link>
       <div className={styles.filters}>
         <button aria-pressed={!onlySaved} onClick={() => setOnlySaved(false)}><Newspaper />Feed</button>
-        <button aria-pressed={onlySaved} onClick={() => setOnlySaved(true)}><Bookmark />Saved</button>
+        <button ref={savedFilter} aria-pressed={onlySaved} onClick={() => setOnlySaved(true)}><Bookmark />Saved</button>
         <button type="button" onClick={downloadCollection}><Download />Raw JSON</button>
       </div>
       <p>Bookmarks follow instruments {temporary ? "for this visit only" : "on this browser"}.</p>
@@ -121,7 +124,7 @@ export function CollectionFeed() {
         <button disabled={loading} onClick={refresh}><RefreshCw size={16}/> Refresh</button>
       </div>
       {loading && series === null && <CollectionPlaceholders />}
-      {ready && !posts.length && <p className="rounded-xl bg-white p-5">Choose Save on a feed post to follow that instrument here.</p>}
+      {ready && !posts.length && <p aria-live="polite" className="rounded-xl bg-white p-5">Choose Save on a feed post to follow that instrument here.</p>}
       {posts.map(row => <Post key={row.symbol} row={row} saved={saved.includes(row.symbol)} toggle={() => toggle(row.symbol)} />)}
     </section>
   </div>;

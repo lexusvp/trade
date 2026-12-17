@@ -19,6 +19,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <span id="external-tab-note" hidden>Opens in a new tab</span>
         <a className="skip-link" href="#main">Skip to content</a>
         {children}
         <footer className="mt-10 border-t border-[var(--line)] text-sm text-[var(--muted)]">

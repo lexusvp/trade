@@ -34,6 +34,40 @@ test("a guest can render the API tester", async ({ page }) => {
   await expect(page.getByText("GET /api/v1/health")).toBeVisible();
 });
 
+test("keyboard retries keep focus and long response headers reflow", async ({ page }) => {
+  const header = "x-" + "trace".repeat(30);
+  await page.route("**/api/v1/health", route => route.fulfill({
+    status: 503, headers: { [header]: "a".repeat(300) }, body: "Unavailable",
+  }));
+  await page.goto("/api-tester");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("returned an error");
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.getByText(header)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+
+  const run = page.getByRole("button", { name: "Run anonymous GET request" });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/v1/health", async route => {
+    await gate;
+    await route.fulfill({ status: 200, body: "OK" });
+  });
+  try {
+    await run.press("Enter");
+    await expect(run).toBeDisabled();
+    await expect(run).toBeFocused();
+    await expect(page.getByText("Checking API health…")).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(run).toBeEnabled();
+  await expect(run).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("region", { name: "Response body" })).toBeFocused();
+});
+
 test("guest access is limited to the anonymous read-only health endpoint", async ({ page }) => {
   await page.goto("/api-tester");
 

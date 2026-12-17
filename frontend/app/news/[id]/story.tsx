@@ -30,6 +30,6 @@ export function Story({id}:{id:string}) {
       Read more at {story.source} <ArrowUpRight size={18} aria-hidden="true"/>
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
-    <Actions url={story.url} sharePath={`/news/${story.id}`}/>
+    <Actions title={story.title} url={story.url} sharePath={`/news/${story.id}`}/>
   </article>;
 }

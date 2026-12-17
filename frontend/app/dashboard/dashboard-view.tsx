@@ -153,10 +153,10 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           <h2 id="review-action-title" className={styles.reviewTitle}>
             Keep track of this snapshot
           </h2>
-          <p className={styles.reviewNote}>
+          <p id="review-note" className={styles.reviewNote}>
             This marker is personal to this browser and this dated edition. It is not a team
             decision, a persisted approval, or a live portfolio update.{" "}
-            <span id="review-toggle-hint">Press again to clear the marker.</span>
+            {marker?.reviewed && <span id="review-toggle-hint">Press again to clear the marker.</span>}
           </p>
         </div>
         <div className={styles.reviewAction}>
@@ -165,7 +165,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
             className={styles.reviewButton}
             disabled={marker === null}
             aria-pressed={marker?.reviewed}
-            aria-describedby={marker?.reviewed ? "review-toggle-hint" : undefined}
+            aria-describedby={marker?.reviewed ? "review-toggle-hint" : "review-note"}
             onClick={() => {
               if (!marker) return;
               setAnnounceChanges(true);

@@ -1,4 +1,5 @@
-.sidebar { position: sticky; top: 24px; }
+.layout { overflow-wrap: anywhere; }
+.sidebar { min-width: 0; position: sticky; top: 24px; }
 .sidebar h1 { font-size: 51px; margin: 14px 0 26px; }
 .layout button, .layout a {
   display: inline-flex;
@@ -17,7 +18,7 @@
 .layout [aria-pressed=true] { color: #224e38; background: #dbe9df; }
 .sidebar p, .toolbar p, .byline p, .times { font-size: 13px; color: #52605c; }
 .sidebar p { margin: 16px 0; }
-.toolbar, .byline { display: flex; align-items: center; gap: 13px; }
+.toolbar, .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; }
 .toolbar { justify-content: space-between; }
 .toolbar h2 { font-weight: 700; font-size: 20px; }
 .toolbar button { padding-inline: 14px; background: white; border: 1px solid #dce2df; }
@@ -51,7 +52,10 @@
 .times { padding: 12px 22px; }
 .times:empty { display: none; }
 .times p { display: flex; justify-content: space-between; flex-wrap: wrap; }
-.actions { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid #e3e7e4; padding: 5px; }
+.actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid #e3e7e4; padding: 5px; }
+@media (forced-colors: active) {
+  .layout [aria-pressed=true] { border: 2px solid Highlight; text-decoration: underline; }
+}
 @media(max-width: 760px) {
   .sidebar { position: static; }
   .sidebar h1 { font-size: 39px; margin: 6px 0 16px; }

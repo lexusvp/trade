@@ -156,6 +156,9 @@ export function SpotPrices() {
           <RefreshCw size={15} aria-hidden="true" /> Refresh
         </button>
       </header>
+      <p role="status" className="text-sm text-[var(--muted)]">
+        {!loading && !snapshot && "Prices unavailable. Refresh to try again."}
+      </p>
       <section className="market-section" aria-labelledby="gold-heading">
         <h3 className="market-heading" id="gold-heading">Gold <span>USD per troy ounce</span></h3>
         <ul className="spot-grid gold-grid">

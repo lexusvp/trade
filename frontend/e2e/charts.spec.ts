@@ -25,7 +25,9 @@ test("inspect crypto candles, change interval and recover from missing history",
   const chart = page.getByRole("region",{name:"BTCUSD chart"});
   await expect(chart.locator("canvas").first()).toBeVisible();
   await expect(chart.getByText("103.00")).toBeVisible();
-  await chart.getByRole("group").press("ArrowLeft");
+  await expect(chart.getByRole("group",{name:"Bar interval"}).getByRole("button",{pressed:true})).toHaveText("1h");
+  await expect(chart.getByRole("group",{name:"Chart style"}).getByRole("button",{pressed:true})).toHaveAccessibleName("Candlesticks");
+  await chart.getByRole("group",{name:/Price and volume/}).press("ArrowLeft");
   await expect(chart.getByText("102.00")).toBeVisible();
   await chart.getByRole("button",{name:"Line chart"}).click();
   await expect(chart.getByRole("button",{name:"Line chart"})).toHaveAttribute("aria-pressed","true");

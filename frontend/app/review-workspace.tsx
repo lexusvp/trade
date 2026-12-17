@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, FileText } from "lucide-react";
-import { setReviewed, useReviews } from "@/lib/review-markers";
+import { setReviewed, useReviewMarker, useReviews } from "@/lib/review-markers";
 import type { ReviewRecord } from "@/lib/review-records";
 import { demoPlans } from "@/lib/demo-plans";
 import { NewsFeed } from "./news-feed";
@@ -121,7 +121,8 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
 }
 
 export function ReviewDetail({ record }: { record: ReviewRecord }) {
-  const reviewed = useReviews([record]).includes(record.edition);
+  const marker = useReviewMarker(record.edition);
+  const reviewed = marker?.reviewed ?? false;
   return (
     <>
       <main className="feed-layout detail-page" id="main">
@@ -138,11 +139,13 @@ export function ReviewDetail({ record }: { record: ReviewRecord }) {
             {record.path === "/approvals" && (
               <p className="team-queue-link"><Link href="/workspace?status=pending">Open the team review demo <ArrowRight size={15} aria-hidden="true" /></Link></p>
             )}
-            <button type="button" className="primary-action" aria-pressed={reviewed}
+            <button type="button" className="primary-action" disabled={!marker} aria-pressed={reviewed} aria-describedby="review-scope"
               onClick={() => setReviewed(record.edition, !reviewed)}>
               <Check size={16} aria-hidden="true" /> {reviewed ? "Reviewed" : "Mark as reviewed"}
             </button>
-            <p className="storage-note">Review status is personal to this browser.</p>
+            <p id="review-scope" className="storage-note" role="status">
+              {marker?.temporary ? "Storage unavailable. Review status lasts only in this tab." : "Review status is personal to this browser."}
+            </p>
           </div>
           <EvidenceNote record={record} />
         </article>

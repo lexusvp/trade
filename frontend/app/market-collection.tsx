@@ -41,13 +41,17 @@ export function useCollection() {
 }
 
 export function MarketCollection() {
-  const { series, failed } = useCollection();
+  const { series, failed, refresh, loading } = useCollection();
 
   return (
     <aside className="note-mat" aria-label="Saved market observations">
       <div className="source-note collection">
         <h2>Market data collection</h2>
-        {failed && <p role="status">Collection storage is unavailable.</p>}
+        {failed && <div>
+          <p role="status">{loading ? "Retrying collection…" : "Collection storage is unavailable."}
+            {series?.length ? " Showing the last saved observations." : ""}</p>
+          <button className="min-h-11 underline" type="button" disabled={loading} onClick={refresh}>Retry collection</button>
+        </div>}
         {!failed && !series && (
           <div className="market-loading" role="status" aria-label="Loading observations">
             <Skeleton width="46%" />

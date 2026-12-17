@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { backendOrigin } from "@/lib/backend-origin.mjs";
@@ -133,6 +134,7 @@ export default async function ReviewsPage({
 }) {
   const { workspace_id } = await params;
   const { status = "pending" } = await searchParams;
+  if (status !== "pending" && status !== "decided") notFound();
   const access = await readAccess();
   if (access.role !== "user") {
     redirect(access.role === "public" ? "/login" : "/account");
@@ -144,7 +146,7 @@ export default async function ReviewsPage({
     return notFound();
   }
 
-  const queueTotal = "kind" in queue ? null : queue.total;
+  const queueTotal = queue.kind === "complete" ? queue.total : null;
   const isDecided = status === "decided";
   const emptyMessage = isDecided
     ? "No decided plans."
@@ -163,13 +165,14 @@ export default async function ReviewsPage({
             ? "The queue is changing. Refresh to load the latest results."
             : `${queueTotal} plan${queueTotal !== 1 ? "s" : ""} ${isDecided ? "decided" : "awaiting review"} in this workspace.`}
         </p>
-        <nav aria-label="Review queue views" className="page-shortcuts">
-          <a className={!isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=pending`}>Awaiting review</a>
-          <a className={isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=decided`}>Decided</a>
+        <nav className="page-shortcuts mt-4" aria-label="Review status">
+          <Link href="?status=pending" aria-current={!isDecided ? "page" : undefined}>Pending plans</Link>
+          <Link href="?status=decided" aria-current={isDecided ? "page" : undefined}>Decided plans</Link>
+          <Link href="/account">Back to account</Link>
         </nav>
       </header>
       <section className="plan-queue feed-stream" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
-        {"kind" in queue && queue.kind === "changed" ? (
+        {queue.kind === "changed" ? (
           <div role="status" className="queue-empty">
             The review queue changed while it was loading. Refresh this page to see the latest queue.
             {" "}<a href={"/workspaces/" + encodeURIComponent(workspace_id) + "/reviews?status=" + encodeURIComponent(status)}>Refresh queue</a>
@@ -183,7 +186,7 @@ export default async function ReviewsPage({
               return (
                 <li key={plan.plan_id} className="queue-row">
                   <div className="queue-row-body">
-                    <h3>{plan.summary}</h3>
+                    <h2 className="text-xl font-semibold">{plan.summary}</h2>
                     <p className="field-hint">
                       Submitted{" "}
                       <time dateTime={plan.submitted_at}>
@@ -193,7 +196,7 @@ export default async function ReviewsPage({
                     </p>
                     {decision ? (
                       <>
-                        <div className="decision-recorded" aria-label="Recorded decision">
+                        <div className="decision-recorded">
                           <p>
                             <strong>{decision.outcome}</strong>{" "}
                             {decision.reason}

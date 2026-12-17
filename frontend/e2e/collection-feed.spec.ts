@@ -10,14 +10,15 @@ test("the collection feed sorts by observation, remembers bookmarks and copies l
   await page.route("**/api/market/collection", route => route.fulfill({json:{series}}));
   await page.goto("/market/collection");
   await expect(page.getByRole("article").first()).toHaveAttribute("id","ETHUSD");
-  await page.getByRole("button",{name:"Bookmark BTCUSD"}).click();
+  await page.getByRole("button",{name:"Save BTCUSD"}).click();
   await page.reload();
   await page.getByRole("button",{name:"Saved",exact:true}).click();
   await expect(page.getByRole("article")).toHaveCount(1);
   await page.getByRole("button",{name:"Copy link"}).click();
   await expect(page.getByText("Link copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url()+"#BTCUSD");
-  await page.getByRole("button",{name:"Bookmark BTCUSD"}).click();
+  await page.getByRole("button",{name:"Saved BTCUSD"}).press("Enter");
+  await expect(page.getByRole("button",{name:"Saved",exact:true})).toBeFocused();
   await expect(page.getByText(/Choose Save/)).toBeVisible();
 });
 

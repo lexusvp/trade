@@ -21,7 +21,7 @@ export default async function SamplePortfolioPage() {
       <div className="feed-stream">
       <dl className="evidence-card grid gap-6 sm:grid-cols-2">
         {[["Cash balance","PHP 500,000.00"],["Reported holding",sample.reportedHolding]].map(([key,value]) =>
-          <div key={key}><dt>{key}</dt><dd className="mt-2 text-2xl sm:text-3xl">{value}</dd></div>)}
+          <div key={key} className="grow basis-60"><dt>{key}</dt><dd className="mt-2 text-2xl sm:text-3xl">{value}</dd></div>)}
       </dl>
       <section className="paper-check">
         <h2 className="mb-4 text-xl font-semibold">MER position</h2>
