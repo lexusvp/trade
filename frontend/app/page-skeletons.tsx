@@ -1,4 +1,4 @@
-import { readAccess } from "@/lib/server-access";
+import { CollectionPlaceholders } from "./market/collection/placeholders";
 import { SiteHeader } from "./site-header";
 import { Skeleton } from "./ui-skeleton";
 
@@ -76,7 +76,10 @@ function PageBody({ kind, noticeTitle }: { kind: PageKind; noticeTitle?: string 
         <PageTitle eyebrow="Research" title="Market data collection" description="Bookmarks follow instruments on this browser." />
         <div className="page-shortcuts"><span>Feed</span><span>Saved</span><span>Raw JSON</span></div>
       </div>
-      <div className="space-y-4"><h2 className="text-lg font-semibold">Latest observations</h2>{Array.from({length:4},(_,i)=><Panel key={i}><div className="flex items-center gap-3"><Skeleton variant="avatar" width={42} height={42} /><div className="flex-1"><h3 className="font-semibold">Market observation</h3><p className="text-sm text-[var(--muted)]">Provider and update details</p></div></div><Skeleton variant="value" width="42%" height={38} /><Lines count={2} /><div className="flex gap-3"><Skeleton width={70} height={34} /><Skeleton width={70} height={34} /></div></Panel>)}</div>
+      <div className="min-w-0 space-y-4">
+        <h2 className="text-xl font-semibold">Latest observations</h2>
+        <CollectionPlaceholders />
+      </div>
     </div>
   </main>;
 
@@ -98,7 +101,6 @@ function PageBody({ kind, noticeTitle }: { kind: PageKind; noticeTitle?: string 
   return <main className="frame" id="main" aria-busy="true"><PageTitle title="Loading workspace" /><Panel><h2 className="text-lg font-semibold">Workspace content</h2><Lines count={5} /></Panel></main>;
 }
 
-export async function PageSkeleton({ kind, current = "", noticeTitle }: { kind: PageKind; current?: string; noticeTitle?: string }) {
-  const access = await readAccess();
-  return <><SiteHeader current={current} access={access} /><PageBody kind={kind} noticeTitle={noticeTitle} /><p className="field-hint mx-auto my-5 w-[min(1120px,89%)]" role="status">Loading data…</p></>;
+export function PageSkeleton({ kind, current = "", noticeTitle }: { kind: PageKind; current?: string; noticeTitle?: string }) {
+  return <><SiteHeader current={current} access={null} /><PageBody kind={kind} noticeTitle={noticeTitle} /><p className="field-hint mx-auto my-5 w-[min(1120px,89%)]" role="status">Loading data…</p></>;
 }

@@ -34,4 +34,5 @@ test("gold has a saved-price alternative and unknown pairs are rejected",async (
   await page.goto("/evidence?pair=XAUUSD");
   await expect(page.getByRole("link",{name:"Read saved price and source"})).toHaveAttribute("href","/market/source/xauusd");
   expect((await request.get("/evidence?pair=UNKNOWN")).status()).toBe(404);
+  expect((await request.get("/evidence/invalid")).status()).toBe(404);
 });

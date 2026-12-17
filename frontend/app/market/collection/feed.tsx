@@ -6,6 +6,7 @@ import { ArrowLeft, Bookmark, Download, FileText, Link2, Newspaper, RefreshCw } 
 import { collectionUrl, useCollection } from "../../market-collection";
 import { displayTime, sourcePath, type Series } from "@/lib/collection";
 import { chartPairs } from "@/lib/chart-data";
+import { CollectionPlaceholders } from "./placeholders";
 import styles from "./feed.module.css";
 
 const usd = new Intl.NumberFormat("en-US", {
@@ -119,6 +120,7 @@ export function CollectionFeed() {
         </div>
         <button disabled={loading} onClick={refresh}><RefreshCw size={16}/> Refresh</button>
       </div>
+      {loading && series === null && <CollectionPlaceholders />}
       {ready && !posts.length && <p className="rounded-xl bg-white p-5">Choose Save on a feed post to follow that instrument here.</p>}
       {posts.map(row => <Post key={row.symbol} row={row} saved={saved.includes(row.symbol)} toggle={() => toggle(row.symbol)} />)}
     </section>
