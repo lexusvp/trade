@@ -8,7 +8,7 @@
 **Baseline:** AAP V1.2.1 (historical: V1.2, V1.1, V1.0)  
 **Review input:** Review records in §16.6 (attribution unverified; provenance entries incomplete)
 
-**Working revision:** V1.2.2 draft 4 (17 December 2026 UTC). See §16.5 for the change history.
+**Working revision:** V1.2.2 draft 5 (17 December 2026 UTC). See §16.5 for the change history.
 
 V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.6 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
 
@@ -287,7 +287,7 @@ For example, if the schema is published on 1 June and the record takes effect on
   },
   "revision": "v1.2.2",
   "owner": { "actor_id": "ROLE-DOCUMENT-OWNER", "role": "Document owner" },
-  "relationships": [ { "type": "verified_by", "target_id": "TEST-001" } ],
+  "relationships": [ { "type": "validated_by", "target_id": "VALRUN-001" } ],
   "evidence": [
     {
       "evidence_id": "EVD-001",
@@ -396,6 +396,17 @@ Combine check results independently of input order. Optional checks do not chang
 
 At L1, L2 and L3 the authorized decision owner MUST record the decision and link the overall gate result using `gate_ref` (§7.1.1). This reference is distinct from L3’s individual `validation_refs`. Apply the outcome-specific fields in §6.3. A BLOCKED gate may lead to DEFERRED with a mandatory `review_condition`. The gate remains BLOCKED and the artifact MUST NOT be marked conformant. The reference identifies the gate evaluated before disposition. Validation of the resulting decision record checks that earlier gate without including its own result in it.
 
+At every level, the decision MUST be one of the outcomes allowed for the verified gate result below. A disposition MUST preserve the aggregate and every individual check result, including failures, blocked checks and exclusion justifications.
+
+| Verified gate result | Allowed decisions |
+|---|---|
+| PASS | PASS, SKIP, DEFERRED |
+| FAIL | FAIL, SKIP, DEFERRED |
+| BLOCKED | BLOCKED, SKIP, DEFERRED |
+| NOT_APPLICABLE | NOT_APPLICABLE, SKIP, DEFERRED |
+
+SKIP and DEFERRED describe a subsequent action that the owner declines or postpones. They cannot reclassify a completed check. A valid disposition records what happened. Only a PASS decision with a PASS gate can support a positive conformance claim for that scope, subject to §11.
+
 ## 10. Validation and Acceptance Checks
 
 | ID | Check | Pass condition | Required evidence |
@@ -410,7 +421,7 @@ At L1, L2 and L3 the authorized decision owner MUST record the decision and link
 | VAL-08 | Evidence traceability | L2/L3 records have at least one evidence item. All supplied evidence items (including L1) include `artifact_ref` and `applicable_revision` (or a justified `"not_applicable"`) and link to the applicable artifact and revision | Evidence records |
 | VAL-09 | Provenance completeness | The mandatory provenance members of §5.4.1 for the evidence type and level are recorded | Provenance metadata |
 | VAL-10 | Status validity | Lifecycle and outcome tokens use declared vocabularies; `BLOCKED` is not used as a lifecycle state | Validated status fields |
-| VAL-11 | Decision accountability | At every level each decision has an authorized owner, date, a valid `gate_ref` matching the referenced gate record and §9.1 and all outcome-specific fields under §6.3 | Decision and gate records |
+| VAL-11 | Decision accountability | At each level verify the authorized owner, date and outcome-specific fields (§6.3). Require a same-scope `gate_ref` matching the retained checks and aggregate (§9.1). Reject any decision outside the corresponding row of §9.2. | Decision, gate record and individual check results |
 | VAL-12 | Conflict handling | Material source conflicts are resolved or marked UNRESOLVED | Conflict and disposition record |
 | VAL-13 | Relationship integrity | Relationship targets exist or are explicitly unresolved | Relationship validation output |
 | VAL-14 | Supersession integrity | SUPERSEDED artifacts identify successors; successors preserve predecessor references | Lifecycle records |
@@ -434,7 +445,7 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 - VAL-08: L2/L3 record without evidence (TC-08N1); evidence item missing `artifact_ref` (TC-08N2); evidence item missing `applicable_revision` (TC-08N3)
 - VAL-09: For L2 and L3, omit `origin` (TC-09N1), `collected_at` (TC-09N2), `method` (TC-09N3), or `actor` (TC-09N4) individually. At any level, omit `verification_status` from an evidence item (TC-09N5).
 - VAL-10: unrecognized lifecycle token (TC-10N1); unrecognized outcome token (TC-10N2); `BLOCKED` used as a lifecycle state (TC-10N3)
-- VAL-11: decision without `decision_owner` (TC-11N), missing `gate_ref` (TC-11N1), SKIP without a reason (TC-11N2), NOT_APPLICABLE without justification (TC-11N3), DEFERRED with only a target date (TC-11N4), wrong overall gate result (TC-11N5), missing decision date (TC-11N6), missing `criterion_ref` for PASS (TC-11N7) or FAIL (TC-11N8), gate for a different scope (TC-11N9), DEFERRED without any review condition or date (TC-11N10)
+- VAL-11: decision without `decision_owner` (TC-11N), missing `gate_ref` (TC-11N1), SKIP without a reason (TC-11N2), NOT_APPLICABLE without justification (TC-11N3), DEFERRED with only a target date (TC-11N4), wrong overall gate result (TC-11N5), missing decision date (TC-11N6), missing `criterion_ref` for PASS (TC-11N7) or FAIL (TC-11N8), gate for a different scope (TC-11N9), DEFERRED without any review condition or date (TC-11N10). Incompatible decisions with an accurately reported gate include PASS on FAIL (TC-11N11), PASS on BLOCKED (TC-11N12), PASS on NOT_APPLICABLE (TC-11N13), FAIL on PASS (TC-11N14), FAIL on BLOCKED (TC-11N15), FAIL on NOT_APPLICABLE (TC-11N16), BLOCKED on PASS (TC-11N17), BLOCKED on FAIL (TC-11N18), BLOCKED on NOT_APPLICABLE (TC-11N19), NOT_APPLICABLE on PASS (TC-11N20), NOT_APPLICABLE on FAIL (TC-11N21), NOT_APPLICABLE on BLOCKED (TC-11N22).
 - VAL-12: unresolved material conflict not marked UNRESOLVED (TC-12N)
 - VAL-13: relationship target absent and not marked unresolved (TC-13N)
 - VAL-14: SUPERSEDED artifact without `superseded_by` (TC-14N)
@@ -446,7 +457,7 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 
 Executable implementation is a Validation Engine (technical package) deliverable.
 
-For TC-11P and TC-11N5 test both orders of each pair below at each level. Accept the stated aggregate and reject any other reported result. Preserve both check outcomes.
+For TC-11P and TC-11N5 test both orders of each pair below at each level. Accept the stated aggregate and reject any other reported result. Preserve both check outcomes. For TC-11P and TC-11N11 through TC-11N22 exercise all 24 gate and decision pairs at L1, L2 and L3. Keep the gate reference accurate, supply all fields required by the chosen decision and verify that the stored checks and aggregate remain unchanged. Include a FAIL gate with both FAIL and BLOCKED inputs.
 
 | Mandatory inputs | Overall result |
 |---|---|
@@ -470,7 +481,7 @@ Run the decision cases at all three levels. For TC-16N4 and TC-16N5 remove one r
 | VAL-08 | TC-08P linked evidence accepted | TC-08N1, TC-08N2, TC-08N3 |
 | VAL-09 | TC-09P accept the minimum provenance for each level (§5.4.1), including an L1 evidence item without `origin`, `collected_at`, `method`, or `actor` | TC-09N1, TC-09N2, TC-09N3, TC-09N4, TC-09N5 |
 | VAL-10 | TC-10P valid tokens accepted | TC-10N1, TC-10N2, TC-10N3 |
-| VAL-11 | TC-11P accept each outcome with its required fields and a matching gate record | TC-11N, TC-11N1, TC-11N2, TC-11N3, TC-11N4, TC-11N5, TC-11N6, TC-11N7, TC-11N8, TC-11N9, TC-11N10 |
+| VAL-11 | TC-11P accept each allowed gate and decision pair in §9.2 with all required fields | TC-11N, TC-11N1, TC-11N2, TC-11N3, TC-11N4, TC-11N5, TC-11N6, TC-11N7, TC-11N8, TC-11N9, TC-11N10, TC-11N11, TC-11N12, TC-11N13, TC-11N14, TC-11N15, TC-11N16, TC-11N17, TC-11N18, TC-11N19, TC-11N20, TC-11N21, TC-11N22 |
 | VAL-12 | TC-12P resolved conflict accepted | TC-12N |
 | VAL-13 | TC-13P existing target accepted | TC-13N |
 | VAL-14 | TC-14P supersession with successor accepted | TC-14N |
@@ -557,7 +568,7 @@ See V1.2.1 §16.4.
 
 ### 16.5 V1.2.2 revision basis
 
-The [published proposal](https://github.com/vitrixLab/trade/blob/98c687bfb2ff2200516fe62b32e0bbb0663ab19d/docs/AAP_V1.2.2.md) was followed by [draft 2](https://github.com/vitrixLab/trade/blob/4aaac8cad38d4d54aae5ddb3fa9e4fbdc0febc76/docs/AAP_V1.2.2.md), which clarified L1 evidence and reopened gate 10. [Draft 3](https://github.com/vitrixLab/trade/blob/59486499af178cc6f37154ba670ef2fc07a4e57c/docs/AAP_V1.2.2.md) revised authority references, decision records, gate aggregation, assessment matching and the test inventory in response to [PR #87](https://github.com/vitrixLab/trade/pull/87). Draft 4 clarifies when schema authority transfers and binds conformance assessments to the annotated artifact and revision following [review 6382809301](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6382809301). No schema supersession or approval is recorded.
+The [published proposal](https://github.com/vitrixLab/trade/blob/98c687bfb2ff2200516fe62b32e0bbb0663ab19d/docs/AAP_V1.2.2.md) was followed by [draft 2](https://github.com/vitrixLab/trade/blob/4aaac8cad38d4d54aae5ddb3fa9e4fbdc0febc76/docs/AAP_V1.2.2.md), which clarified L1 evidence and reopened gate 10. [Draft 3](https://github.com/vitrixLab/trade/blob/59486499af178cc6f37154ba670ef2fc07a4e57c/docs/AAP_V1.2.2.md) revised authority references, decision records, gate aggregation, assessment matching and the test inventory in response to [PR #87](https://github.com/vitrixLab/trade/pull/87). Draft 4 clarifies when schema authority transfers and binds conformance assessments to the annotated artifact and revision following [review 6382809301](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6382809301). No schema supersession or approval is recorded. Draft 5 updates the [previous draft](https://github.com/vitrixLab/trade/blob/ddd3ab6f4dcb3e737e459b082145729c30d0558c/docs/AAP_V1.2.2.md) to enforce decision compatibility with the verified gate and use a core relationship in §7.3.
 
 | V1.2.1 review finding | V1.2.2 disposition |
 |---|---|
