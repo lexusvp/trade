@@ -16,11 +16,14 @@ export function EditorialImage({id,alt,size,className}:Props) {
 
   return <picture className="contents">
     {asset && <source type="image/webp" sizes={sizes} srcSet={sources("webp")}/>}
-    {/* eslint-disable-next-line @next/next/no-img-element -- The BFF supplies both encoded formats. */}
     <img alt={alt} className={className} width={width} height={height}
       loading={size === "article" ? "eager" : "lazy"}
       sizes={asset ? sizes : undefined} srcSet={sources("jpg")}
       src={asset ? imagePath(asset,size,"jpg") : "/images/news-image-unavailable.svg"}
+      ref={node => {
+        // A cached failure can precede hydration and the error listener.
+        if (asset && node?.complete && !node.naturalWidth) setFailed(asset);
+      }}
       onError={asset ? () => setFailed(asset) : undefined}/>
   </picture>;
 }
