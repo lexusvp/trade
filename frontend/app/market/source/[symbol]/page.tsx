@@ -31,13 +31,16 @@ export default async function SourcePage({params}: {params: Promise<{symbol:stri
         </Link>
         <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-[var(--green)]">Market source</p>
         <h1>{base} / USD</h1>
-        <Link href={"/evidence/"+slug} className="inline-flex items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-3 text-white">
-          <ChartCandlestick size={18}/> View chart
-        </Link>
       </div>
       <div className="feed-stream">
         <section aria-label="Saved observation">
-          <h2 className="text-xl font-semibold">Saved observation</h2>
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">Saved observation</h2>
+            <Link href={"/evidence/"+slug} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-3 text-white">
+              <ChartCandlestick size={18} aria-hidden="true"/> View chart
+              <span className="sr-only">for {base} / USD</span>
+            </Link>
+          </header>
           {row ? <>
             <p className="mt-1 text-sm text-[var(--muted)]">{quote?.provider ?? row.provider} · {row.kind}</p>
             {quote ? <>
