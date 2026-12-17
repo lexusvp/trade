@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Heart, Link2, Newspaper } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -8,6 +9,24 @@ import type { headlines } from "@/lib/headlines";
 type Snapshot = {stories: ReturnType<typeof headlines>; available:number; total:number};
 
 const subscribe = () => () => {};
+const imageFallback = "/images/news-image-unavailable.svg";
+
+function NewsImage({src}: {src?:string}) {
+  const [failed,setFailed] = useState(false);
+  const [loaded,setLoaded] = useState(false);
+
+  return <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-xl bg-[var(--card-surface)]">
+    <Image fill unoptimized src={imageFallback} alt="" aria-hidden="true"
+      className="absolute inset-0 h-full w-full object-cover"/>
+    {src && !failed && (
+      // eslint-disable-next-line @next/next/no-img-element -- Publisher thumbnails load directly, without proxying.
+      <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer"
+        onLoad={()=>setLoaded(true)}
+        onError={()=>setFailed(true)}
+        className={`absolute inset-0 h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}/>
+    )}
+  </div>;
+}
 
 export function Actions({url}: {url:string}) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
@@ -74,7 +93,7 @@ export function NewsFeed({limit}: {limit?:number}) {
       </div>
     </div>
     <p className="mb-4 text-sm text-[var(--muted)]">Likes and saves stay on this browser. {data && `${data.available} of ${data.total} feeds available.`}</p>
-    {data === undefined ? <p>Loading headlinesâ€¦</p> : !data?.stories.length ?
+    {data === undefined ? <p>Loading headlines…</p> : !data?.stories.length ?
       <p>Headlines unavailable. <button className="min-h-11 underline" onClick={()=>{setData(undefined);retry(x=>x+1)}}>Retry</button></p> :
       <div className={limit === 3 ? "grid gap-4 md:grid-cols-3" : "grid gap-4"}>
         {data.stories.slice(0,limit).map(story=>
@@ -86,12 +105,7 @@ export function NewsFeed({limit}: {limit?:number}) {
               </time>
             </div>
             <a href={story.url} rel="noreferrer" className="grow hover:underline">
-              {story.image && (
-                // eslint-disable-next-line @next/next/no-img-element -- Only use the publisher's feed thumbnail, without proxying it.
-                <img src={story.image} alt="" loading="lazy" referrerPolicy="no-referrer"
-                  onError={event=>{event.currentTarget.hidden=true}}
-                  className="mb-3 aspect-video w-full rounded-xl object-cover"/>
-              )}
+              <NewsImage src={story.image}/>
               <h3 className="break-words text-lg font-semibold leading-snug">{story.title}</h3>
             </a>
             <Actions url={story.url}/>
