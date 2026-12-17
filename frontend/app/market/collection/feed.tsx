@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Download, ExternalLink, Link2, Newspaper, RefreshCw } from "lucide-react";
 import { collectionUrl, displayTime, useCollection, type Series } from "../../market-collection";
+import { chartPairs } from "@/lib/chart-data";
 import styles from "./feed.module.css";
 
 const usd = new Intl.NumberFormat("en-US", {
@@ -38,6 +39,7 @@ function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () 
         <h2 id={symbol + "-title"}>{symbol.slice(0,-3)} / USD</h2>
         <p>{provider} · {kind}</p>
       </div>
+      {chartPairs.some(p => p.symbol === symbol) && <Link className="ml-auto underline" href={"/evidence/"+symbol.toLowerCase()} prefetch={false} aria-label={"Chart for "+symbol}>Chart</Link>}
     </div>
     <div className={styles.quote}>
       <div className="text-sm">{observation ? "Last saved value" : "No saved value"}</div>

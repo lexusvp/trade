@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { demoPlans, formatDemoTime } from "@/lib/demo-plans";
-import { allCryptoPairs, gold } from "@/lib/spot-prices";
+import { chartPairs as pairs } from "@/lib/chart-data";
+import { PriceChart } from "./price-chart";
+import { ForexChart } from "./forex-chart";
 import { readAccess } from "@/lib/server-access";
 import { SiteHeader } from "../../site-header";
 import { PairQuote } from "./pair-quote";
 
-const pairs = [gold, ...allCryptoPairs];
+
 type Props = { params: Promise<{ symbol: string }> };
 
 export async function generateMetadata({ params }: Props) {
@@ -27,6 +29,10 @@ export default async function EvidencePage({ params }: Props) {
         {sample ? "Synthetic evidence" : "Market quote"} · {sample?.symbol ?? pair?.symbol}
       </p>
       <h1 className="my-4 text-5xl sm:text-6xl" style={{fontFamily:"var(--display)"}}>{sample?.name ?? pair?.label}</h1>
+      {pair && <>
+        <Link className="inline-block py-3 underline" href="/market/collection">Market feed</Link>
+        {pair.symbol !== "EURUSD" && <PairQuote key={pair.symbol} symbol={pair.symbol} />}
+      </>}
       </div>
       <div className="feed-stream">
       {plan && sample ? <>
@@ -48,9 +54,14 @@ export default async function EvidencePage({ params }: Props) {
         </details>
         <div className="flex flex-wrap items-center gap-5">
           <Link className="rounded-full bg-[var(--green)] px-5 py-3 text-white" href={"/workspace?status=all&plan="+plan.id+"#plan-detail"}>Review plan</Link>
+          {sample.symbol === "USGOLD" && <Link className="py-3 underline" href="/evidence/xauusd">XAU / USD market chart</Link>}
           <Link className="py-3 underline" href="/api-tester">API tester</Link>
         </div>
-      </> : pair && <PairQuote symbol={pair.symbol} />}
+      </> : pair && <>
+        {pair.symbol === "XAUUSD" || pair.symbol === "EURUSD"
+          ? <ForexChart symbol={pair.symbol} />
+          : <PriceChart symbol={pair.symbol} />}
+      </>}
       {[
         {title:"Synthetic samples", items:demoPlans.map(p => p.evidence)},
         {title:"USD market pairs", items:pairs}
