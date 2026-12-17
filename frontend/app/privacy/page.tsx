@@ -10,6 +10,8 @@ export default function Page() {
         <p>Review markers and market bookmarks use local storage. Demo plan progress uses session storage for the tab. Clear site data in your browser to remove local preferences and cookies. Downloaded files stay on your device until you remove them.</p></section>
       <section><h2>Requests and external services</h2>
         <p>Hosting services receive network information such as IP address and requested path. The API tester sends an anonymous health request on load without credentials. Market requests use the site backend. Opening a gold or EUR/USD chart also loads an external frame from <a href="https://www.tradingview.com/privacy-policy/">TradingView</a>, which receives browser and network information. Google sign-in, when enabled, contacts Google.</p></section>
+      <section><h2>Finance news and blog</h2>
+        <p>Likes and saves store article links on this browser. They remain visible to anyone using the same browser profile after sign-out. Clear site data to remove them. Publisher images load directly from external servers, which receive your IP address. Copy link puts the public story address on your clipboard.</p></section>
       <section><h2>Privacy requests</h2>
         <p>Contact your workspace administrator through your existing private channel about account data, retention or deletion. Do not post personal information or session details in public issues.</p></section>
   </SiteNotice>;

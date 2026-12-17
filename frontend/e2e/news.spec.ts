@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+import { headlines, outlets } from "../lib/headlines";
+
+test("headlines accept attributed HTTPS links and reject lookalike domains", () => {
+  const xml = `<rss><channel><item><title>Rates &amp; markets</title>
+    <link>https://www.bbc.com/news/example</link><pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
+    <media:thumbnail url="https://ichef.bbci.co.uk/example.jpg"/></item></channel></rss>`;
+  expect(headlines(xml,outlets[0])[0]).toMatchObject({title:"Rates & markets",image:"https://ichef.bbci.co.uk/example.jpg"});
+  expect(headlines(xml.replace("www.bbc.com","fakebbc.com"),outlets[0])).toEqual([]);
+  expect(headlines(xml.replace("https:", "javascript:"),outlets[0])).toEqual([]);
+  expect(headlines("<!DOCTYPE rss>"+xml,outlets[0])).toEqual([]);
+});
+
+test("reading cards preserve browser reactions and handle offline sources", async ({page}) => {
+  await page.setViewportSize({width:320,height:760});
+  let offline = true;
+  await page.route("**/api/news",route=>offline ? route.abort() : route.fulfill({json:{
+    total:9,available:1,stories:[{source:"BBC Business",title:"Example market update",date:1800000000000,
+      url:"https://www.bbc.com/news/example"}]}}));
+  await page.goto("/news");
+  await expect(page.getByRole("button",{name:"Retry"})).toBeVisible();
+  offline = false;
+  await page.getByRole("button",{name:"Retry"}).press("Enter");
+  await page.getByRole("button",{name:"Save"}).click();
+  await page.reload();
+  await expect(page.getByRole("button",{name:"Save"})).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByRole("link",{name:"Example market update"})).toHaveAttribute("href","https://www.bbc.com/news/example");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("link",{name:"Research blog"}).click();
+  await expect(page.getByRole("heading",{name:/two gold prices/})).toBeVisible();
+});

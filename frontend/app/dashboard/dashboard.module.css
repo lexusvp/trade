@@ -209,7 +209,7 @@
   border: 1px solid var(--dashboard-border);
   border-radius: 18px;
   box-shadow: var(--feed-shadow);
-  background: var(--dashboard-surface);
+  background-color: var(--card-surface, var(--dashboard-surface));
 }
 
 .panelTitle {

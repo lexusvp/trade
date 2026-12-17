@@ -1,0 +1,16 @@
+import { headlines, outlets } from "@/lib/headlines";
+
+async function read(outlet: string[]) {
+  const response = await fetch(outlet[1], {next:{revalidate:900}, signal:AbortSignal.timeout(4500)});
+  if (!response.ok) return [];
+  const xml = await response.text();
+  return xml.length <= 1500000 ? headlines(xml, outlet) : [];
+}
+
+export async function GET() {
+  const batches = await Promise.all(outlets.map(outlet => read(outlet).catch(() => [])));
+  const unique = new Map(batches.flat().map(story => [story.url,story]));
+  const stories = Array.from(unique.values()).sort((a,b) => b.date-a.date);
+  return Response.json({stories, available:batches.filter(b => b.length).length, total:outlets.length},
+    {headers:{"Cache-Control":"public, max-age=60, s-maxage=900"}});
+}

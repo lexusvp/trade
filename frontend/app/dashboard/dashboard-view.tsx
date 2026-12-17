@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { DashboardSample } from "@/lib/dashboard-sample";
 import { setReviewed, useReviewMarker } from "@/lib/review-markers";
+import { NewsFeed } from "../news-feed";
 import styles from "./dashboard.module.css";
 
 function formatSampleDate(date: string) {
@@ -94,7 +95,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
       </section>
 
       <div className={styles.layout}>
-        <section className={styles.panel} aria-labelledby="verify-title">
+        <section className={`paper-check ${styles.panel}`} aria-labelledby="verify-title">
           <div className={styles.eyebrow}>
             <span className={styles.rule} /> Before using this snapshot
           </div>
@@ -189,6 +190,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           account or team decision. A recorded approval never places an order.
         </span>
       </p>
+      <NewsFeed limit={2} />
       </div>
     </>
   );

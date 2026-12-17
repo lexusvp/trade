@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, FileText } from "
 import { setReviewed, useReviews } from "@/lib/review-markers";
 import type { ReviewRecord } from "@/lib/review-records";
 import { demoPlans } from "@/lib/demo-plans";
+import { NewsFeed } from "./news-feed";
 import { SpotPrices } from "./spot-prices";
 import { MarketCollection } from "./market-collection";
 import { EvidenceCard } from "./workspace/evidence";
@@ -71,6 +72,7 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
           <EvidenceCard evidence={demoPlans[0].evidence} />
         </section>
         <SpotPrices />
+        <NewsFeed limit={3} />
         <section className="brief" aria-labelledby="brief-title">
           <div className="brief-copy">
             <div className="eyebrow"><span className="short-rule" /> Research brief</div>
