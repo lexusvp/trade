@@ -28,3 +28,10 @@ test("review synthetic instruments and USD pairs on mobile", async ({ page }) =>
   await page.getByRole("link",{name:"ETH / USD"}).click();
   await expect(page.getByRole("status")).toContainText("unavailable");
 });
+
+test("overview pair labels point to their own quotes", async ({ page }) => {
+  await page.goto("/");
+  for (const [name, slug] of [["XAU / USD spot", "xauusd"], ["BTC / USD", "btcusd"], ["BNB / USD", "bnbusd"]]) {
+    await expect(page.getByRole("link", {name, exact:true})).toHaveAttribute("href", "/evidence/" + slug);
+  }
+});

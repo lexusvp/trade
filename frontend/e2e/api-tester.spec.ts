@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const path of ["/", "/workspace"]) {
-  test(`Gold paper scenario and quick links reach the API tester from ${path}`, async ({ page }) => {
+  test(`Gold opens evidence and the API tester stays separate from ${path}`, async ({ page }) => {
     await page.goto(path);
     const nav = page.getByRole("navigation", { name: "Quick links" });
     await expect(nav.getByRole("link", { name: "API tester" })).toHaveAttribute("href", "/api-tester");
@@ -13,9 +13,12 @@ for (const path of ["/", "/workspace"]) {
     }
     const scenarioLink = page.getByRole("link", { name: "Gold paper scenario" });
 
-    await expect(scenarioLink).toHaveAttribute("href", "/api-tester");
+    await expect(scenarioLink).toHaveAttribute("href", "/evidence/usgold");
     await expect(page.locator('a[href*="usgold-paper.sample.json"]')).toHaveCount(0);
     await scenarioLink.click();
+    await expect(page).toHaveURL("/evidence/usgold");
+    await page.goto(path);
+    await nav.getByRole("link", { name: "API tester" }).click();
     await expect(page).toHaveURL("/api-tester");
     await page.getByRole("button", { name: "Run anonymous GET request" }).click();
     await expect(page.locator("output")).toContainText("200");
