@@ -8,7 +8,7 @@
 **Baseline:** AAP V1.2.1 (historical: V1.2, V1.1, V1.0)  
 **Review input:** Review records in §16.6 (attribution unverified; provenance entries incomplete)
 
-**Working revision:** V1.2.2 draft 3 (17 December 2026 UTC). See §16.5 for the change history.
+**Working revision:** V1.2.2 draft 4 (17 December 2026 UTC). See §16.5 for the change history.
 
 V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.6 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
 
@@ -248,15 +248,19 @@ Every reference object MUST contain at least `reference` and `persistence_class`
 | each `evidence` item | Evidence is optional at L1. At every level, each item MUST include `evidence_id`, `reference`, `verification_status`, `artifact_ref`, and `applicable_revision` (or `"not_applicable"` with `revision_applicability_note`). L2 and L3 also require `origin`, `collected_at`, `method`, and `actor` (§5.4.1). |
 | `gate_ref` | `reference`, `result` (overall result per §9.1). The reference MUST identify the gate record for the decision scope and the result MUST match that record. |
 | each `validation_refs` item | `validation_id`, `reference`, `result` (PASS/FAIL/BLOCKED/NOT_APPLICABLE), `executed_at` |
-| `conformance_assessment_ref` | `assessment_id`, `reference`, `assessed_at`, `assessed_level` (L1, L2 or L3), which MUST equal the record’s `conformance_level` |
+| `conformance_assessment_ref` | `assessment_id`, `reference`, `assessed_at`, `assessed_level` (L1, L2 or L3), `assessed_namespace`, `assessed_id`, and `assessed_revision` whenever the annotation has a revision (always at L2 and L3) |
 
 `artifact_ref` MUST identify the artifact to which the evidence applies and SHOULD be a reference object or a stable artifact identifier within a declared namespace. `applicable_revision` MUST be a revision string or `"not_applicable"` with a `revision_applicability_note` giving the justification. A reference object MUST NOT omit `persistence_class`. A scalar string is not a valid substitute for a reference object in any field listed above.
 
+For every supplied assessment, `assessed_level`, `assessed_namespace` and `assessed_id` MUST equal the annotation’s `conformance_level`, `namespace` and `id`, respectively. The assessment’s `assessed_revision` MUST match the annotation’s `revision` exactly, including presence or absence. Only an L1 annotation without a revision can omit it. The referenced assessment identified by `assessment_id` MUST itself cover that same level, artifact and revision. Matching values copied into a reference cannot establish coverage on their own.
+
 ### 7.2 Interim authority and supersession
 
-Until a formal JSON Schema is published, **§7.1 (logical field table) and §7.1.1 (reference object structure) are the normative definition of the annotation record.** When the schema is published, the schema supersedes **both §7.1 and §7.1.1**; they are thereafter maintained as its human-readable rendering and MUST be kept consistent with it. Inconsistency between the schema and §7.1/§7.1.1 is a specification defect.
+**§7.1 and §7.1.1 remain normative until all three conditions hold:** the schema has been published, this document links to a complete supersession record issued by the designated specification authority, and the recorded effective date has arrived. The schema supersedes both sections together at the latest of those three events. A late publication or link has no retroactive effect.
 
-**Supersession authority:** authority to publish a component that supersedes the corresponding normative section resides with the adopting organization's designated specification authority. For this general-purpose document, that authority is the AAP document owner (a named role recorded in the adopting organization's profile). **Supersession MUST record:** the effective date, the schema/component version, a persistent reference (P1 or P2) to the published component, and the specification version it supersedes. Until such a record exists and is linked from this document, §§7.1 and 7.1.1 remain normative.
+The adopting organization’s designated specification authority is the AAP document owner named in its profile. The supersession record MUST identify the specification version being superseded, the schema version, a persistent reference (P1 or P2) to the published schema, and the effective date with time and UTC offset. After the transition, §§7.1 and 7.1.1 MUST be maintained as the schema’s human-readable rendering. Any discrepancy is a specification defect.
+
+For example, if the schema is published on 1 June and the record takes effect on 10 June at 00:00 UTC, a link added on 5 June transfers authority on 10 June at 00:00 UTC. A link first added on 12 June transfers authority when linked on 12 June. Without the link, §§7.1 and 7.1.1 continue to govern.
 
 ### 7.3 Illustrative JSON record
 
@@ -322,7 +326,10 @@ Until a formal JSON Schema is published, **§7.1 (logical field table) and §7.1
     "reference": "https://example.org/conformance/001",
     "persistence_class": "P3",
     "assessed_at": "2026-12-16T11:45:00Z",
-    "assessed_level": "L3"
+    "assessed_level": "L3",
+    "assessed_namespace": "example-project",
+    "assessed_id": "REQ-001",
+    "assessed_revision": "v1.2.2"
   },
   "supersedes": null,
   "superseded_by": null,
@@ -331,7 +338,7 @@ Until a formal JSON Schema is published, **§7.1 (logical field table) and §7.1
 }
 ```
 
-Values are illustrative, not actual verified project data. The example does not establish a complete JSON Schema or prove that referenced evidence exists. A production implementation MUST validate records against its published schema and local policy.
+Values are illustrative, not actual verified project data. The example does not establish a complete JSON Schema or prove that referenced evidence exists. A production implementation MUST validate records against the definition in force under §7.2 and applicable local policy.
 
 ## 8. Relationship Model
 
@@ -408,7 +415,7 @@ At L1, L2 and L3 the authorized decision owner MUST record the decision and link
 | VAL-13 | Relationship integrity | Relationship targets exist or are explicitly unresolved | Relationship validation output |
 | VAL-14 | Supersession integrity | SUPERSEDED artifacts identify successors; successors preserve predecessor references | Lifecycle records |
 | VAL-15 | History preservation | Material changes and decisions remain traceable; prior versions recorded | Revision history or audit log |
-| VAL-16 | Conformance consistency | Required fields and checks for the declared level are satisfied. L3 requires nonempty, well-formed `validation_refs` and a valid `conformance_assessment_ref`. Every supplied assessment has `assessed_level` equal to `conformance_level` | Conformance assessment |
+| VAL-16 | Conformance consistency | Required fields and checks for the declared level are satisfied. L3 requires nonempty, well-formed `validation_refs` and a valid `conformance_assessment_ref`. Verify every assessment reference and its target against the annotation’s level, namespace, ID and revision (§7.1.1). A mismatch fails. Unavailable assessment evidence blocks verification. | Conformance assessment and annotated artifact |
 | VAL-17 | Human authorization | Approval claims identify an authorized approving actor and decision record | Approval evidence |
 
 A check passes only when its stated condition is demonstrated. Missing evidence is not a pass. Where a check cannot be completed because a prerequisite is unavailable, it MUST be marked BLOCKED rather than assumed successful. Validation output SHOULD record check ID, result, evaluator, execution date, scope, evidence, and limitations.
@@ -432,7 +439,7 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 - VAL-13: relationship target absent and not marked unresolved (TC-13N)
 - VAL-14: SUPERSEDED artifact without `superseded_by` (TC-14N)
 - VAL-15: missing or unrecoverable history for a material change or decision (TC-15N)
-- VAL-16: missing L3 `validation_refs` (TC-16N1), missing L3 assessment (TC-16N2), SKIP recorded as PASS (TC-16N3), validation item missing a required member (TC-16N4), assessment missing a required member (TC-16N5), declared level unmet by other fields (TC-16N6), invalid validation `result` (TC-16N7), invalid `assessed_level` token (TC-16N8), L3 with a valid L2 assessment (TC-16N9), SKIP as gate result (TC-16N10), DEFERRED as gate result (TC-16N11), empty L3 validation list (TC-16N12)
+- VAL-16: missing L3 `validation_refs` (TC-16N1), missing L3 assessment (TC-16N2), SKIP recorded as PASS (TC-16N3), validation item missing a required member (TC-16N4), assessment missing a required member (TC-16N5), declared level unmet by other fields (TC-16N6), invalid validation `result` (TC-16N7), invalid `assessed_level` token (TC-16N8), L3 with a valid L2 assessment (TC-16N9), SKIP as gate result (TC-16N10), DEFERRED as gate result (TC-16N11), empty L3 validation list (TC-16N12), different assessed namespace (TC-16N13), different assessed artifact ID (TC-16N14), stale assessed revision (TC-16N15), matching reference metadata pointing to an assessment for a different artifact (TC-16N16), matching reference metadata pointing to an assessment for a different revision (TC-16N17)
 - VAL-17: approval claim without approver record (TC-17N)
 
 ### 10.2 Normative test-case mapping
@@ -449,7 +456,7 @@ For TC-11P and TC-11N5 test both orders of each pair below at each level. Accept
 | Two justified NOT_APPLICABLE | NOT_APPLICABLE |
 | PASS + missing result | BLOCKED |
 
-Run the decision cases at all three levels. For TC-16N4 and TC-16N5 remove one required member per run and append its name to the case ID in the execution report.
+Run the decision cases at all three levels. For TC-16N4 and TC-16N5 remove one required member per run and append its name to the case ID in the execution report. For TC-16P use the L3 subject in §7.3 and supply a matching assessment. For TC-16N13–N15 change only the indicated reference member. For TC-16N16–N17 leave the reference unchanged and change only the underlying assessment’s subject or revision.
 
 | Rule | Positive test | Negative test(s) |
 |---|---|---|
@@ -468,7 +475,7 @@ Run the decision cases at all three levels. For TC-16N4 and TC-16N5 remove one r
 | VAL-13 | TC-13P existing target accepted | TC-13N |
 | VAL-14 | TC-14P supersession with successor accepted | TC-14N |
 | VAL-15 | TC-15P history traceable accepted | TC-15N |
-| VAL-16 | TC-16P accept L3 with valid validation records and a matching L3 assessment | TC-16N1, TC-16N2, TC-16N3, TC-16N4, TC-16N5, TC-16N6, TC-16N7, TC-16N8, TC-16N9, TC-16N10, TC-16N11, TC-16N12 |
+| VAL-16 | TC-16P accept L3 with valid validation records and an L3 assessment covering the same namespace, artifact ID and revision | TC-16N1, TC-16N2, TC-16N3, TC-16N4, TC-16N5, TC-16N6, TC-16N7, TC-16N8, TC-16N9, TC-16N10, TC-16N11, TC-16N12, TC-16N13, TC-16N14, TC-16N15, TC-16N16, TC-16N17 |
 | VAL-17 | TC-17P authorized approval accepted | TC-17N |
 
 ## 11. Conformance Levels
@@ -550,14 +557,14 @@ See V1.2.1 §16.4.
 
 ### 16.5 V1.2.2 revision basis
 
-The [published proposal](https://github.com/vitrixLab/trade/blob/98c687bfb2ff2200516fe62b32e0bbb0663ab19d/docs/AAP_V1.2.2.md) was followed by [draft 2](https://github.com/vitrixLab/trade/blob/4aaac8cad38d4d54aae5ddb3fa9e4fbdc0febc76/docs/AAP_V1.2.2.md), which clarified L1 evidence and reopened gate 10. Draft 3 revises authority references, decision records, gate aggregation, assessment matching and the test inventory in response to [PR #87](https://github.com/vitrixLab/trade/pull/87). No schema supersession or approval is recorded.
+The [published proposal](https://github.com/vitrixLab/trade/blob/98c687bfb2ff2200516fe62b32e0bbb0663ab19d/docs/AAP_V1.2.2.md) was followed by [draft 2](https://github.com/vitrixLab/trade/blob/4aaac8cad38d4d54aae5ddb3fa9e4fbdc0febc76/docs/AAP_V1.2.2.md), which clarified L1 evidence and reopened gate 10. [Draft 3](https://github.com/vitrixLab/trade/blob/59486499af178cc6f37154ba670ef2fc07a4e57c/docs/AAP_V1.2.2.md) revised authority references, decision records, gate aggregation, assessment matching and the test inventory in response to [PR #87](https://github.com/vitrixLab/trade/pull/87). Draft 4 clarifies when schema authority transfers and binds conformance assessments to the annotated artifact and revision following [review 6382809301](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6382809301). No schema supersession or approval is recorded.
 
 | V1.2.1 review finding | V1.2.2 disposition |
 |---|---|
 | Critical: `revision` conditional vs MUST at L2/L3 | Reconciled: §7.1 now states "MUST at L2 and L3; at L1, MUST when revision-sensitive"; §11.1 aligned |
 | Critical: evidence object lacks artifact/revision | `artifact_ref` and `applicable_revision` added as mandatory evidence members (§5.4.1, §7.1.1); VAL-08 updated; negative tests TC-08N2/N3 |
 | Critical: §16.5 review records violate own rule | Relabeled as incomplete provenance entries (§16.6) |
-| High: §7.2 supersession excludes §7.1.1 | §7.2 now supersedes both §7.1 and §7.1.1 |
+| High: §7.2 supersession excludes §7.1.1 | §7.2 defines a single transition for both §7.1 and §7.1.1 |
 | High: source authority representation undefined | Added §5.3.3 and `authority` / `authority_declaration_ref` to source object; VAL-03 updated; TC-03N3/N4 |
 | High: VAL-16 malformed reference-object tests missing | Added TC-16N4 (malformed validation_refs) and TC-16N5 (malformed conformance_assessment_ref) |
 | High: VAL-09 mandatory provenance subset undefined | Added §5.4.1 mandatory provenance table; VAL-09 references it; TC-09N1–N5 |
