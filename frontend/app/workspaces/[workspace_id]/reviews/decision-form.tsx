@@ -67,7 +67,8 @@ export function DecisionForm({
   planId: string;
   evidence: CitedEvidence[];
 }) {
-  const [outcome, setOutcome] = useState<Outcome>("approved");
+  // A reviewer must make an explicit choice; never preselect approval.
+  const [outcome, setOutcome] = useState<Outcome | "">("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,10 +80,15 @@ export function DecisionForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!outcome || !reason.trim()) return;
+    const selectedOutcome = outcome;
     setError(null);
     setBusy(true);
     try {
-      await workspacePlans.decide(workspaceId, planId, { outcome, reason }, {
+      await workspacePlans.decide(workspaceId, planId, {
+        outcome: selectedOutcome,
+        reason: reason.trim(),
+      }, {
         "Idempotency-Key": idempotencyKey,
       });
       setDecided(true);
@@ -147,7 +153,7 @@ export function DecisionForm({
       <button
         className="primary-action"
         type="submit"
-        disabled={busy || !reason.trim()}
+        disabled={busy || !outcome || !reason.trim()}
       >
         {busy ? "Recording…" : "Record decision"}
       </button>
