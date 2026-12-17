@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import { EditorialImage } from "@/app/editorial-image";
 import { readAccess } from "@/lib/server-access";
 import { SiteHeader } from "../site-header";
 import { Actions } from "../news-feed";
@@ -23,7 +23,7 @@ export default async function Blog({searchParams}:{searchParams:Promise<{page?:s
         {entries.map(post=><article key={post.slug} id={post.slug} className="feed-card space-y-3">
           <p className="text-sm font-semibold text-[var(--green)]">Trade Analysis · {post.topic}</p>
           <Link href={"/blog/"+post.slug} aria-label={"Read "+post.title} className="block overflow-hidden rounded-xl">
-            <Image src={post.image.src} alt={post.image.alt} width={1200} height={675} unoptimized className="aspect-video w-full object-cover"/>
+            <EditorialImage id={post.slug} size="card" alt={post.image.alt} className="aspect-video w-full object-cover"/>
           </Link>
           <p className="text-xs text-[var(--muted)]">Photo via <a href="https://unsplash.com/" rel="noreferrer" className="underline">Unsplash</a></p>
           <h2 className="text-2xl font-semibold"><Link className="hover:underline" href={"/blog/"+post.slug}>{post.title}</Link></h2>

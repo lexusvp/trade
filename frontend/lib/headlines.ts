@@ -53,15 +53,9 @@ export function headlines(xml: string, [source,,...hosts]: string[]) {
     const url = safe(item?.link, hosts);
     const date = Date.parse(String(item?.pubDate));
     if (!url || !Number.isFinite(date) || typeof item.title !== "string" || !item.title.trim()) return [];
-    const media = [item["media:content"],item["media:thumbnail"],item.enclosure].flat();
-    const image = media.map(entry => {
-      if (!entry || typeof entry !== "object" || !("@_url" in entry)) return;
-      if ("@_type" in entry && !String(entry["@_type"]).startsWith("image/")) return;
-      return safe(entry["@_url"], hosts);
-    }).find(Boolean);
     const id = createHash("sha256").update(url).digest("hex").slice(0,24);
     const summary = excerpt(item.description) ?? excerpt(item.summary);
-    return [{id, source, url, date, image, summary,
+    return [{id, source, url, date, summary,
       title:decode(item.title).slice(0,260)}];
   }).slice(0,6);
 }

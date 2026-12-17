@@ -30,11 +30,11 @@ test("empty news is retryable and partial recovery is cacheable", async () => {
   }
 });
 
-test("RSS references decode once for display, images and copied links", async ({page,context}) => {
+test("RSS references decode once for display and copied links", async ({page,context}) => {
   const stories = headlines(xml,outlets[0]);
   const url = "https://www.bbc.com/news/example?a=1&b=2";
-  expect(stories[0]).toMatchObject({title:"Today’s “news” &amp;",url,
-    image:"https://ichef.bbci.co.uk/example.jpg?w=1&h=2"});
+  expect(stories[0]).toMatchObject({title:"Today’s “news” &amp;",url});
+  expect(stories[0]).not.toHaveProperty("image");
   expect(headlines(xml.replace("www.bbc.com","www.bbc.com&#64;evil.example"),outlets[0])).toEqual([]);
   await context.grantPermissions(["clipboard-read","clipboard-write"]);
   await page.route("**/api/news",r=>r.fulfill({json:{stories,available:1,total:9}}));

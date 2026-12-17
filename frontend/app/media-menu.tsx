@@ -1,20 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { EditorialImage } from "./editorial-image";
 import { ChartCandlestick, FlaskConical, Newspaper, Braces, BookOpen, ChevronDown, ArrowRight } from "lucide-react";
 import { createContext, useContext, type ReactNode, useEffect, useRef, useState } from "react";
 import type { headlines } from "@/lib/headlines";
 import styles from "./media-menu.module.css";
 
-type Article = {slug:string; title:string; topic:string; photo:string};
+type Article = {slug:string; title:string; topic:string};
 
 function Preview({photo,label,title}:{photo?:string; label:string; title:string}) {
-  const [failed,setFailed] = useState(false);
   return <>
-    <Image width={84} height={64} unoptimized alt="" referrerPolicy="no-referrer"
-      src={photo && !failed ? photo : "/images/news-image-unavailable.svg"}
-      onError={()=>setFailed(true)}/>
+    <EditorialImage id={photo} size="menu" alt=""/>
     <span><small>{label}</small><strong>{title}</strong></span>
   </>;
 }
@@ -31,7 +28,7 @@ function FeaturedNews() {
   },[]);
   if (!stories?.length) return <p role="status">{stories ? "Headlines unavailable. Open News to retry." : "Loading headlines…"}</p>;
   return stories.map(story=><Link key={story.url} href={`/news/${story.id}`} prefetch={false}>
-    <Preview photo={story.image} title={story.title} label={story.source}/>
+    <Preview title={story.title} label={story.source}/>
     <ArrowRight size={15} aria-hidden="true"/>
   </Link>);
 }
@@ -135,7 +132,7 @@ export function MediaMenu({articles,current}:{articles:Article[]; current:string
         <section aria-label="Featured blog articles">
           <Link className={styles.heading} href="/blog" aria-current={current==="/blog"?"page":undefined}>Blog <ArrowRight size={18}/></Link>
           {articles.map(post=><Link key={post.slug} href={"/blog/"+post.slug}>
-            <Preview photo={post.photo} label={post.topic} title={post.title}/>
+            <Preview photo={post.slug} label={post.topic} title={post.title}/>
           </Link>)}
         </section>
   </Dropdown>;

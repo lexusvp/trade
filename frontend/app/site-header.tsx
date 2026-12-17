@@ -18,8 +18,8 @@ export function SiteHeader({ current, access }: { current: string; access: SiteA
         {links.map(link => link.path === '/research' && access ? <ResearchMenu key={link.path} current={current}/> : <Link key={link.path} href={link.path} aria-current={current === link.path ? "page" : undefined}>
           {link.label}
         </Link>)}
-        {access && <MediaMenu current={current} articles={posts.slice(0,2).map(({slug,title,image,topic}) => ({
-          slug, title, topic, photo:image.src.replace("w=1200","w=240")
+        {access && <MediaMenu current={current} articles={posts.slice(0,2).map(({slug,title,topic}) => ({
+          slug, title, topic
         }))}/>}
         {access?.role === "public" && <Link href="/login" aria-current={current === "/login" ? "page" : undefined}>Sign in</Link>}
       </WorkspaceNav>

@@ -5,7 +5,7 @@ test("headlines accept attributed HTTPS links and reject lookalike domains", () 
   const xml = `<rss><channel><item><title>Rates &amp; markets</title>
     <link>https://www.bbc.com/news/example</link><pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
     <media:thumbnail url="https://ichef.bbci.co.uk/example.jpg"/></item></channel></rss>`;
-  expect(headlines(xml,outlets[0])[0]).toMatchObject({title:"Rates & markets",image:"https://ichef.bbci.co.uk/example.jpg"});
+  expect(headlines(xml,outlets[0])[0]).toMatchObject({title:"Rates & markets"});
   expect(headlines(xml.replace("www.bbc.com","fakebbc.com"),outlets[0])).toEqual([]);
   expect(headlines(xml.replace("https:", "javascript:"),outlets[0])).toEqual([]);
   expect(headlines("<!DOCTYPE rss>"+xml,outlets[0])).toEqual([]);

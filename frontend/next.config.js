@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 module.exports = {
   reactStrictMode: true,
+  outputFileTracingIncludes: { "/api/images/**/*": ["./media/*.jpg"] },
   async rewrites() {
     const { backendOrigin } = await import("./lib/backend-origin.mjs");
     const { origin } = backendOrigin();
