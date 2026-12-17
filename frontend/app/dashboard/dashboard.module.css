@@ -163,6 +163,9 @@
 }
 
 .metricCard {
+  --card-surface: #f7fcf8;
+  --scallop: #d9ecdf;
+  --scallop-wash: linear-gradient(110deg, #ffffffed 10%, #ffffff99 65%, #ffffff22);
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -170,7 +173,6 @@
   border: 1px solid var(--dashboard-border);
   border-radius: 18px;
   box-shadow: var(--feed-shadow);
-  background: var(--dashboard-surface);
 }
 
 .metricLabel {

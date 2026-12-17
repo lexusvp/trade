@@ -19,11 +19,11 @@ export default async function SamplePortfolioPage() {
       </header>
       </div>
       <div className="feed-stream">
-      <dl className="grid gap-6 rounded-2xl feed-highlight p-6 sm:grid-cols-2">
+      <dl className="evidence-card grid gap-6 sm:grid-cols-2">
         {[["Cash balance","PHP 500,000.00"],["Reported holding",sample.reportedHolding]].map(([key,value]) =>
           <div key={key}><dt>{key}</dt><dd className="mt-2 text-2xl sm:text-3xl">{value}</dd></div>)}
       </dl>
-      <section className="rounded-2xl border border-[var(--line)] bg-white p-6">
+      <section className="paper-check">
         <h2 className="mb-4 text-xl font-semibold">MER position</h2>
         <dl className="divide-y">
           {[["Reported average cost per share","PHP 310.00"],["Market price","Unknown"],["Market value",sample.marketValue],["Unrealized gain or loss","Unknown"],["Open orders","None"]].map(([key,value]) =>

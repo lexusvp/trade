@@ -329,7 +329,7 @@ h1 em {
   --scallop: #d5ddcf;
   --scallop-wash: linear-gradient(110deg, #fffef9e0 15%, #fffef9c7 65%, #fffef94d);
 }
-.evidence-card, .source-note, .paper-check {
+.evidence-card, .source-note, .paper-check, .trade-scallops {
   background-color: var(--card-surface);
   background-image:
     var(--scallop-wash),
