@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
 
-export type NewsStory = Omit<ReturnType<typeof headlines>[number],"photos"> & {photoPath:string};
+export type NewsStory = Omit<ReturnType<typeof headlines>[number],"photos"> & {photoPath?:string};
 
 export const outlets = [
   ["BBC Business","https://feeds.bbci.co.uk/news/business/rss.xml","bbc.com","bbc.co.uk","bbci.co.uk"],

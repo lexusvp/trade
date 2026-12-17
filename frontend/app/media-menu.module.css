@@ -54,7 +54,7 @@
 }
 .panel img {width:clamp(64px,18vw,84px);height:68px;object-fit:cover;border-radius:8px;flex:none}
 .panel svg {flex:none}
-.panel span {min-width:0;flex:1}
+.panel a > span:last-of-type {min-width:0;flex:1}
 .panel small {display:block;color:var(--muted);margin-bottom:4px;font-size:12px}
 .panel strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .panel p {padding:12px 6px;font-size:14px}

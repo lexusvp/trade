@@ -4,7 +4,13 @@
 
 ## Rights and delivery
 
-[News delivery](../../frontend/lib/news-photo.ts) uses the selected RSS item's thumbnail and media fields. For items without media, the server can read public Open Graph image metadata from a limited set of article hosts. The [news photo route](../../frontend/app/api/news-photo/%5Bsource%5D/%5Bid%5D/%5Bfile%5D/route.ts) accepts a configured source index, story digest and fixed size. It resolves the story in the feed, validates exact image hosts, rejects redirects, limits bytes and pixel counts and re-encodes the result. No browser-supplied upstream URL or user credentials are accepted. News derivatives use a 15-minute private browser cache. Only missing or blocked previews use the locally hosted [Unsplash newspaper photograph](../../frontend/media/source-trail.jpg). The feed and summary label it as an illustration and load its 160px preview before upgrading. A failed publisher upgrade keeps the genuine thumbnail. The menu uses a thumbnail only.
+[News delivery](../../frontend/lib/news-photo.ts) selects one validated original from the RSS item when building the headline snapshot. Both sizes use the same source URL. For an item without media, a limited set of article hosts can supply Open Graph metadata. The browser resolves that reference once when the card approaches the viewport, then uses the resulting photo reference for both requests.
+
+The [news photo route](../../frontend/app/api/news-photo/%5Bsource%5D/%5Bid%5D/%5Bfile%5D/route.ts) takes a source index, [authenticated encrypted reference](../../frontend/lib/photo-snapshot.ts) and fixed variant. References expire after one hour, covering the 15-minute shared feed cache. No second RSS fetch is required. The route verifies the reference and image host, rejects redirects, limits bytes and pixel counts and re-encodes the result. Publisher bytes may change at the same URL. The service retains no archive.
+
+The [Next configuration](../../frontend/next.config.js) creates a server-only random key in the frontend working directory when building or starting development. Keep the ignored key private and deploy the same build artifact for both routes. Rebuilding from a clean checkout rotates the key. Purge stale feed caches when rotating and refresh older open tabs to obtain new references. Local tests require a build first.
+
+News derivatives use a 15-minute private browser cache. Only missing or blocked previews use the locally hosted [Unsplash newspaper photograph](../../frontend/media/source-trail.jpg). The feed and summary label it as an illustration and load its 160px preview before upgrading. A failed publisher upgrade keeps the genuine thumbnail. The menu uses a thumbnail only. If both preview sources fail, the bundled SVG keeps the frame in place.
 
 The preview is for QA. Publisher rights, permitted transformations, image credits and retention still need confirmation before general release. Preserve publisher attribution and the link to the original article. For withdrawal disable the relevant source in the image allowlist and account for existing private browser caches.
 
@@ -36,5 +42,9 @@ Local production build passed. Playwright reported 61 passed (1.3m) with the API
 ### Headline image follow-up
 
 The earlier timings and test count predate [progressive news images](../../frontend/app/news-image.tsx). Local production build, lint and all 64 integration tests passed. [Browser checks](../../frontend/e2e/news-images.spec.ts) held the window load event open on the feed and standalone summary, checked a single preview request before release and verified the preview survives an upgrade failure. A 390px Chromium check observed a 160px JPEG followed by a 480px WebP. Those measurements used the previous illustrative images and do not establish publisher availability. The [publisher tests](../../frontend/e2e/news-images.spec.ts) check article identity, host validation, request order and failed upgrades.
+
+### Review remediation
+
+The [local review](https://github.com/vitrixLab/trade/pull/103#pullrequestreview-6394413857) identified separate feed snapshots, unrelated preview and upgrade images, and a collapsed frame after two failures. The [regression checks](../../frontend/e2e/news-images.spec.ts) exercise feed replacement, same-width alternatives, modified references and stable headline coordinates.
 
 _AI-Tool: OpenAI Codex · AI-Model: GPT-6 · Role: implementation and verification · Generated: 2026-12-17 · Scope: finance reading images_

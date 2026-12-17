@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { NewsImage } from "./news-image";
 import { EditorialImage } from "./editorial-image";
 import { ChartCandlestick, FlaskConical, Newspaper, Braces, BookOpen, ChevronDown, ArrowRight } from "lucide-react";
 import { createContext, useContext, type ReactNode, useEffect, useRef, useState } from "react";
@@ -11,12 +11,9 @@ import styles from "./media-menu.module.css";
 type Article = {slug:string; title:string; topic:string};
 
 function Preview({photo,label,title}:{photo?:string; label:string; title:string}) {
-  const [failed,setFailed] = useState<string>();
-  const news = photo?.startsWith("/api/news-photo/");
   return <>
-    {photo && news && failed !== photo ?
-      <Image width={84} height={64} unoptimized src={photo+"/preview.jpg"} alt="" onError={()=>setFailed(photo)}/> :
-      <EditorialImage id={news || !photo ? "source-trail" : photo} size="menu" alt=""/>}
+    {photo && !photo.startsWith("/api/news-photo/") ?
+      <EditorialImage id={photo} size="menu" alt=""/> : <NewsImage menu path={photo}/>}
     <span><small>{label}</small><strong>{title}</strong></span>
   </>;
 }

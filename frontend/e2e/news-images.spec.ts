@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
 
 import sharp from "sharp";
-import { renderNewsPhoto, validPhoto, metadataPhoto } from "../lib/news-photo";
-import { headlines, outlets } from "../lib/headlines";
+import { validPhoto, metadataPhoto } from "../lib/news-photo";
+import { outlets } from "../lib/headlines";
+import { GET as news } from "../app/api/news/route";
+import { GET as photo } from "../app/api/news-photo/[source]/[id]/[file]/route";
 
 test.beforeEach(async ({page})=>{
   await page.route("**/api/news-photo/**",async route=>{
@@ -73,31 +75,62 @@ test("keep the preview if the high resolution request fails",async ({page})=>{
   await expect(page.locator("article img")).toBeVisible();
 });
 
-test("resolve the exact story and filter photo hosts before resizing",async ()=>{
+test("preserve headline position when both previews fail", async ({page})=>{
+  await page.setViewportSize({width:390,height:850});
+  await page.route("**/api/news",r=>r.fulfill({json:{stories,total:1,available:1}}));
+  await page.route("**/api/news-photo/**",r=>r.abort());
+  let release!:()=>void;
+  const blocked=new Promise<void>(resolve=>{release=resolve;});
+  await page.route("**/api/images/**",async r=>{await blocked;await r.abort();});
+  await page.goto("/news",{waitUntil:"domcontentloaded"});
+  const title=page.locator("article h3");
+  await page.locator('article img[src*="source-trail"]').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const before=await title.boundingBox();
+  release();
+  await expect(page.locator('article img[src="/images/news-image-unavailable.svg"]')).toBeVisible();
+  expect(await title.boundingBox()).toEqual(before);
+});
+
+function variant(path:string,file:string) {
+  const [, , , source,id]=path.split("/");
+  return photo(new Request("https://example.org"+path+"/"+file),{params:Promise.resolve({source,id,file})});
+}
+
+test("pin a single photo across changing RSS snapshots and equal-width media",async ()=>{
   const xml = `<rss><channel><item><title>Example</title><link>https://www.bbc.com/news/example</link>
   <pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
   <media:thumbnail url="https://ichef.bbci.co.uk/small.jpg?a=1&amp;b=2" width="240"/>
-  <media:content url="https://ichef.bbci.co.uk/full.jpg" width="800"/>
+  <media:content url="https://ichef.bbci.co.uk/a.jpg" width="800"/>
+  <media:content url="https://ichef.bbci.co.uk/b.jpg" width="800"/>
   </item></channel></rss>`;
   expect(validPhoto("BBC Business","https://ichef.bbci.co.uk.fake.com/x")).toBeUndefined();
   expect(validPhoto("BBC Business","https://user@ichef.bbci.co.uk/x")).toBeUndefined();
   expect(metadataPhoto('<meta content="https://image.cnbcfm.com/news.jpg" property="og:image">')).toBe("https://image.cnbcfm.com/news.jpg");
   const original=globalThis.fetch;
   const images:string[]=[];
+  let feed=xml;
   const bytes=await sharp({create:{width:800,height:450,channels:3,background:"blue"}}).jpeg().toBuffer();
   try {
     globalThis.fetch=async (url,options)=>{
+      if (url===outlets[0][1]) return new Response(feed);
+      if (outlets.some(item=>item[1]===url)) return new Response("<rss/>");
       expect(options?.redirect).toBe("error");
-      if (url===outlets[0][1]) return new Response(xml,{headers:{"Content-Type":"application/rss+xml"}});
       images.push(String(url));
       return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"image/jpeg"}});
     };
-    const story=headlines(xml,outlets[0])[0];
-    expect(await renderNewsPhoto(outlets[0],"missing","preview")).toBeUndefined();
-    const small=await renderNewsPhoto(outlets[0],story.id,"preview");
-    const full=await renderNewsPhoto(outlets[0],story.id,"card");
-    expect(images).toEqual(["https://ichef.bbci.co.uk/small.jpg?a=1&b=2","https://ichef.bbci.co.uk/full.jpg"]);
-    expect((await sharp(small).metadata()).width).toBe(160);
-    expect((await sharp(full).metadata()).width).toBe(640);
+    const old=(await (await news()).json()).stories[0].photoPath;
+    feed=xml.replace("example","added").replace("b.jpg","new.jpg");
+    const fresh=(await (await news()).json()).stories[0].photoPath;
+    feed="<rss/>";
+    expect(old).not.toContain("bbci");
+    expect((await variant(old+"x","preview.jpg")).status).toBe(404);
+    expect((await variant(old.replace("/0/","/1/"),"preview.jpg")).status).toBe(404);
+    const small=await variant(old,"preview.jpg");
+    const full=await variant(old,"card.webp");
+    expect((await variant(fresh,"preview.jpg")).status).toBe(200);
+    expect(images).toEqual(["https://ichef.bbci.co.uk/b.jpg","https://ichef.bbci.co.uk/b.jpg","https://ichef.bbci.co.uk/new.jpg"]);
+    expect((await sharp(Buffer.from(await small.arrayBuffer())).metadata()).width).toBe(160);
+    expect((await sharp(Buffer.from(await full.arrayBuffer())).metadata()).width).toBe(640);
   } finally {globalThis.fetch=original;}
 });

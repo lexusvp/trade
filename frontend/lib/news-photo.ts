@@ -1,5 +1,6 @@
 import sharp from "sharp";
-import { headlines, outlets } from "./headlines";
+import type { headlines } from "./headlines";
+import { snapshotPath } from "./photo-snapshot";
 import { presets, type Preset } from "./image-presets";
 
 // Only resolve URLs published by the configured feed for this story.
@@ -24,9 +25,9 @@ export function validPhoto(source:string,raw:string) {
   return url.href;
 }
 
-async function read(url:string,limit:number,types:RegExp,feed=false) {
+async function read(url:string,limit:number,types:RegExp) {
   const res = await fetch(url,{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(5000),
-    ...(feed ? {next:{revalidate:120}} : {cache:"no-store" as const})});
+    cache:"no-store"});
   if (!res.ok || !res.body || !types.test(res.headers.get("content-type")??"") ||
       Number(res.headers.get("content-length"))>limit) {
     await res.body?.cancel();
@@ -54,21 +55,30 @@ export function metadataPhoto(html:string) {
   }
 }
 
-export async function renderNewsPhoto(outlet:string[],id:string,size:Preset) {
-  const xml=await read(outlet[1],1500000,/xml|rss|text\/plain/i,true);
-  const story=headlines(xml.toString(),outlet,40).find(item=>item.id===id);
-  if (!story) return;
-  const candidates=story.photos.filter(p=>validPhoto(story.source,p.url));
-  const choice=size==="preview" ? candidates[0] : candidates.at(-1);
-  let url=choice?.url;
-  if (!url && ["www.cnbc.com","www.npr.org","www.ft.com","www.bloomberg.com"].includes(new URL(story.url).hostname)) {
-    const html=await read(story.url,3000000,/^text\/html/i);
-    const photo=metadataPhoto(html.toString());
-    if (photo) url=validPhoto(story.source,photo);
+const articleHosts=["www.cnbc.com","www.npr.org","www.ft.com","www.bloomberg.com"];
+
+export function storyPhotoPath(story:ReturnType<typeof headlines>[number],index:number) {
+  // Pick one approved original. Width alone cannot identify related renditions.
+  const photo=story.photos.slice().reverse().find(p=>validPhoto(story.source,p.url));
+  if (photo) {
+    const url=story.source==="BBC Business"
+      ? photo.url.replace("/ace/standard/240/","/ace/standard/960/") : photo.url;
+    return snapshotPath(String(index),url);
   }
+  if (articleHosts.includes(new URL(story.url).hostname)) return snapshotPath(String(index),story.url,true);
+}
+
+export async function resolveArticle(source:string,index:string,article:string) {
+  if (!articleHosts.includes(new URL(article).hostname)) return;
+  const html=await read(article,3000000,/^text\/html/i);
+  const raw=metadataPhoto(html.toString());
+  const url=raw && validPhoto(source,raw);
+  if (url) return snapshotPath(index,url);
+}
+
+export async function renderNewsPhoto(source:string,raw:string,size:Preset) {
+  const url=validPhoto(source,raw);
   if (!url) return;
-  if (story.source==="BBC Business" && size!=="preview")
-    url=url.replace("/ace/standard/240/","/ace/standard/960/");
   const bytes=await read(url,6*1024*1024,/^image\/(jpeg|png|webp)(;|$)/i);
   const input=sharp(bytes,{limitInputPixels:16_000_000,failOn:"warning"});
   const meta=await input.metadata();
@@ -77,5 +87,3 @@ export async function renderNewsPhoto(outlet:string[],id:string,size:Preset) {
   const result=input.rotate().resize(width,height,{fit:"cover",withoutEnlargement:true}).timeout({seconds:3});
   return (size==="preview" ? result.jpeg({quality:62}) : result.webp({quality:80})).toBuffer();
 }
-
-export { outlets };

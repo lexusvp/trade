@@ -1,3 +1,4 @@
+import { storyPhotoPath } from "@/lib/news-photo";
 import { headlines, outlets } from "@/lib/headlines";
 
 async function read(outlet: string[]) {
@@ -9,8 +10,10 @@ async function read(outlet: string[]) {
 
 export async function GET() {
   const batches = await Promise.all(outlets.map(outlet => read(outlet).catch(() => [])));
-  const unique = new Map(batches.flatMap((stories,index)=>stories.map(({id,title,source,url,date,summary}) =>
-    [url,{id,title,source,url,date,summary,photoPath:`/api/news-photo/${index}/${id}`}] as const)));
+  const unique = new Map(batches.flatMap((stories,index)=>stories.map(story => {
+    const {id,title,source,url,date,summary}=story;
+    return [url,{id,title,source,url,date,summary,photoPath:storyPhotoPath(story,index)}] as const;
+  })));
   const stories = Array.from(unique.values()).sort((a,b) => b.date-a.date);
   return Response.json({stories, available:batches.filter(b => b.length).length, total:outlets.length},
     stories.length === 0
