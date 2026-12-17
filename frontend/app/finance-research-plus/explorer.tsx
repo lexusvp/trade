@@ -40,7 +40,7 @@ export function Explorer({catalog,observations}:{catalog:Series[];observations:O
       {hasData && <a download="simulated-rates.csv" href={"data:text/csv;charset=utf-8,"+encodeURIComponent(csv)}>Download sample CSV ↓</a>}
     </div>
     <div className={styles.cards}>
-      {rows.filter(r=>r.latest).map(r=><section key={r.id} className={styles.summary}>
+      {rows.filter(r=>r.latest).map(r=><section key={r.id} className={`trade-scallops ${styles.summary}`}>
         <small>{r.country} · {r.asset}</small>
         <h3>{r.institution}</h3>
         <strong>{level(r.latest)}</strong>
