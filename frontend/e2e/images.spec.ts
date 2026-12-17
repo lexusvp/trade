@@ -67,6 +67,7 @@ test.describe("menu intent", () => {
     test("wait for "+action+" before requesting previews", async ({page}) => {
       const previews:string[] = [];
       page.on("request",req=>{ if (req.url().endsWith("/menu.webp")) previews.push(req.url()); });
+      await page.route("**/api/news",r=>r.fulfill({json:{stories:[]}}));
       await page.goto("/");
       const trigger = page.getByRole("button",{name:"News Media"});
       await expect(trigger).toBeVisible();

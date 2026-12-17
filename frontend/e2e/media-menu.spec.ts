@@ -14,7 +14,7 @@ for (const width of [320,1280]) {
     const panel = page.locator("#media-panel");
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("link",{name:/Featured headline/})).toHaveAttribute("href","/news/1234567890abcdef12345678");
-    await expect(panel.locator("img").first()).toHaveAttribute("src","/images/news-image-unavailable.svg");
+    await expect(panel.locator("img").first()).toHaveAttribute("src",/^\/api\/images\/source-trail\//);
     await expect(panel.locator("img")).toHaveCount(3);
     await expect(panel.getByRole("link",{name:"News",exact:true})).toHaveAttribute("href","/news");
     await expect(panel.getByRole("link",{name:"Blog",exact:true})).toHaveAttribute("href","/blog");

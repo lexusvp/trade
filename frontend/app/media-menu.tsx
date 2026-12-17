@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { newsPhoto } from "./news-image";
 import { EditorialImage } from "./editorial-image";
 import { ChartCandlestick, FlaskConical, Newspaper, Braces, BookOpen, ChevronDown, ArrowRight } from "lucide-react";
 import { createContext, useContext, type ReactNode, useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ function FeaturedNews() {
   },[]);
   if (!stories?.length) return <p role="status">{stories ? "Headlines unavailable. Open News to retry." : "Loading headlines…"}</p>;
   return stories.map(story=><Link key={story.url} href={`/news/${story.id}`} prefetch={false}>
-    <Preview title={story.title} label={story.source}/>
+    <Preview photo={newsPhoto(story.title)} title={story.title} label={story.source}/>
     <ArrowRight size={15} aria-hidden="true"/>
   </Link>);
 }

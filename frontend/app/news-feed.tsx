@@ -1,7 +1,7 @@
 "use client";
 
 import { paginate, Pagination } from "./pagination";
-import Image from "next/image";
+import { NewsImage } from "./news-image";
 import Link from "next/link";
 import { Bookmark, Heart, Link2, Newspaper } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -10,12 +10,6 @@ import type { headlines } from "@/lib/headlines";
 type Snapshot = {stories: ReturnType<typeof headlines>; available:number; total:number};
 
 const subscribe = () => () => {};
-const imageFallback = "/images/news-image-unavailable.svg";
-
-export function NewsImage() {
-  return <Image width={640} height={360} unoptimized src={imageFallback} alt=""
-    className="mb-3 aspect-video w-full rounded-xl object-cover"/>;
-}
 
 export function Actions({url,sharePath=url}: {url:string;sharePath?:string}) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
@@ -91,7 +85,7 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
     {data === undefined ? <p>Loading headlines…</p> : !data?.stories.length ?
       <p>Headlines unavailable. <button className="min-h-11 underline" onClick={reload}>Retry</button></p> :
       <div className={limit === 3 ? "grid gap-4 md:grid-cols-3" : "grid gap-4"}>
-        {entries.map(story=>
+        {entries.map((story,index)=>
           <article key={story.url} className="flex min-w-0 flex-col rounded-2xl border bg-white p-4 shadow-sm">
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
               <Newspaper size={17}/><strong>{story.source}</strong>
@@ -100,7 +94,7 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
               </time>
             </div>
             <Link href={`/news/${story.id}`} prefetch={false} className="grow hover:underline">
-              <NewsImage/>
+              <NewsImage title={story.title} lead={!limit && index === 0}/>
               <h3 className="break-words text-lg font-semibold leading-snug">{story.title}</h3>
             </Link>
             <Actions url={story.url} sharePath={`/news/${story.id}`}/>

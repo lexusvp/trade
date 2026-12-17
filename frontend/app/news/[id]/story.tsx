@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import { Actions, NewsImage, useNews } from "../../news-feed";
+import { NewsImage } from "../../news-image";
+import { Actions, useNews } from "../../news-feed";
 
 export function Story({id}:{id:string}) {
   const {data,reload} = useNews();
@@ -20,7 +21,7 @@ export function Story({id}:{id:string}) {
       <time className="text-[var(--muted)]" dateTime={published}>{published.slice(0,16).replace("T"," ")} UTC</time>
     </div>
     <h1 className="text-3xl leading-tight font-semibold">{story.title}</h1>
-    <NewsImage/>
+    <NewsImage title={story.title} lead/>
     <h2 className="text-sm font-bold text-[var(--green)]">Publisher summary</h2>
     <p className="text-lg leading-relaxed">{story.summary && story.summary !== story.title
       ? story.summary : "The publisher didn’t include a separate summary with this headline."}</p>
