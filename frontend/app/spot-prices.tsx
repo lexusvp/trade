@@ -41,7 +41,7 @@ function PriceCell({ instrument, feed, quote, status }: {
         <span>{feed === "gold" || feed === "crypto" ? (
           <Link prefetch={false} className="underline underline-offset-4" href={"/evidence/" + instrument.symbol.toLowerCase()}>{instrument.label}</Link>
         ) : feed === "stocks" ? instrument.symbol + " · " + instrument.label : instrument.label}</span>
-        <strong>{quote ? quotePrice(quote) : status}</strong>
+        <strong>{quote ? quotePrice(quote) : status === "Loading…" ? <><span className="skeleton skeleton-value" aria-hidden="true" /><span className="sr-only">Loading price</span></> : status}</strong>
       </div>
       <div className="spot-time">
         <a href={source.href}>{source.name}</a>
@@ -167,7 +167,7 @@ export function SpotPrices() {
         <ul className="spot-grid stocks-grid">
           <li className="spot-pair">
             <div className="spot-value"><span>Nasdaq Composite</span>
-              <strong>{snapshot?.nasdaq ? points.format(snapshot.nasdaq.level) + " pts" : loading ? "Loading…" : "Unavailable"}</strong>
+              <strong>{snapshot?.nasdaq ? points.format(snapshot.nasdaq.level) + " pts" : loading ? <><span className="skeleton skeleton-value" aria-hidden="true" /><span className="sr-only">Loading Nasdaq price</span></> : "Unavailable"}</strong>
             </div>
             <div className="spot-time"><a href={nasdaqSource}>Nasdaq via FRED</a>
               {snapshot?.nasdaq && <> · Close <time dateTime={snapshot.nasdaq.date}>{dateOnly.format(new Date(snapshot.nasdaq.date))}</time></>}
