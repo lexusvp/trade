@@ -1,0 +1,30 @@
+import { test, expect } from "@playwright/test";
+
+for (const width of [320,1280]) {
+  test("News Media navigation at "+width+"px", async ({page})=>{
+    await page.setViewportSize({width,height:740});
+    await page.route("**/api/news",route=>route.fulfill({json:{stories:[{
+      title:"Featured headline",url:"https://www.bbc.com/business",source:"BBC Business",
+      date:1800000000000,image:"https://ichef.bbci.co.uk/test.jpg"
+    }]}}));
+    await page.route("https://ichef.bbci.co.uk/**",route=>route.abort());
+    await page.goto("/");
+    const trigger = page.getByRole("button",{name:"News Media"});
+    await trigger.press("Enter");
+    const panel = page.locator("#media-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("link",{name:/Featured headline/})).toHaveAttribute("href","https://www.bbc.com/business");
+    await expect(panel.locator("img").first()).toHaveAttribute("src","/images/news-image-unavailable.svg");
+    await expect(panel.locator("img")).toHaveCount(3);
+    await expect(panel.getByRole("link",{name:"News",exact:true})).toHaveAttribute("href","/news");
+    await expect(panel.getByRole("link",{name:"Blog",exact:true})).toHaveAttribute("href","/blog");
+    expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth)).toBe(true);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(panel).toBeHidden();
+    await trigger.click();
+    await panel.getByRole("link",{name:/two gold prices/}).click();
+    await expect(page).toHaveURL("/blog/reading-gold");
+  });
+}

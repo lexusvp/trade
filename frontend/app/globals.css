@@ -43,6 +43,7 @@ body {
   border-bottom: 1px solid var(--line);
 }
 .masthead-inner {
+  position: relative;
   min-height: 84px;
   display: flex;
   align-items: center;

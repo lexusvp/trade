@@ -2,6 +2,8 @@ import Link from "next/link";
 import { canOpen, siteLinks } from "@/lib/access";
 import type { SiteAccess } from "@/lib/server-access";
 import { SessionRefresh } from "./session-refresh";
+import { MediaMenu } from "./media-menu";
+import { posts } from "@/lib/posts";
 
 export function SiteHeader({ current, access }: { current: string; access: SiteAccess | null }) {
   // While a session is pending, show only navigation shared by all visitors.
@@ -16,6 +18,9 @@ export function SiteHeader({ current, access }: { current: string; access: SiteA
         {links.map(link => <Link key={link.path} href={link.path} aria-current={current === link.path ? "page" : undefined}>
           {link.label}
         </Link>)}
+        {access && <MediaMenu current={current} articles={posts.slice(0,2).map(({slug,title,image,topic}) => ({
+          slug, title, topic, photo:image.src.replace("w=1200","w=240")
+        }))}/>}
         {access?.role === "public" && <Link href="/login" aria-current={current === "/login" ? "page" : undefined}>Sign in</Link>}
       </nav>
     </div>
