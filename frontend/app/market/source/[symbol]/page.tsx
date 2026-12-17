@@ -31,11 +31,17 @@ async function SavedObservation({ symbol }: { symbol: (typeof collectionSymbols)
   const attempt = row?.lastAttempt;
   return (
     <section aria-label="Saved observation" aria-busy="false">
-      <h2 className="text-xl font-semibold">Saved observation</h2>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Saved observation</h2>
+        <Link href={"/evidence/" + symbol.toLowerCase()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-3 text-white">
+          <ChartCandlestick size={18} aria-hidden="true" /> View chart
+          <span className="sr-only">for {symbol.slice(0, -3)} / USD</span>
+        </Link>
+      </header>
       {row ? <>
         <p className="mt-1 text-sm text-[var(--muted)]">{quote?.provider ?? row.provider} · {row.kind}</p>
         {quote ? <>
-          <div className="my-5 rounded-xl bg-[#edf5ef] p-5 text-[#234833]">
+          <div className="paper-check my-5 rounded-xl border border-[var(--line)] p-5 text-[#234833]">
             <p className="break-all text-3xl font-semibold tabular-nums">{quote.value}</p>
             <p>{row.unit}</p>
           </div>
@@ -80,9 +86,6 @@ export default async function SourcePage({ params }: { params: Promise<{ symbol:
         </Link>
         <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-[var(--green)]">Market source</p>
         <h1>{base} / USD</h1>
-        <Link href={"/evidence/" + slug} className="inline-flex items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-3 text-white">
-          <ChartCandlestick size={18} /> View chart
-        </Link>
       </div>
       <div className="feed-stream">
         <Suspense fallback={<SectionSkeleton title="Saved observation" detail />}>

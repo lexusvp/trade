@@ -1,4 +1,4 @@
-import { readAccess } from "@/lib/server-access";
+import { CollectionPlaceholders } from "./market/collection/placeholders";
 import { SiteHeader } from "./site-header";
 import { Skeleton } from "./ui-skeleton";
 
@@ -71,10 +71,16 @@ function PageBody({ kind, noticeTitle }: { kind: PageKind; noticeTitle?: string 
   </main>;
 
   if (kind === "collection") return <main className="min-h-screen bg-[#f1f3f5] px-3 py-5 sm:px-6 sm:py-9" id="main" aria-busy="true">
-    <div className="mx-auto max-w-7xl"><PageTitle eyebrow="Research" title="Market data collection" description="Saved observations, provider details, and retrieval status." /><div className="grid gap-5 lg:grid-cols-[minmax(240px,0.7fr)_minmax(0,1.5fr)]">
-      <Panel><h2 className="text-lg font-semibold">Collection filters</h2><label className="text-sm font-semibold">Market</label><Skeleton variant="block" height={40} /><label className="text-sm font-semibold">Provider</label><Skeleton variant="block" height={40} /><Lines count={3} /></Panel>
-      <div className="space-y-4"><h2 className="text-lg font-semibold">Saved observations</h2>{Array.from({length:4},(_,i)=><Panel key={i}><div className="flex items-center gap-3"><Skeleton variant="block" width={42} height={42} /><div className="flex-1"><h3 className="font-semibold">Market observation</h3><p className="text-sm text-[var(--muted)]">Provider and update details</p></div></div><Skeleton variant="value" width="42%" height={38} /><Lines count={2} /><div className="flex gap-3"><Skeleton width={70} height={34} /><Skeleton width={70} height={34} /></div></Panel>)}</div>
-    </div></div>
+    <div className="feed-layout">
+      <div className="feed-rail">
+        <PageTitle eyebrow="Research" title="Market data collection" description="Bookmarks follow instruments on this browser." />
+        <div className="page-shortcuts"><span>Feed</span><span>Saved</span><span>Raw JSON</span></div>
+      </div>
+      <div className="min-w-0 space-y-4">
+        <h2 className="text-xl font-semibold">Latest observations</h2>
+        <CollectionPlaceholders />
+      </div>
+    </div>
   </main>;
 
   if (kind === "source") return <main className="feed-layout" id="main" aria-busy="true">
@@ -95,7 +101,6 @@ function PageBody({ kind, noticeTitle }: { kind: PageKind; noticeTitle?: string 
   return <main className="frame" id="main" aria-busy="true"><PageTitle title="Loading workspace" /><Panel><h2 className="text-lg font-semibold">Workspace content</h2><Lines count={5} /></Panel></main>;
 }
 
-export async function PageSkeleton({ kind, current = "", noticeTitle }: { kind: PageKind; current?: string; noticeTitle?: string }) {
-  const access = await readAccess();
-  return <><SiteHeader current={current} access={access} /><PageBody kind={kind} noticeTitle={noticeTitle} /><p className="field-hint mx-auto my-5 w-[min(1120px,89%)]" role="status">Loading data…</p></>;
+export function PageSkeleton({ kind, current = "", noticeTitle }: { kind: PageKind; current?: string; noticeTitle?: string }) {
+  return <><SiteHeader current={current} access={null} /><PageBody kind={kind} noticeTitle={noticeTitle} /><p className="field-hint mx-auto my-5 w-[min(1120px,89%)]" role="status">Loading data…</p></>;
 }

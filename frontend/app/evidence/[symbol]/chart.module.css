@@ -25,10 +25,14 @@
 .table :is(th,td) { white-space:nowrap; padding:10px 8px; border-bottom:1px solid var(--line); }
 .table thead th { position:sticky; top:0; background:#edf5ef; }
 .table tbody th { text-align:left; font-weight:500; }
+.comparison { background:white; border:1px solid var(--line); border-radius:10px; }
+.comparison caption { padding:8px; }
 .panel :focus-visible { outline:3px solid var(--green); outline-offset:2px; }
 @media(max-width:500px) {
   .panel button { min-width:36px; padding:0 6px; }
   .values { justify-content:flex-start; }
+  .comparison :is(th,td) { padding-inline:4px; }
+  .comparison tbody th { width:7em; min-width:7em; white-space:normal; }
 }
 
 .panel { overflow-wrap:anywhere; }
