@@ -39,40 +39,58 @@ async function fetchQueue(
   status: string
 ) {
   const origin = backendOrigin().origin;
-  const plans: PendingPlan[] = [];
-  const seenCursors = new Set<string>();
-  let cursor: string | null = null;
-  let total = 0;
+  // A decision can remove an item from this status-filtered queue while
+  // cursor pagination is in progress. Restart from page one when the API's
+  // total changes; never turn that ordinary race into a not-found response.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const plans: PendingPlan[] = [];
+    const seenPlanIds = new Set<string>();
+    const seenCursors = new Set<string>();
+    let cursor: string | null = null;
+    let total: number | null = null;
+    let restart = false;
 
-  // The API is cursor-paginated. Consume every page so the UI does not silently
-  // omit older plans when a workspace exceeds the default page size.
-  do {
-    const query = new URLSearchParams({ status, limit: "100" });
-    if (cursor) query.set("cursor", cursor);
-    const response = await fetch(
-      `${origin}/api/v1/workspaces/${encodeURIComponent(workspaceId)}/plans?${query.toString()}`,
-      {
-        headers: session ? { Cookie: `trade_web_session=${session}` } : {},
-        cache: "no-store",
-        redirect: "error",
+    do {
+      const query = new URLSearchParams({ status, limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const response = await fetch(
+        origin + "/api/v1/workspaces/" + encodeURIComponent(workspaceId) + "/plans?" + query.toString(),
+        {
+          headers: session ? { Cookie: "trade_web_session=" + session } : {},
+          cache: "no-store",
+          redirect: "error",
+        }
+      );
+      if (response.status === 401 || response.status === 404) return null;
+      if (!response.ok) return null;
+      const page = (await response.json()) as QueuePage;
+      if (!Number.isFinite(page.total) || !Array.isArray(page.plans)) return null;
+
+      if (total !== null && page.total !== total) {
+        restart = true;
+        break;
       }
-    );
-    if (response.status === 401 || response.status === 404) return null;
-    if (!response.ok) return null;
-    const page = (await response.json()) as QueuePage;
-    if (!Number.isFinite(page.total) || !Array.isArray(page.plans)) return null;
-    total = page.total;
-    plans.push(...page.plans);
-    cursor = page.next_cursor ?? null;
-    if (cursor) {
-      if (seenCursors.has(cursor)) return null;
-      seenCursors.add(cursor);
-    }
-  } while (cursor);
+      total = page.total;
+      for (const plan of page.plans) {
+        if (!seenPlanIds.has(plan.plan_id)) {
+          seenPlanIds.add(plan.plan_id);
+          plans.push(plan);
+        }
+      }
+      cursor = page.next_cursor ?? null;
+      if (cursor) {
+        if (seenCursors.has(cursor)) return null;
+        seenCursors.add(cursor);
+      }
+    } while (cursor);
 
-  // Do not render a partial queue as if it were complete.
-  if (plans.length !== total) return null;
-  return { plans, total };
+    if (restart) continue;
+    if (total !== null && plans.length === total) return { plans, total };
+  }
+
+  // The queue is changing continuously. Let the user refresh instead of
+  // presenting an incomplete result as a 404 or as a complete queue.
+  return { kind: "changed" as const };
 }
 
 export default async function ReviewsPage({
@@ -117,7 +135,12 @@ export default async function ReviewsPage({
         </nav>
       </header>
       <section className="plan-queue feed-stream" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
-        {queue.plans.length === 0 ? (
+        {"kind" in queue && queue.kind === "changed" ? (
+          <div role="status" className="queue-empty">
+            The review queue changed while it was loading. Refresh this page to see the latest queue.
+            {" "}<a href={"/workspaces/" + encodeURIComponent(workspace_id) + "/reviews?status=" + encodeURIComponent(status)}>Refresh queue</a>
+          </div>
+        ) : queue.plans.length === 0 ? (
           <p className="queue-empty">{emptyMessage}</p>
         ) : (
           <ul className="queue-list">
