@@ -671,6 +671,9 @@ if __name__ == "__main__":
 const sections=$$('main section'), search=$('#filter'), count=$('#count');
 const rows=$$('tbody tr');
 const contents=new Map([...sections,...rows].map(e=>[e,e.innerText.toLowerCase()]));
+const checker=$('#script'), checkerSection=checker.closest('section');
+const checkerText=checker.querySelector('code').textContent.toLowerCase();
+let restoreChecker=false;
 const menu=$$('.sections a');
 const setNav=()=>{let selected=sections.filter(e=>!e.hidden&&e.getBoundingClientRect().top<=120).at(-1)||sections.find(e=>!e.hidden);
  menu.forEach(a=>{if(selected&&a.hash==='#'+selected.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})};
@@ -679,13 +682,16 @@ function reset(scroll){
 }
 function apply(scroll=true) {
  const q=search.value.trim().toLowerCase();
- const active=s=>contents.get(s).includes(q);
+ const inChecker=!!q&&checkerText.includes(q);
+ if(inChecker&&!checker.open){checker.open=true;restoreChecker=true}
+ if(!inChecker&&restoreChecker){checker.open=false;restoreChecker=false}
+ const active=s=>contents.get(s).includes(q)||(s===checkerSection&&inChecker);
  sections.forEach(s=>{s.hidden=!!q&&!active(s)});
  rows.forEach(row=>{row.hidden=!!q&&!active(row)});
  $$('table').forEach(t=>{t.hidden=!!q&&![...t.tBodies[0].rows].some(row=>!row.hidden)});
  let n=sections.filter(s=>!s.hidden).length;
  count.textContent=n==0?'No matches':n+' section'+(n===1?'':'s');
- if(scroll&&n)sections.find(s=>!s.hidden).scrollIntoView({block:'start'});
+ if(scroll&&n)(inChecker&&n===1?checker:sections.find(s=>!s.hidden)).scrollIntoView({block:'start'});
  setNav();
 }
 search.addEventListener('input',()=>apply());

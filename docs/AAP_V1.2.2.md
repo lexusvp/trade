@@ -8,7 +8,9 @@
 **Baseline:** AAP V1.2.1 (historical: V1.2, V1.1, V1.0)  
 **Review input:** Review records in §16.6 (attribution unverified; provenance entries incomplete)
 
-V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.5 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
+**Working revision:** V1.2.2 draft 3 (17 December 2026 UTC). See §16.5 for the change history.
+
+V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.6 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
 
 ## 1. Purpose
 
@@ -111,7 +113,7 @@ The `source` reference object MUST carry an `authority` designation using the fo
 | SECONDARY | A secondary or derivative source |
 | UNVERIFIED | Authority has not been established |
 
-Where the organization's authority rules are declared in a separate record, the source object MUST include `authority_declaration_ref` (a reference object). A source designated AUTHORITATIVE MUST have either an `authority_declaration_ref` or be listed in the organization's source-precedence policy referenced by the annotation. UNVERIFIED authority MUST NOT be presented as established authority.
+The source MUST include an `authority_declaration_ref` reference object whenever the organization records its authority rules separately (all designations) or the source is AUTHORITATIVE. It MUST point to the applicable declaration or source-precedence policy. For AUTHORITATIVE sources the referenced record MUST designate that source as authoritative. UNVERIFIED authority MUST NOT be presented as established authority.
 
 #### 5.3.4 Bibliographic references
 
@@ -152,7 +154,7 @@ For evidence supporting an L2 or L3 annotation, the following evidence-object me
 - At **L2**, the artifact owner SHOULD be identified.
 - At **L1**, the artifact owner MAY be identified.
 
-Where applicable, records SHOULD identify the execution or verification actor, decision owner, approver or authorized authority, decision date, decision rationale, and applicable evidence and revision. Automated systems MAY prepare annotations, evidence summaries, and recommendations; they MUST NOT claim human approval, independent review, or authorization without corresponding evidence.
+Records SHOULD identify the execution or verification actor and applicable evidence and revision. Decision and approval requirements follow §§6.3 and 7.1. Automated systems MAY prepare annotations, evidence summaries, and recommendations. They MUST NOT claim human approval, independent review, or authorization without corresponding evidence.
 
 ## 6. Claim and Lifecycle Classification
 
@@ -194,7 +196,7 @@ VERIFIED MUST identify its evidence and verification basis. It does not independ
 | NOT_APPLICABLE | The criterion demonstrably does not apply |
 | DEFERRED | An accountable decision owner explicitly postpones a decision or action |
 
-Every outcome MUST have a defined scope and applicable criterion; PASS and FAIL decisions MUST reference the criterion via `criterion_ref` (§7.1). SKIP MUST include a reason. NOT_APPLICABLE MUST include a justification. DEFERRED MUST identify the decision owner and, where practical, a review condition or target date. UNRESOLVED is an artifact or issue lifecycle condition, not a successful verification outcome.
+Every outcome MUST have a defined scope and applicable criterion. Every decision MUST identify its owner, date and gate result via `decision_owner`, `decision_date` and `gate_ref` at all levels. PASS and FAIL require `criterion_ref`. SKIP and NOT_APPLICABLE require a nonempty `decision_reason` explaining the omission or justifying exclusion, respectively. DEFERRED requires a nonempty `review_condition` describing when to reconsider. A date alone does not satisfy this requirement. UNRESOLVED is a lifecycle condition.
 
 **Vocabulary separation:** SKIP and DEFERRED are decision-level outcomes. They are **not** validation-gate results (§9.1). A validation check that cannot be completed is BLOCKED; a criterion that does not apply is NOT_APPLICABLE with a recorded justification.
 
@@ -216,13 +218,16 @@ Every outcome MUST have a defined scope and applicable criterion; PASS and FAIL 
 | revision | **MUST at L2 and L3; at L1, MUST when any claim is revision-sensitive** | Applicable revision |
 | owner | MUST at L3; SHOULD at L2 | Responsible artifact owner |
 | relationships | Required at L2 | Linked or dependent artifacts (§8) |
-| evidence | Required at L2 | Evidence reference objects (§7.1.1); each includes `persistence_class`, `artifact_ref`, and `applicable_revision` |
+| evidence | Nonempty at L2 and L3 | Evidence reference objects (§7.1.1); each includes `persistence_class`, `artifact_ref`, and `applicable_revision` |
 | decision_owner | Required where a decision exists (see §6.3) | Accountable decision authority |
 | approver | Required where an approval claim is made; otherwise MAY be absent (null) | Authorized approving actor and approval record reference |
 | decision | Conditional — present where a verification or decision outcome is recorded | Verification or decision outcome (§6.3) |
 | criterion_ref | Required where `decision` ∈ {PASS, FAIL} | Reference to the acceptance criterion evaluated |
 | decision_date | Required where `decision` is present | Date of recorded decision |
-| validation_refs | Required at L3 | Array of validation reference objects (§7.1.1) |
+| gate_ref | Required for every decision at L1–L3 | Reference to the overall validation gate record (§9.1) |
+| decision_reason | Required for SKIP and NOT_APPLICABLE | Nonblank reason or justification (§6.3) |
+| review_condition | Required for DEFERRED | Nonblank condition for reconsideration (§6.3) |
+| validation_refs | Required at L3 | Nonempty array of validation reference objects (§7.1.1) |
 | conformance_assessment_ref | Required at L3 | Reference object (§7.1.1) to the formal conformance assessment |
 | supersedes | Conditional | Previous artifact or record |
 | superseded_by | Conditional | Successor artifact or record |
@@ -239,10 +244,11 @@ Every reference object MUST contain at least `reference` and `persistence_class`
 
 | Reference type | Required members beyond `persistence_class` |
 |---|---|
-| `source` | `reference`, `authority` (AUTHORITATIVE / ORIGINATING / SECONDARY / UNVERIFIED); `authority_declaration_ref` when authority is AUTHORITATIVE via a separate record; `revision` when revision-sensitive; `retrieved_at` when `persistence_class` is P4 or P5 |
+| `source` | `reference`, `authority` (AUTHORITATIVE / ORIGINATING / SECONDARY / UNVERIFIED); `authority_declaration_ref` when authority rules are recorded separately or authority is AUTHORITATIVE (§5.3.3); `revision` when revision-sensitive; `retrieved_at` when `persistence_class` is P4 or P5 |
 | each `evidence` item | Evidence is optional at L1. At every level, each item MUST include `evidence_id`, `reference`, `verification_status`, `artifact_ref`, and `applicable_revision` (or `"not_applicable"` with `revision_applicability_note`). L2 and L3 also require `origin`, `collected_at`, `method`, and `actor` (§5.4.1). |
+| `gate_ref` | `reference`, `result` (overall result per §9.1). The reference MUST identify the gate record for the decision scope and the result MUST match that record. |
 | each `validation_refs` item | `validation_id`, `reference`, `result` (PASS/FAIL/BLOCKED/NOT_APPLICABLE), `executed_at` |
-| `conformance_assessment_ref` | `assessment_id`, `reference`, `assessed_at`, `assessed_level` |
+| `conformance_assessment_ref` | `assessment_id`, `reference`, `assessed_at`, `assessed_level` (L1, L2 or L3), which MUST equal the record’s `conformance_level` |
 
 `artifact_ref` MUST identify the artifact to which the evidence applies and SHOULD be a reference object or a stable artifact identifier within a declared namespace. `applicable_revision` MUST be a revision string or `"not_applicable"` with a `revision_applicability_note` giving the justification. A reference object MUST NOT omit `persistence_class`. A scalar string is not a valid substitute for a reference object in any field listed above.
 
@@ -297,6 +303,11 @@ Until a formal JSON Schema is published, **§7.1 (logical field table) and §7.1
   "decision": "PASS",
   "criterion_ref": "AC-001",
   "decision_date": "2026-12-16",
+  "gate_ref": {
+    "reference": "https://example.org/gates/001",
+    "persistence_class": "P3",
+    "result": "PASS"
+  },
   "validation_refs": [
     {
       "validation_id": "VALRUN-001",
@@ -358,16 +369,25 @@ Relationship direction and target identity MUST be explicit. Implementations MAY
 
 | Gate result | Meaning |
 |---|---|
-| PASS | All mandatory checks for the declared conformance level pass |
-| FAIL | One or more mandatory checks fail |
-| BLOCKED | Required inputs or authority are unavailable |
-| NOT_APPLICABLE | A check is excluded with a recorded justification |
+| PASS | At least one mandatory check applies and every applicable mandatory check passes |
+| FAIL | At least one mandatory check fails |
+| BLOCKED | The mandatory checklist is empty, or no check fails and at least one mandatory result is blocked, missing or excluded without justification |
+| NOT_APPLICABLE | The mandatory checklist is nonempty and every mandatory check is excluded with a recorded justification |
+
+The gate record MUST retain each mandatory check’s ID, result and any exclusion justification. Treat missing results and unjustified exclusions as BLOCKED. An empty mandatory checklist is BLOCKED. For a nonempty checklist, evaluate in order and stop at the first match:
+
+1. Any FAIL gives FAIL, even alongside BLOCKED.
+2. Any BLOCKED gives BLOCKED.
+3. Any PASS gives PASS.
+4. Otherwise the result is NOT_APPLICABLE.
+
+Combine check results independently of input order. Optional checks do not change the gate. A justified exclusion counts neither as a pass nor as a failure.
 
 **SKIP and DEFERRED MUST NOT be recorded as validation-gate results.** A check that cannot be completed is BLOCKED. A failed or blocked validation MUST NOT be represented as conformance. Exceptions MUST be documented, scoped, justified, and approved by the designated authority where required.
 
 ### 9.2 Decision disposition
 
-The accountable decision owner records a decision outcome (§6.3) referencing the gate result. Where the decision is PASS or FAIL, `criterion_ref` MUST identify the criterion evaluated. Where the decision is DEFERRED, the decision owner and review condition MUST be recorded. A gate result of BLOCKED may be dispositioned as DEFERRED, but the artifact MUST NOT be marked conformant.
+At L1, L2 and L3 the authorized decision owner MUST record the decision and link the overall gate result using `gate_ref` (§7.1.1). This reference is distinct from L3’s individual `validation_refs`. Apply the outcome-specific fields in §6.3. A BLOCKED gate may lead to DEFERRED with a mandatory `review_condition`. The gate remains BLOCKED and the artifact MUST NOT be marked conformant. The reference identifies the gate evaluated before disposition. Validation of the resulting decision record checks that earlier gate without including its own result in it.
 
 ## 10. Validation and Acceptance Checks
 
@@ -375,20 +395,20 @@ The accountable decision owner records a decision outcome (§6.3) referencing th
 |---|---|---|---|
 | VAL-01 | Identifier uniqueness | No duplicate ID exists within the declared namespace | Namespace registry or uniqueness-check output |
 | VAL-02 | Semantic completeness | Required title, description, and type are populated | Annotation record |
-| VAL-03 | Source identification and authority | Required source is a reference object with `persistence_class` and `authority`; AUTHORITATIVE sources carry an `authority_declaration_ref` or policy reference | Source reference and authority declaration |
+| VAL-03 | Source identification and authority | The source has `reference`, `persistence_class` and `authority`. Require `authority_declaration_ref` when authority rules are recorded separately or authority is AUTHORITATIVE, and verify the designation per §5.3.3 | Source reference and applicable authority record |
 | VAL-04 | Reference resolution | Target resolves to the intended artifact or is explicitly marked unresolved | Link check or manual verification record |
 | VAL-05 | Persistence classification | Every required reference object has a P1–P5 classification | Reference metadata |
 | VAL-06 | Revision consistency | Revision-sensitive claims identify the applicable revision | Revision-pinned source |
 | VAL-07 | Claim integrity | Material claims have an appropriate claim classification | Claim record and supporting evidence |
-| VAL-08 | Evidence traceability | L2/L3 evidence objects include `artifact_ref` and `applicable_revision` (or a justified `"not_applicable"`) and link to the applicable artifact and revision | Evidence records |
+| VAL-08 | Evidence traceability | L2/L3 records have at least one evidence item. All supplied evidence items (including L1) include `artifact_ref` and `applicable_revision` (or a justified `"not_applicable"`) and link to the applicable artifact and revision | Evidence records |
 | VAL-09 | Provenance completeness | The mandatory provenance members of §5.4.1 for the evidence type and level are recorded | Provenance metadata |
 | VAL-10 | Status validity | Lifecycle and outcome tokens use declared vocabularies; `BLOCKED` is not used as a lifecycle state | Validated status fields |
-| VAL-11 | Decision accountability | Required decisions identify an authorized decision owner | Decision record |
+| VAL-11 | Decision accountability | At every level each decision has an authorized owner, date, a valid `gate_ref` matching the referenced gate record and §9.1 and all outcome-specific fields under §6.3 | Decision and gate records |
 | VAL-12 | Conflict handling | Material source conflicts are resolved or marked UNRESOLVED | Conflict and disposition record |
 | VAL-13 | Relationship integrity | Relationship targets exist or are explicitly unresolved | Relationship validation output |
 | VAL-14 | Supersession integrity | SUPERSEDED artifacts identify successors; successors preserve predecessor references | Lifecycle records |
 | VAL-15 | History preservation | Material changes and decisions remain traceable; prior versions recorded | Revision history or audit log |
-| VAL-16 | Conformance consistency | Required fields and checks for the declared level are satisfied; L3 records carry well-formed `validation_refs` and `conformance_assessment_ref` reference objects | Conformance assessment |
+| VAL-16 | Conformance consistency | Required fields and checks for the declared level are satisfied. L3 requires nonempty, well-formed `validation_refs` and a valid `conformance_assessment_ref`. Every supplied assessment has `assessed_level` equal to `conformance_level` | Conformance assessment |
 | VAL-17 | Human authorization | Approval claims identify an authorized approving actor and decision record | Approval evidence |
 
 A check passes only when its stated condition is demonstrated. Missing evidence is not a pass. Where a check cannot be completed because a prerequisite is unavailable, it MUST be marked BLOCKED rather than assumed successful. Validation output SHOULD record check ID, result, evaluator, execution date, scope, evidence, and limitations.
@@ -399,44 +419,56 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 
 - VAL-01: duplicate identifier within a namespace (TC-01N)
 - VAL-02: missing title (TC-02N1), missing description (TC-02N2), missing type (TC-02N3)
-- VAL-03: missing source (TC-03N1); source not a reference object (TC-03N2); source missing `authority` (TC-03N3); AUTHORITATIVE source without `authority_declaration_ref` or policy reference (TC-03N4)
+- VAL-03: missing source (TC-03N1); source not a reference object (TC-03N2); source missing `authority` (TC-03N3); AUTHORITATIVE source without `authority_declaration_ref` (TC-03N4), SECONDARY source missing that reference under separately recorded rules (TC-03N5), cited policy omitting the claimed AUTHORITATIVE designation (TC-03N6)
 - VAL-04: unresolved mandatory reference presented as resolved (TC-04N)
-- VAL-05: `source` missing `persistence_class` (TC-05N1); evidence item missing `persistence_class` (TC-05N2); validation_refs item missing `persistence_class` (TC-05N3); conformance_assessment_ref missing `persistence_class` (TC-05N4)
+- VAL-05: `source` missing `persistence_class` (TC-05N1); evidence item missing `persistence_class` (TC-05N2); validation_refs item missing `persistence_class` (TC-05N3); conformance_assessment_ref missing `persistence_class` (TC-05N4), gate_ref missing `persistence_class` (TC-05N5)
 - VAL-06: revision-sensitive claim without revision (TC-06N)
 - VAL-07: material claim without `claim_status` (TC-07N)
 - VAL-08: L2/L3 record without evidence (TC-08N1); evidence item missing `artifact_ref` (TC-08N2); evidence item missing `applicable_revision` (TC-08N3)
 - VAL-09: For L2 and L3, omit `origin` (TC-09N1), `collected_at` (TC-09N2), `method` (TC-09N3), or `actor` (TC-09N4) individually. At any level, omit `verification_status` from an evidence item (TC-09N5).
 - VAL-10: unrecognized lifecycle token (TC-10N1); unrecognized outcome token (TC-10N2); `BLOCKED` used as a lifecycle state (TC-10N3)
-- VAL-11: decision without `decision_owner` (TC-11N)
+- VAL-11: decision without `decision_owner` (TC-11N), missing `gate_ref` (TC-11N1), SKIP without a reason (TC-11N2), NOT_APPLICABLE without justification (TC-11N3), DEFERRED with only a target date (TC-11N4), wrong overall gate result (TC-11N5), missing decision date (TC-11N6), missing `criterion_ref` for PASS (TC-11N7) or FAIL (TC-11N8), gate for a different scope (TC-11N9), DEFERRED without any review condition or date (TC-11N10)
 - VAL-12: unresolved material conflict not marked UNRESOLVED (TC-12N)
 - VAL-13: relationship target absent and not marked unresolved (TC-13N)
 - VAL-14: SUPERSEDED artifact without `superseded_by` (TC-14N)
 - VAL-15: missing or unrecoverable history for a material change or decision (TC-15N)
-- VAL-16: L3 without `validation_refs` (TC-16N1); L3 without `conformance_assessment_ref` (TC-16N2); SKIP recorded as PASS or as a validation-gate result (TC-16N3); malformed `validation_refs` item — missing required member or invalid `result` token (TC-16N4); malformed `conformance_assessment_ref` — missing required member or invalid `assessed_level` (TC-16N5); declared level not satisfied by record fields (TC-16N6)
+- VAL-16: missing L3 `validation_refs` (TC-16N1), missing L3 assessment (TC-16N2), SKIP recorded as PASS (TC-16N3), validation item missing a required member (TC-16N4), assessment missing a required member (TC-16N5), declared level unmet by other fields (TC-16N6), invalid validation `result` (TC-16N7), invalid `assessed_level` token (TC-16N8), L3 with a valid L2 assessment (TC-16N9), SKIP as gate result (TC-16N10), DEFERRED as gate result (TC-16N11), empty L3 validation list (TC-16N12)
 - VAL-17: approval claim without approver record (TC-17N)
 
 ### 10.2 Normative test-case mapping
 
 Executable implementation is a Validation Engine (technical package) deliverable.
 
+For TC-11P and TC-11N5 test both orders of each pair below at each level. Accept the stated aggregate and reject any other reported result. Preserve both check outcomes.
+
+| Mandatory inputs | Overall result |
+|---|---|
+| FAIL + BLOCKED | FAIL |
+| BLOCKED + PASS | BLOCKED |
+| PASS + justified NOT_APPLICABLE | PASS |
+| Two justified NOT_APPLICABLE | NOT_APPLICABLE |
+| PASS + missing result | BLOCKED |
+
+Run the decision cases at all three levels. For TC-16N4 and TC-16N5 remove one required member per run and append its name to the case ID in the execution report.
+
 | Rule | Positive test | Negative test(s) |
 |---|---|---|
 | VAL-01 | TC-01P unique ID accepted | TC-01N |
 | VAL-02 | TC-02P complete record accepted | TC-02N1, TC-02N2, TC-02N3 |
-| VAL-03 | TC-03P valid source reference with authority accepted | TC-03N1, TC-03N2, TC-03N3, TC-03N4 |
+| VAL-03 | TC-03P accept a SECONDARY source with the required policy reference and an AUTHORITATIVE source explicitly listed in its policy | TC-03N1, TC-03N2, TC-03N3, TC-03N4, TC-03N5, TC-03N6 |
 | VAL-04 | TC-04P resolved target accepted | TC-04N |
-| VAL-05 | TC-05P classified references accepted | TC-05N1, TC-05N2, TC-05N3, TC-05N4 |
+| VAL-05 | TC-05P classified references accepted | TC-05N1, TC-05N2, TC-05N3, TC-05N4, TC-05N5 |
 | VAL-06 | TC-06P revision-pinned claim accepted | TC-06N |
 | VAL-07 | TC-07P classified claim accepted | TC-07N |
 | VAL-08 | TC-08P linked evidence accepted | TC-08N1, TC-08N2, TC-08N3 |
 | VAL-09 | TC-09P accept the minimum provenance for each level (§5.4.1), including an L1 evidence item without `origin`, `collected_at`, `method`, or `actor` | TC-09N1, TC-09N2, TC-09N3, TC-09N4, TC-09N5 |
 | VAL-10 | TC-10P valid tokens accepted | TC-10N1, TC-10N2, TC-10N3 |
-| VAL-11 | TC-11P authorized decision owner accepted | TC-11N |
+| VAL-11 | TC-11P accept each outcome with its required fields and a matching gate record | TC-11N, TC-11N1, TC-11N2, TC-11N3, TC-11N4, TC-11N5, TC-11N6, TC-11N7, TC-11N8, TC-11N9, TC-11N10 |
 | VAL-12 | TC-12P resolved conflict accepted | TC-12N |
 | VAL-13 | TC-13P existing target accepted | TC-13N |
 | VAL-14 | TC-14P supersession with successor accepted | TC-14N |
 | VAL-15 | TC-15P history traceable accepted | TC-15N |
-| VAL-16 | TC-16P conformant level accepted | TC-16N1, TC-16N2, TC-16N3, TC-16N4, TC-16N5, TC-16N6 |
+| VAL-16 | TC-16P accept L3 with valid validation records and a matching L3 assessment | TC-16N1, TC-16N2, TC-16N3, TC-16N4, TC-16N5, TC-16N6, TC-16N7, TC-16N8, TC-16N9, TC-16N10, TC-16N11, TC-16N12 |
 | VAL-17 | TC-17P authorized approval accepted | TC-17N |
 
 ## 11. Conformance Levels
@@ -458,6 +490,9 @@ Executable implementation is a Validation Engine (technical package) deliverable
 | decision_owner | COND — MUST when decision exists | COND — MUST when decision exists | COND — MUST when decision exists |
 | decision / decision_date | COND — MUST when an outcome is recorded | COND — MUST when an outcome is recorded | COND — MUST when an outcome is recorded |
 | criterion_ref | COND — MUST when `decision` ∈ {PASS, FAIL} | COND — MUST when `decision` ∈ {PASS, FAIL} | COND — MUST when `decision` ∈ {PASS, FAIL} |
+| gate_ref | COND — MUST when decision exists | COND — MUST when decision exists | COND — MUST when decision exists |
+| decision_reason | COND — MUST when SKIP or NOT_APPLICABLE | COND — MUST when SKIP or NOT_APPLICABLE | COND — MUST when SKIP or NOT_APPLICABLE |
+| review_condition | COND — MUST when DEFERRED | COND — MUST when DEFERRED | COND — MUST when DEFERRED |
 | approver | COND — MUST when an approval claim is made | COND — MUST when an approval claim is made | COND — MUST when an approval claim is made |
 | validation_refs | — | — | MUST |
 | conformance_assessment_ref | — | — | MUST |
@@ -465,7 +500,7 @@ Executable implementation is a Validation Engine (technical package) deliverable
 
 ### 11.2 Level definitions
 
-**L1 — Identifiable:** the fields marked MUST in the L1 column, including the authoritative source reference with its persistence classification and authority designation, and the applicable core vocabulary (lifecycle §6.2, claim §6.1, outcome §6.3, relationships §8).
+**L1 — Identifiable:** the fields marked MUST in the L1 column, including the source reference with its persistence classification and authority designation (§5.3.3), and the applicable core vocabulary (lifecycle §6.2, claim §6.1, outcome §6.3, relationships §8).
 
 **L2 — Traceable:** all L1 requirements, plus the fields marked MUST in the L2 column, evidence objects carrying `artifact_ref` and `applicable_revision`, reference-resolution validation, and status and relationship consistency checks.
 
@@ -499,6 +534,8 @@ AAP does not independently guarantee correctness of source material; authenticit
 
 AAP V1.0 established the initial five-layer conceptual architecture. V1.1 converted principles into normative requirements and added the record model, VAL-01–VAL-17, L1–L3 conformance, and supersession rules. V1.2 corrected V1.1's eight implementation-level inconsistencies and added claim-lifecycle separation, persistence classification, `criterion_ref`, negative-test requirements, and test-case mapping. V1.2.1 corrected V1.2's nine consistency findings and added the reference-object structure, level field mapping, and supersession authority.
 
+Repository copies pinned to their publication commits include [V1.0](https://github.com/vitrixLab/trade/blob/d638e6a7cc0ed5b9e535d9a924f32aea6de38c76/docs/AAP_V1.0.md), [V1.1](https://github.com/vitrixLab/trade/blob/b47737e4b48d70cc6009e8cfe187291cdc94d48f/docs/AAP_V1.1.md), [V1.2](https://github.com/vitrixLab/trade/blob/6009c37b31f64d28e45fa5bcada9d60426146341/docs/AAP_V1.2.md), [V1.2.1](https://github.com/vitrixLab/trade/blob/62e099980990aaaaba7e81febc49884232ff845d/docs/AAP_V1.2.1.md). These links establish retrievability. Original provenance remains subject to verification.
+
 ### 16.2 V1.1 revision basis (historical)
 
 See V1.1. Correction retained from V1.2: nine of ten V1.0 findings were fully incorporated in V1.1; the schema-authority finding was declared only.
@@ -512,6 +549,8 @@ See V1.2 §16.3.
 See V1.2.1 §16.4.
 
 ### 16.5 V1.2.2 revision basis
+
+The [published proposal](https://github.com/vitrixLab/trade/blob/98c687bfb2ff2200516fe62b32e0bbb0663ab19d/docs/AAP_V1.2.2.md) was followed by [draft 2](https://github.com/vitrixLab/trade/blob/4aaac8cad38d4d54aae5ddb3fa9e4fbdc0febc76/docs/AAP_V1.2.2.md), which clarified L1 evidence and reopened gate 10. Draft 3 revises authority references, decision records, gate aggregation, assessment matching and the test inventory in response to [PR #87](https://github.com/vitrixLab/trade/pull/87). No schema supersession or approval is recorded.
 
 | V1.2.1 review finding | V1.2.2 disposition |
 |---|---|
@@ -571,15 +610,15 @@ V1.2.2's corrections derive from these entries as review input only. They do not
 | 4 | Supersession rule covers §7.1 and §7.1.1 | ✅ §7.2 |
 | 5 | Source-authority representation defined | ✅ §5.3.3; VAL-03; TC-03N3/N4 |
 | 6 | VAL-09 mandatory provenance testable | ✅ §5.4.1; TC-09N1–N5 |
-| 7 | VAL-16 malformed reference-object tests | ✅ TC-16N4/N5 |
+| 7 | VAL-16 malformed reference-object tests | ✅ TC-16N4, TC-16N5, TC-16N7, TC-16N8 |
 | 8 | Every negative condition has an identifiable test ID | ✅ §§10.1, 10.2 |
 | 9 | `criterion_ref` condition repeated in §11.1 | ✅ all columns |
-| 10 | Historical baselines preserved | ⚠️ **Open** — §§16.1–16.4 lack persistent references to V1.0, V1.1, V1.2, and V1.2.1. Provide and verify a retrievable reference for each baseline. |
+| 10 | Historical baselines preserved | ⚠️ **Open** — §16.1 links all four repository copies. Verify their provenance against the original editions before closure. |
 | 11 | Review provenance verified | ⚠️ **Open** — entries explicitly incomplete; no completed review record exists |
 | 12 | Executable validator | ⚠️ **Pending** — technical package deliverable |
 
-**Freeze recommendation:** V1.2.2 can be **frozen as the specification baseline for the technical package**. Gate 10 remains open until persistent references confirm preservation of all four historical baselines. Gate 11 remains open until a completed review record exists. Until then, no conformance or "independently reviewed" claim may be made. Gate 12 is a separate milestone.
+**Freeze recommendation:** Keep V1.2.2 proposed until gates 10 and 11 close, remaining findings are dispositioned and the designated specification authority records its approval and effective date in [Issue #86](https://github.com/vitrixLab/trade/issues/86). No freeze, conformance or independent review is claimed. Gate 12 remains a separate milestone.
 
-**Next deliverable:** Technical package against frozen V1.2.2 — formal JSON Schema (superseding §§7.1/7.1.1 per §7.2), YAML examples and canonical fixtures, relationship registry, executable positive/negative test cases TC-01P/N through TC-17P/N with individual negative IDs, L1–L3 assessment checklist, and validator execution report.
+**Next deliverable:** After approval, a technical package against the approved revision — formal JSON Schema (superseding §§7.1/7.1.1 per §7.2), YAML examples and canonical fixtures, relationship registry, executable positive/negative test cases TC-01P/N through TC-17P/N with individual negative IDs, L1–L3 assessment checklist, and validator execution report.
 
 **Milestone distinction retained:** complete specification (V1.2.2) ≠ published schema ≠ passing validator suite ≠ independently assessed conformance.

@@ -1,5 +1,7 @@
 # PR #87 follow-up audit
 
+This report records the findings as of the reviewed commit. See the [draft 3 changes](README.md#draft-3-review-changes) for subsequent dispositions.
+
 **Recommendation — keep the PR in draft and V1.2.2 proposed.** These six findings apply to the [14-file change at 62e0999](https://github.com/vitrixLab/trade/compare/38e327789fd2428c9e2a5eb686c8dac6b6af011c...62e099980990aaaaba7e81febc49884232ff845d). The first three reproduce earlier GitHub review findings. The remaining three come from this audit. All are open.
 
 ## P2 · Specification and governance

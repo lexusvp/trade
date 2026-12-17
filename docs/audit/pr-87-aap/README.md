@@ -1,6 +1,17 @@
 # Annotation Architecture Process · Technical review
 
-See the [six open findings at 62e0999](initial-findings.md) for the follow-up audit covering the four archived editions and the review tooling.
+The [follow-up audit](initial-findings.md) records six findings at `62e0999`. The [current proposal](../../AAP_V1.2.2.md) and [standalone report](review.html) address those findings and two additional review comments. The publication snapshot, PDF and ZIP remain historical artifacts.
+
+## Draft 3 review changes
+
+| Review concern | Change |
+|---|---|
+| Freeze and history | §16.1 pins four archived editions. The freeze recommendation requires gates 10 and 11 to close and the authority to record approval. |
+| Assessment and [malformed references](https://github.com/vitrixLab/trade/pull/87#discussion_r4955110170) | VAL-16 requires matching levels. TC-16N4/N5 cover omissions, N7/N8 cover invalid tokens and N9 covers a valid but mismatched level. |
+| Mixed gate outcomes | §9.1 gives FAIL precedence over BLOCKED. §10.2 tests both orders. |
+| DEFERRED and [decision evidence](https://github.com/vitrixLab/trade/pull/87#discussion_r4955110147) | §§6.3, 7.1, 9.2 and 11.1 require a gate reference for every decision and a review condition for DEFERRED. SKIP and NOT_APPLICABLE require reasons. |
+| Authority policy | §5.3.3, §7.1.1 and VAL-03 require the reference for separately recorded rules or an AUTHORITATIVE designation. |
+| Offline search | In the standalone HTML, search for `unique_keys` with the checker collapsed. Its source should appear. Clear the search to restore all 12 sections. |
 
 [Review summary and action checklist](github-review.md) · [Rule and test directory](traceability.md) · [Printable PDF](review.pdf) · [Static check results](snapshot.json)
 
