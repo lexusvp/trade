@@ -47,7 +47,15 @@ export function MarketCollection() {
       <div className="source-note collection">
         <h2>Market data collection</h2>
         {failed && <p role="status">Collection storage is unavailable.</p>}
-        {!failed && !series && <p>Loading observations…</p>}
+        {!failed && !series && (
+          <div className="market-loading" role="status" aria-label="Loading observations">
+            <span className="skeleton skeleton-line" style={{ width: "46%" }} />
+            <span className="skeleton skeleton-value" />
+            <span className="skeleton skeleton-line" style={{ width: "72%" }} />
+            <span className="skeleton skeleton-line" style={{ width: "58%" }} />
+            <span className="sr-only">Loading observations…</span>
+          </div>
+        )}
         {series?.length === 0 && <p>No observations collected yet.</p>}
         {series?.map(row => {
           const quote = row.observation;
