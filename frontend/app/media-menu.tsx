@@ -1,23 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { NewsImage } from "./news-image";
 import { EditorialImage } from "./editorial-image";
 import { ChartCandlestick, FlaskConical, Newspaper, Braces, BookOpen, ChevronDown, ArrowRight } from "lucide-react";
 import { createContext, useContext, type ReactNode, useEffect, useRef, useState } from "react";
-import type { headlines } from "@/lib/headlines";
+import type { NewsStory } from "@/lib/headlines";
 import styles from "./media-menu.module.css";
 
 type Article = {slug:string; title:string; topic:string};
 
 function Preview({photo,label,title}:{photo?:string; label:string; title:string}) {
   return <>
-    <EditorialImage id={photo} size="menu" alt=""/>
+    {photo && !photo.startsWith("/api/news-photo/") ?
+      <EditorialImage id={photo} size="menu" alt=""/> : <NewsImage menu path={photo}/>}
     <span><small>{label}</small><strong>{title}</strong></span>
   </>;
 }
 
 function FeaturedNews() {
-  const [stories,setStories] = useState<ReturnType<typeof headlines>>();
+  const [stories,setStories] = useState<NewsStory[]>();
   useEffect(()=>{
     const controller = new AbortController();
     fetch("/api/news",{signal:controller.signal})
@@ -28,7 +30,7 @@ function FeaturedNews() {
   },[]);
   if (!stories?.length) return <p role="status">{stories ? "Headlines unavailable. Open News to retry." : "Loading headlines…"}</p>;
   return stories.map(story=><Link key={story.url} href={`/news/${story.id}`} prefetch={false}>
-    <Preview title={story.title} label={story.source}/>
+    <Preview photo={story.photoPath} title={story.title} label={story.source}/>
     <ArrowRight size={15} aria-hidden="true"/>
   </Link>);
 }

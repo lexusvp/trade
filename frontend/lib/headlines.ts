@@ -1,15 +1,17 @@
 import { createHash } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
 
+export type NewsStory = Omit<ReturnType<typeof headlines>[number],"photos"> & {photoPath?:string};
+
 export const outlets = [
   ["BBC Business","https://feeds.bbci.co.uk/news/business/rss.xml","bbc.com","bbc.co.uk","bbci.co.uk"],
   ["CNBC","https://www.cnbc.com/id/100003114/device/rss/rss.html","cnbc.com","cnbcfm.com"],
   ["MarketWatch","https://feeds.content.dowjones.io/public/rss/mw_topstories","marketwatch.com","barrons.com","wsj.net"],
   ["Financial Times","https://www.ft.com/markets?format=rss","ft.com"],
-  ["The Guardian","https://www.theguardian.com/business/rss","theguardian.com","guim.co.uk"],
-  ["Bloomberg","https://feeds.bloomberg.com/markets/news.rss","bloomberg.com","bwbx.io"],
+  ["The Guardian","https://www.theguardian.com/uk/business/rss","theguardian.com","guim.co.uk"],
+  ["Bloomberg","https://www.bloomberg.com/feeds/markets/news.rss","bloomberg.com","bwbx.io"],
   ["New York Times","https://rss.nytimes.com/services/xml/rss/nyt/Business.xml","nytimes.com","nyt.com"],
-  ["Fortune","https://fortune.com/feed/","fortune.com"],
+  ["Fortune","https://fortune.com/feed/fortune-feeds/?id=3230629","fortune.com"],
   ["NPR","https://feeds.npr.org/1006/rss.xml","npr.org"],
 ];
 
@@ -44,7 +46,7 @@ function excerpt(value:unknown) {
   return text.length <= 480 ? text : text.slice(0,480).replace(/\s+\S*$/,"") + "\u2026";
 }
 
-export function headlines(xml: string, [source,,...hosts]: string[]) {
+export function headlines(xml: string, [source,,...hosts]: string[], limit=6) {
   if (/<!DOCTYPE|<!ENTITY/i.test(xml)) return [];
   const parser = new XMLParser({ignoreAttributes:false, processEntities:false, parseTagValue:false,
     isArray: name => name === "item"});
@@ -55,7 +57,14 @@ export function headlines(xml: string, [source,,...hosts]: string[]) {
     if (!url || !Number.isFinite(date) || typeof item.title !== "string" || !item.title.trim()) return [];
     const id = createHash("sha256").update(url).digest("hex").slice(0,24);
     const summary = excerpt(item.description) ?? excerpt(item.summary);
-    return [{id, source, url, date, summary,
+    const photos = ["media:thumbnail","media:content","enclosure"].flatMap(field=>
+      [item[field]].flat().flatMap(entry=>{
+        if (!entry || typeof entry !== "object" || !("@_url" in entry) || typeof entry["@_url"] !== "string") return [];
+        if ("@_type" in entry && !String(entry["@_type"]).startsWith("image/")) return [];
+        const width = "@_width" in entry ? Number(entry["@_width"]) : 0;
+        return [{url:decode(entry["@_url"]),width:width || (field==="media:thumbnail" ? 1 : 1000)}];
+      })).sort((a,b)=>a.width-b.width);
+    return [{id, source, url, date, summary, photos,
       title:decode(item.title).slice(0,260)}];
-  }).slice(0,6);
+  }).slice(0,limit);
 }
