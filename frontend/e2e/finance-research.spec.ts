@@ -30,9 +30,17 @@ test("research visibility, history, article separation and deep links",async ({p
   }
   await nav.click();
   await expect(page.getByRole("heading",{name:"Macroeconomics Research"})).toBeVisible();
-  await expect(page.getByText("Revised Â· v2")).toBeVisible();
+  const cards = page.locator("main .trade-scallops");
+  await expect(cards).toHaveCount(4);
+  for (const card of await cards.all()) {
+    await expect(card).toHaveCSS("background-image",/radial-gradient.*radial-gradient/);
+  }
+  await page.emulateMedia({forcedColors:"active"});
+  await expect(cards.first()).toHaveCSS("background-image","none");
+  await page.emulateMedia({forcedColors:"none"});
+  await expect(page.getByText("Revised · v2")).toBeVisible();
   await page.getByLabel("As of").fill("2025-04-12");
-  await expect(page.getByText("Revised Â· v2")).toHaveCount(0);
+  await expect(page.getByText("Revised · v2")).toHaveCount(0);
   await page.getByLabel("Country").selectOption("Canada");
   await expect(page.locator("tbody tr")).toHaveCount(4);
   await expect(page.locator("tbody")).toContainText("Unknown");
