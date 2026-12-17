@@ -67,7 +67,7 @@ export function MarketCollection() {
               <div className="collection-value"><strong>{row.symbol.slice(0, -3)} / USD</strong>
                 <span>{amount || "Unavailable"}{amount && row.symbol === "XAUUSD" && " / troy oz"}</span>
               </div>
-              <small><Link prefetch={false} href={sourcePath(row.symbol)}>{row.provider}</Link> · {row.kind}</small>
+              <small><Link prefetch={false} href={sourcePath(row.symbol)}>{quote?.provider ?? row.provider}</Link> · {row.kind}</small>
               {quote && <small>{row.kind === "daily reference" ? "Rate date" : row.kind === "spot" ? "Provider update" : "Trade time"} · <time dateTime={quote.observedAt}>{displayTime(quote.observedAt)}</time></small>}
               {row.lastAttempt && ["empty", "error"].includes(row.lastAttempt.status) && (
                 <small>Latest retrieval {row.lastAttempt.status === "empty" ? "was empty" : "failed"}. {quote && "Showing last saved value."}</small>

@@ -12,9 +12,22 @@ export const outlets = [
   ["NPR","https://feeds.npr.org/1006/rss.xml","npr.org"],
 ];
 
+// Decode only predefined XML and numeric references, once, including in CDATA.
+const entities: Record<string, string> = {amp:"&", lt:"<", gt:">", apos:"'", quot:'"'};
+function decode(value: string) {
+  return value.replace(/&(amp|lt|gt|apos|quot|#[0-9]+|#x[0-9a-fA-F]+);/g, (raw, name: string) => {
+    if (!name.startsWith("#")) return entities[name];
+    const point = Number("0" + name.slice(1));
+    return point >= 32 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)
+      ? String.fromCodePoint(point) : raw;
+  });
+}
+
 function safe(value: unknown, hosts: string[]) {
-  if (typeof value !== "string" || !URL.canParse(value)) return;
-  const url = new URL(value);
+  if (typeof value !== "string") return;
+  const decoded = decode(value);
+  if (!URL.canParse(decoded)) return;
+  const url = new URL(decoded);
   if (url.protocol !== "https:" || url.username || url.password || url.port ||
     !hosts.some(host => url.hostname === host || url.hostname.endsWith("." + host))) return;
   return url.href;
@@ -36,6 +49,6 @@ export function headlines(xml: string, [source,,...hosts]: string[]) {
       return safe(entry["@_url"], hosts);
     }).find(Boolean);
     return [{source, url, date, image,
-      title:item.title.replaceAll("&amp;", "&").replaceAll("&#39;", "'").replaceAll("&quot;", '"').slice(0,260)}];
+      title:decode(item.title).slice(0,260)}];
   }).slice(0,6);
 }

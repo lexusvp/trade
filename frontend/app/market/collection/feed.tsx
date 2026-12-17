@@ -39,7 +39,7 @@ function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () 
       <span aria-hidden="true" className={styles.avatar} data-symbol={symbol}>{icons[symbol] ?? symbol.slice(0,2)}</span>
       <div>
         <h2 id={symbol + "-title"}>{symbol.slice(0,-3)} / USD</h2>
-        <p>{provider} · {kind}</p>
+        <p>{observation?.provider ?? provider} · {kind}</p>
       </div>
       {chartPairs.some(p => p.symbol === symbol) && <Link className="ml-auto underline" href={"/evidence/"+symbol.toLowerCase()} prefetch={false} aria-label={"Chart for "+symbol}>Chart</Link>}
     </div>
