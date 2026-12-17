@@ -4,6 +4,8 @@ export const siteLinks = [
   { path: "/", label: "Overview", access: "public" },
   { path: "/workspace", label: "Review demo", access: "public" },
   { path: "/research", label: "AI research", access: "public" },
+  { path: "/finance-research-plus", label: "Finance Research+", access: "public" },
+  { path: "/finance-research-plus/articles", label: "Financial Articles", access: "public" },
   { path: "/approvals", label: "Transaction plans", access: "user" },
   { path: "/dashboard", label: "Portfolio", access: "user" },
   { path: "/account", label: "Account", access: "user" },
@@ -12,6 +14,7 @@ export const siteLinks = [
 export function canOpen(access: { role: AccessRole; needsSetup?: boolean }, path: string) {
   const link = siteLinks.find(item => item.path === path);
   if (!link) return false;
+  if (path.startsWith("/finance-research-plus") && process.env.FINANCE_RESEARCH_PILOT !== "1") return false;
   if (link.access === "public") return true;
   return access.role === "user" && (!access.needsSetup || link.path === "/account");
 }
