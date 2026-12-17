@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Heart, Link2, Newspaper } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -15,14 +16,14 @@ function NewsImage({src}: {src?:string}) {
   const [loaded,setLoaded] = useState(false);
 
   return <div className="relative mb-3 aspect-video w-full overflow-hidden rounded-xl bg-[var(--card-surface)]">
-    <img src={imageFallback} alt="" aria-hidden="true"
+    <Image fill unoptimized src={imageFallback} alt="" aria-hidden="true"
       className="absolute inset-0 h-full w-full object-cover"/>
     {src && !failed && (
       // eslint-disable-next-line @next/next/no-img-element -- Publisher thumbnails load directly, without proxying.
       <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer"
         onLoad={()=>setLoaded(true)}
         onError={()=>setFailed(true)}
-        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}/>
+        className={`absolute inset-0 h-full w-full object-cover motion-safe:transition-opacity motion-safe:duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}/>
     )}
   </div>;
 }
