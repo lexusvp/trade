@@ -1,0 +1,114 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Bookmark, Download, ExternalLink, Link2, Newspaper, RefreshCw } from "lucide-react";
+import { collectionUrl, displayTime, useCollection, type Series } from "../../market-collection";
+import styles from "./feed.module.css";
+
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 8,
+});
+const storageKey = "trade:collection:bookmarks";
+const icons: Record<string, string> = { XAUUSD: "Au", BTCUSD: "₿", ETHUSD: "Ξ", EURUSD: "€" };
+
+function timestamp(row: Series) {
+  return row.observation ? Date.parse(row.observation.observedAt) : -Infinity;
+}
+
+function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () => void }) {
+  const { symbol, observation, lastAttempt, provider, unit, kind, url } = row;
+  const [copy, setCopy] = useState("");
+  const warning = lastAttempt?.status === "error" || lastAttempt?.status === "empty";
+  async function share() {
+    const href = new URL(window.location.href);
+    href.hash = symbol;
+    try {
+      await navigator.clipboard.writeText(href.href);
+      setCopy("Link copied");
+    } catch {
+      setCopy(href.href);
+    }
+  }
+
+  return <article id={symbol} aria-labelledby={symbol + "-title"} className={styles.card}>
+    <div className={styles.byline}>
+      <span aria-hidden="true" className={styles.avatar} data-symbol={symbol}>{icons[symbol] ?? symbol.slice(0,2)}</span>
+      <div>
+        <h2 id={symbol + "-title"}>{symbol.slice(0,-3)} / USD</h2>
+        <p>{provider} · {kind}</p>
+      </div>
+    </div>
+    <div className={styles.quote}>
+      <div className="text-sm">{observation ? "Last saved value" : "No saved value"}</div>
+      <p>{observation ? usd.format(Number(observation.value)) : "Unavailable"}</p>
+      <div className="text-sm">{unit}</div>
+    </div>
+    {warning && <p className={styles.warning}>
+      Latest retrieval {lastAttempt.status === "error" ? "failed" : "returned no data"}.{observation && " Showing the last saved value."}
+    </p>}
+    <div className={styles.times}>
+      {observation && <p>Observed <time dateTime={observation.observedAt}>{displayTime(observation.observedAt)}</time></p>}
+      {lastAttempt && <p>Last attempt <time dateTime={lastAttempt.retrievedAt}>{displayTime(lastAttempt.retrievedAt)}</time></p>}
+    </div>
+    <div className={styles.actions}>
+      <button onClick={toggle} aria-pressed={saved} aria-label={"Bookmark " + symbol}>
+        <Bookmark size={17} fill={saved ? "currentColor" : "none"} />{saved ? "Saved" : "Save"}
+      </button>
+      <a href={url}><ExternalLink size={17} />Source</a>
+      <button onClick={share}><Link2 size={17} />Copy link</button>
+    </div>
+    {copy && <p aria-live="polite" className="break-all px-5 pb-4 text-sm">{copy}</p>}
+  </article>;
+}
+
+export function CollectionFeed() {
+  const { series, failed, loading, refresh } = useCollection();
+  const [saved, setSaved] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      return Array.isArray(data) ? data.filter(item => typeof item === "string") : [];
+    } catch { return []; }
+  });
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [temporary, setTemporary] = useState(false);
+  const ready = Boolean(series?.length);
+  useEffect(() => {
+    if (ready) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [ready]);
+
+  function toggle(symbol: string) {
+    const next = saved.includes(symbol) ? saved.filter(s => s !== symbol) : [...saved, symbol];
+    setSaved(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); }
+    catch { setTemporary(true); }
+  }
+  const posts = (series ?? []).filter(row => !onlySaved || saved.includes(row.symbol))
+    .sort((a,b) => timestamp(b) - timestamp(a) || a.symbol.localeCompare(b.symbol));
+
+  return <div className={styles.layout}>
+    <div className={styles.sidebar}>
+      <Link href="/research"><ArrowLeft />Research</Link>
+      <h1>Market data collection</h1>
+      <div className={styles.filters}>
+        <button aria-pressed={!onlySaved} onClick={() => setOnlySaved(false)}><Newspaper />Feed</button>
+        <button aria-pressed={onlySaved} onClick={() => setOnlySaved(true)}><Bookmark />Saved</button>
+        <a href={collectionUrl} download="market-collection.json"><Download />Raw JSON</a>
+      </div>
+      <p>Bookmarks follow instruments {temporary ? "for this visit only" : "on this browser"}.</p>
+    </div>
+    <section aria-label="Market updates" className="min-w-0 space-y-4">
+      <div className={styles.toolbar}>
+        <div>
+          <h2>{onlySaved ? "Saved instruments" : "Latest observations"}</h2>
+          <p role="status">{loading ? "Reading storage…" : failed ? "Storage unavailable. " + (ready ? "Showing the previous snapshot." : "Try refreshing.") :
+            !ready ? "No observations collected yet." : "Newest first · Checks storage every minute"}</p>
+        </div>
+        <button disabled={loading} onClick={refresh}><RefreshCw size={16}/> Refresh</button>
+      </div>
+      {ready && !posts.length && <p className="rounded-xl bg-white p-5">Choose Save on a feed post to follow that instrument here.</p>}
+      {posts.map(row => <Post key={row.symbol} row={row} saved={saved.includes(row.symbol)} toggle={() => toggle(row.symbol)} />)}
+    </section>
+  </div>;
+}
