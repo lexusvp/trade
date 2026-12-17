@@ -29,6 +29,7 @@ export default async function EvidencePage({ params }: Props) {
         {sample ? "Synthetic evidence" : "Market quote"} · {sample?.symbol ?? pair?.symbol}
       </p>
       <h1 className="my-4 text-5xl sm:text-6xl" style={{fontFamily:"var(--display)"}}>{sample?.name ?? pair?.label}</h1>
+      <Link className="mr-4 inline-block py-3 underline" href={pair ? "/evidence?pair="+pair.symbol : "/evidence"}>Pair charts</Link>
       {pair && <>
         <Link className="inline-block py-3 underline" href="/market/collection">Market feed</Link>
         {pair.symbol !== "EURUSD" && <PairQuote key={pair.symbol} symbol={pair.symbol} />}

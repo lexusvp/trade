@@ -11,6 +11,8 @@ const clock = (time:number) => new Date(time*1000).toISOString().slice(0,16).rep
 const number = new Intl.NumberFormat("en-US",{maximumFractionDigits:8});
 
 function Plot({bars, line}: {bars:Bar[]; line:boolean}) {
+  const inspect = useRef<(index:number) => void>(() => {});
+  const [announcement, announce] = useState("");
   const host = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState<number>();
   const [reset, setReset] = useState(0);
@@ -44,6 +46,19 @@ function Plot({bars, line}: {bars:Bar[]; line:boolean}) {
     update.current(data.current);
     const count = data.current.length;
     chart.timeScale().setVisibleLogicalRange({from:Math.max(0,count-(node.clientWidth<420?32:70)),to:count+2});
+    inspect.current = index => {
+      const bar = data.current[index];
+      const scale = chart.timeScale();
+      const range = scale.getVisibleLogicalRange();
+      if (range && (index < range.from || index > range.to)) {
+        const width = range.to - range.from;
+        const from = Math.max(0, Math.min(index - width / 2, data.current.length - width));
+        scale.setVisibleLogicalRange({from, to:from+width});
+      }
+      chart.setCrosshairPosition(bar.close, bar.time as UTCTimestamp, prices);
+      setCursor(bar.time);
+      announce(clock(bar.time)+", open "+bar.open+", high "+bar.high+", low "+bar.low+", close "+bar.close+", volume "+bar.volume);
+    };
     chart.subscribeCrosshairMove(event => setCursor(typeof event.time === "number" ? event.time : undefined));
     return () => { chart.remove(); };
   }, [line,precision,reset]);
@@ -58,16 +73,19 @@ function Plot({bars, line}: {bars:Bar[]; line:boolean}) {
       {(["open","high","low","close","volume"] as const).map(key =>
         <div key={key}><dt>{key}</dt><dd>{key==="volume"?number.format(selected.volume):price(selected[key])}</dd></div>)}
     </dl>
+    <p aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>
     <div className={styles.plot} ref={host} tabIndex={0} role="group" aria-label="Price and volume. Use left and right arrows to inspect bars."
       onKeyDown={event => {
-        if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+        if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
         event.preventDefault();
         const next = bars.indexOf(selected)+(event.key==="ArrowLeft"?-1:1);
-        if (bars[next]) setCursor(bars[next].time);
+        const index = event.key === "Home" ? 0 : event.key === "End" ? bars.length-1 : next;
+        if (bars[index]) inspect.current(index);
       }} />
     <div className={styles.legend}>
       <span>Drag to pan · Scroll or pinch to zoom</span>
-      <button onClick={() => {setCursor(undefined); setReset(n => n+1);}}><Scan size={16}/> Reset view</button>
+      <span>Arrow keys inspect bars. Home and End jump to the first and latest.</span>
+      <button onClick={() => {setCursor(undefined); announce("Latest bar selected"); setReset(n => n+1);}}><Scan size={16}/> Reset view</button>
     </div>
   </>;
 }
@@ -76,7 +94,10 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
   const [bars,setBars] = useState<Bar[]>([]);
   const [failed,setFailed] = useState(false);
   const [retry,setRetry] = useState(0);
+  const [paused,setPaused] = useState(false);
+  const [table,setTable] = useState(false);
   useEffect(() => {
+    if (paused) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function load() {
@@ -94,10 +115,26 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
     }
     void load();
     return () => {controller.abort();clearTimeout(timer);};
-  },[symbol,interval,retry]);
+  },[symbol,interval,retry,paused]);
   return <>
-    {failed && <p className={styles.warning}>History unavailable. {bars.length>0 && "Showing previous bars."} <button onClick={()=>setRetry(n=>n+1)}>Retry</button></p>}
-    {bars.length ? <Plot bars={bars} line={line}/> : !failed && <p className="py-8">Loading chart…</p>}
+    {failed && <p className={styles.warning}>History unavailable. {bars.length>0 && "Showing previous bars."} <button onClick={()=>{setPaused(false);setRetry(n=>n+1);}}>Retry</button></p>}
+    {bars.length > 0 && <>
+      <div className={styles.tools}>
+        <button aria-pressed={table} onClick={()=>setTable(!table)}>{table ? "Show chart" : "Data table"}</button>
+        <button onClick={()=>setPaused(!paused)}>{paused ? "Resume updates" : "Pause updates"}</button>
+      </div>
+      {table && <div className={styles.table} role="region" aria-label="Scrollable bar history" tabIndex={0}>
+        <table>
+          <caption>{symbol} / {interval} / USD prices / Volume in {symbol.slice(0,-3)} / Newest first</caption>
+          <thead><tr>{["Start (UTC)","Open","High","Low","Close","Volume"].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+          <tbody>{bars.slice().reverse().map(b=><tr key={b.time}>
+            <th scope="row">{clock(b.time).slice(0,16)}</th>
+            {[b.open,b.high,b.low,b.close,b.volume].map((value,i)=><td key={i}>{number.format(value)}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>}
+    </>}
+    {bars.length ? !table && <Plot bars={bars} line={line}/> : !failed && <p className="py-8">Loading chart…</p>}
   </>;
 }
 
@@ -108,12 +145,12 @@ export function PriceChart({symbol}:{symbol:string}) {
     <div className={styles.controls}>
       <div>{intervals.map(i=><button key={i} aria-pressed={interval===i} onClick={()=>setInterval(i)}>{i}</button>)}</div>
       <div>
-        <button aria-label="Candlesticks" title="Candlesticks" aria-pressed={!line} onClick={()=>setLine(false)}><CandlestickChart size={19}/></button>
-        <button aria-label="Line chart" title="Line chart" aria-pressed={line} onClick={()=>setLine(true)}><ChartLine size={19}/></button>
+        <button aria-label="Candlesticks" title="Candlesticks" aria-pressed={!line} onClick={()=>setLine(false)}><CandlestickChart size={18}/> Candlesticks</button>
+        <button aria-label="Line chart" title="Line chart" aria-pressed={line} onClick={()=>setLine(true)}><ChartLine size={18}/> Line</button>
       </div>
     </div>
     <History key={symbol+interval} symbol={symbol} interval={interval} line={line}/>
-    <p className={styles.note}>Binance.US · USD · Refreshes every minute. The latest bar may still change.</p>
+    <p className={styles.note}>Binance.US · USD · One-minute updates when enabled. The latest bar may still change.</p>
     <a className={styles.note} href="https://www.tradingview.com/">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.</a>
   </section>;
 }

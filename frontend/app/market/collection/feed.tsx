@@ -102,6 +102,7 @@ export function CollectionFeed() {
     <div className={styles.sidebar}>
       <Link href="/research"><ArrowLeft />Research</Link>
       <h1>Market data collection</h1>
+      <Link className="mb-2 px-3 underline" href="/evidence">Pair charts</Link>
       <div className={styles.filters}>
         <button aria-pressed={!onlySaved} onClick={() => setOnlySaved(false)}><Newspaper />Feed</button>
         <button aria-pressed={onlySaved} onClick={() => setOnlySaved(true)}><Bookmark />Saved</button>
