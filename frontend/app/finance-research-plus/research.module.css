@@ -14,10 +14,16 @@
 .filters input,.filters select,.filters button { min-height:44px; padding:8px; min-width:0; width:100%; background:white; border:1px solid #82978a; border-radius:8px; font-size:16px; font-weight:400; }
 .filters button { background:#244d37; color:white; padding-inline:18px; width:auto; }
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr)); gap:16px; margin-top:12px; }
-.panel,.summary { padding:clamp(16px,2.5vw,30px); border:1px solid var(--line); border-radius:16px; background:white; }
+.panel,.summary { padding:clamp(16px,2.5vw,30px); border:1px solid var(--line); border-radius:16px; background-color:white; }
 .panel { margin-top:22px; display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .panel p { max-width:74ch; }
-.summary { background:linear-gradient(130deg,#fff,#eff7ee); }
+.summary {
+  --card-surface: #f7fcf8;
+  --scallop: #d9ecdf;
+  --scallop-wash: linear-gradient(110deg, #ffffffed 10%, #ffffff99 65%, #ffffff22);
+  background-color: var(--card-surface);
+}
+@media (forced-colors:active) { .main .summary { background-image:none; } }
 .summary h3 { font-weight:600; margin:4px 0 14px; }
 .summary strong { display:block; font-size:clamp(24px,2.6vw,32px); color:#204d36; font-variant-numeric:tabular-nums; }
 .summary label { display:flex; align-items:center; min-height:44px; gap:10px; margin-top:10px; }
