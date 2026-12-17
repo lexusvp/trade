@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Pause, Play, RefreshCw } from "lucide-react";
+import { Skeleton } from "./ui-skeleton";
 import { cryptoPairs, cryptoTickerPairs, gold, goldAuctions, nasdaqSource, quoteSources, usStocks, type SpotInstrument, type SpotQuote, type SpotSnapshot } from "@/lib/spot-prices";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -41,7 +42,7 @@ function PriceCell({ instrument, feed, quote, status }: {
         <span>{feed === "gold" || feed === "crypto" ? (
           <Link prefetch={false} className="underline underline-offset-4" href={"/evidence/" + instrument.symbol.toLowerCase()}>{instrument.label}</Link>
         ) : feed === "stocks" ? instrument.symbol + " · " + instrument.label : instrument.label}</span>
-        <strong>{quote ? quotePrice(quote) : status === "Loading…" ? <><span className="skeleton skeleton-value" aria-hidden="true" /><span className="sr-only">Loading price</span></> : status}</strong>
+        <strong>{quote ? quotePrice(quote) : status === "Loading…" ? <><Skeleton variant="value" /><span className="sr-only">Loading price</span></> : status}</strong>
       </div>
       <div className="spot-time">
         <a href={source.href}>{source.name}</a>
