@@ -27,7 +27,11 @@ type PendingPlan = {
     decided_at: string;
   } | null;
 };
-type QueuePage = { plans: PendingPlan[]; total: number };
+type QueuePage = {
+  plans: PendingPlan[];
+  total: number;
+  next_cursor: string | null;
+};
 
 async function fetchQueue(
   workspaceId: string,
@@ -35,17 +39,89 @@ async function fetchQueue(
   status: string
 ) {
   const origin = backendOrigin().origin;
-  const response = await fetch(
-    `${origin}/api/v1/workspaces/${encodeURIComponent(workspaceId)}/plans?status=${status}`,
-    {
-      headers: session ? { Cookie: `trade_web_session=${session}` } : {},
-      cache: "no-store",
-      redirect: "error",
-    }
-  );
-  if (response.status === 401 || response.status === 404) return null;
-  if (!response.ok) return null;
-  return (await response.json()) as QueuePage;
+
+  // A status-filtered queue can change while cursor pagination is in flight.
+  // A stable total alone is insufficient: one plan can leave the first page
+  // while a newly submitted plan sorts ahead of the cursor, keeping the total
+  // unchanged but leaving the assembled membership stale.
+  async function readCompletePass(): Promise<
+    | { kind: "complete"; plans: PendingPlan[]; total: number }
+    | { kind: "retry" }
+    | { kind: "unavailable" }
+  > {
+    const plans: PendingPlan[] = [];
+    const seenPlanIds = new Set<string>();
+    const seenCursors = new Set<string>();
+    let cursor: string | null = null;
+    let total: number | null = null;
+
+    do {
+      const query = new URLSearchParams({ status, limit: "100" });
+      if (cursor) query.set("cursor", cursor);
+      const response = await fetch(
+        origin + "/api/v1/workspaces/" + encodeURIComponent(workspaceId) + "/plans?" + query.toString(),
+        {
+          headers: session ? { Cookie: "trade_web_session=" + session } : {},
+          cache: "no-store",
+          redirect: "error",
+        }
+      );
+      if (response.status === 401 || response.status === 404 || !response.ok) {
+        return { kind: "unavailable" };
+      }
+      const page = (await response.json()) as QueuePage;
+      if (
+        !Number.isFinite(page.total) ||
+        !Array.isArray(page.plans) ||
+        (page.next_cursor !== null && typeof page.next_cursor !== "string")
+      ) {
+        return { kind: "unavailable" };
+      }
+
+      if (total !== null && page.total !== total) return { kind: "retry" };
+      total = page.total;
+      for (const plan of page.plans) {
+        if (!seenPlanIds.has(plan.plan_id)) {
+          seenPlanIds.add(plan.plan_id);
+          plans.push(plan);
+        }
+      }
+      cursor = page.next_cursor ?? null;
+      if (cursor) {
+        if (seenCursors.has(cursor)) return { kind: "retry" };
+        seenCursors.add(cursor);
+      }
+    } while (cursor);
+
+    if (total === null || plans.length !== total) return { kind: "retry" };
+    return { kind: "complete", plans, total };
+  }
+
+  // Require two consecutive full traversals to agree on both total and
+  // membership. Retry boundedly when the queue changes between pages/passes.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const first = await readCompletePass();
+    if (first.kind === "unavailable") return null;
+    if (first.kind === "retry") continue;
+
+    const second = await readCompletePass();
+    if (second.kind === "unavailable") return null;
+    if (second.kind === "retry") continue;
+
+    const firstIds = first.plans.map(plan => plan.plan_id).sort();
+    const secondIds = second.plans.map(plan => plan.plan_id).sort();
+    const sameMembership =
+      first.total === second.total &&
+      firstIds.length === secondIds.length &&
+      firstIds.every((id, index) => id === secondIds[index]);
+
+    if (sameMembership) return second;
+  }
+
+  // Without a backend snapshot token, a continuously changing queue cannot
+  // be proven complete. Ask the reviewer to refresh instead of showing a
+  // potentially stale or incomplete list as authoritative.
+  return { kind: "changed" as const };
 }
 
 export default async function ReviewsPage({
@@ -68,6 +144,7 @@ export default async function ReviewsPage({
     return notFound();
   }
 
+  const queueTotal = "kind" in queue ? null : queue.total;
   const isDecided = status === "decided";
   const emptyMessage = isDecided
     ? "No decided plans."
@@ -82,11 +159,22 @@ export default async function ReviewsPage({
         <div className="eyebrow"><span className="short-rule" /> Team workspace</div>
         <h1>{heading}</h1>
         <p className="intro">
-          {queue.total} plan{queue.total !== 1 ? "s" : ""} {isDecided ? "decided" : "awaiting review"} in this workspace.
+          {queueTotal === null
+            ? "The queue is changing. Refresh to load the latest results."
+            : `${queueTotal} plan${queueTotal !== 1 ? "s" : ""} ${isDecided ? "decided" : "awaiting review"} in this workspace.`}
         </p>
+        <nav aria-label="Review queue views" className="page-shortcuts">
+          <a className={!isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=pending`}>Awaiting review</a>
+          <a className={isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=decided`}>Decided</a>
+        </nav>
       </header>
       <section className="plan-queue feed-stream" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
-        {queue.plans.length === 0 ? (
+        {"kind" in queue && queue.kind === "changed" ? (
+          <div role="status" className="queue-empty">
+            The review queue changed while it was loading. Refresh this page to see the latest queue.
+            {" "}<a href={"/workspaces/" + encodeURIComponent(workspace_id) + "/reviews?status=" + encodeURIComponent(status)}>Refresh queue</a>
+          </div>
+        ) : queue.plans.length === 0 ? (
           <p className="queue-empty">{emptyMessage}</p>
         ) : (
           <ul className="queue-list">
