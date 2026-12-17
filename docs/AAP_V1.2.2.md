@@ -8,7 +8,7 @@
 **Baseline:** AAP V1.2.1 (historical: V1.2, V1.1, V1.0)  
 **Review input:** Review records in §16.6 (attribution unverified; provenance entries incomplete)
 
-**Working revision:** V1.2.2 draft 8 (17 December 2026 UTC). See §16.5 for the change history.
+**Working revision:** V1.2.2 draft 9 (17 December 2026 UTC). See §16.5 for the change history.
 
 V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.6 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
 
@@ -100,7 +100,7 @@ A newer timestamp alone MUST NOT automatically override a formally authoritative
 | P4 — Mutable location | Location that may change | Branch URL, latest-document URL, mutable webpage |
 | P5 — Unverified reference | Destination or persistence not established | Unchecked link, unresolved external reference |
 
-P1 and P2 SHOULD be preferred. P3 MAY be used when its identifier is stable and the hosting system provides suitable retention. P4 MUST be supplemented by revision, retrieval date, archived evidence, or another suitable means of identifying intended content when material claims depend on it. P5 MUST NOT be presented as verified evidence. A URL's existence does not establish the authenticity, authority, or correctness of its content.
+P1 and P2 SHOULD be preferred. P3 MAY be used when its identifier is stable and the hosting system provides suitable retention. P4 MUST be supplemented by revision, retrieval date, archived evidence, or another suitable means of identifying intended content when material claims depend on it. A P5 reference MUST NOT be marked as verified evidence or used to support a VERIFIED claim at any level. It MAY be recorded as an unverified lead outside the claim’s supporting evidence. A URL's existence does not establish the authenticity, authority, or correctness of its content.
 
 #### 5.3.3 Source authority representation
 
@@ -169,7 +169,7 @@ Records SHOULD identify the execution or verification actor and applicable evide
 | INFERRED | Derived from available information rather than directly observed |
 | DISPUTED | Materially challenged or contradicted by identified evidence |
 
-At every level, including L1, each VERIFIED claim MUST have at least one supporting item in `evidence`. The item or its referenced record MUST identify the verification process applied to that claim. The classification does not independently establish that evidence is authentic, complete, or sufficient for every possible use.
+At every level, including L1, each VERIFIED claim MUST have at least one supporting item in `evidence`. The item or its referenced record MUST identify the verification process applied to that claim. The classification does not independently establish that evidence is authentic, complete, or sufficient for every possible use. Every reference used to support a VERIFIED claim MUST meet §5.3.2. Including eligible evidence alongside P5 support does not cure the violation.
 
 ### 6.2 Artifact lifecycle states
 
@@ -418,9 +418,9 @@ SKIP and DEFERRED describe a subsequent action that the owner declines or postpo
 | VAL-02 | Semantic completeness | Required title, description, and type are populated | Annotation record |
 | VAL-03 | Source identification and authority | The source has `reference`, `persistence_class` and `authority`. Require `authority_declaration_ref` when authority rules are recorded separately or authority is AUTHORITATIVE, and verify the designation per §5.3.3 | Source reference and applicable authority record |
 | VAL-04 | Reference resolution | Target resolves to the intended artifact or is explicitly marked unresolved | Link check or manual verification record |
-| VAL-05 | Persistence classification | Every required reference object has a P1–P5 classification | Reference metadata |
+| VAL-05 | Persistence classification. Reject a P5 evidence item with `verification_status` set to VERIFIED. Check use as claim support separately under VAL-07 | Every required reference object has a P1–P5 classification. Reject a P5 evidence item with `verification_status` set to VERIFIED. Check use as claim support separately under VAL-07 | Reference metadata |
 | VAL-06 | Revision consistency | Revision-sensitive claims identify the applicable revision | Revision-pinned source |
-| VAL-07 | Claim integrity | Material claims have an appropriate claim classification. For every VERIFIED claim, including at L1, verify that at least one evidence item supports the claim and identifies its verification basis directly or by reference (§6.1) | Claim record and supporting evidence |
+| VAL-07 | Claim integrity | Material claims have an appropriate claim classification. For every VERIFIED claim, including at L1, verify that at least one evidence item supports the claim and identifies its verification basis directly or by reference (§6.1). Fail if any supporting reference has `persistence_class` P5, regardless of its verification status or other support | Claim record and supporting evidence |
 | VAL-08 | Evidence traceability | L2/L3 records and L1 records with VERIFIED claims or other verification requirements have at least one evidence item. All supplied evidence items (including L1) include `artifact_ref` and `applicable_revision` (or a justified `"not_applicable"`) and link to the applicable artifact and revision | Evidence records |
 | VAL-09 | Provenance completeness | The mandatory provenance members of §5.4.1 for the evidence type and level are recorded | Provenance metadata |
 | VAL-10 | Status validity | Lifecycle and outcome tokens use declared vocabularies; `BLOCKED` is not used as a lifecycle state | Validated status fields |
@@ -442,9 +442,9 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 - VAL-02: missing title (TC-02N1), missing description (TC-02N2), missing type (TC-02N3)
 - VAL-03: missing source (TC-03N1); source not a reference object (TC-03N2); source missing `authority` (TC-03N3); AUTHORITATIVE source without `authority_declaration_ref` (TC-03N4), SECONDARY source missing that reference under separately recorded rules (TC-03N5), cited policy omitting the claimed AUTHORITATIVE designation (TC-03N6)
 - VAL-04: unresolved mandatory reference presented as resolved (TC-04N)
-- VAL-05: `source` missing `persistence_class` (TC-05N1); evidence item missing `persistence_class` (TC-05N2); validation_refs item missing `persistence_class` (TC-05N3); conformance_assessment_ref missing `persistence_class` (TC-05N4), gate_ref missing `persistence_class` (TC-05N5)
+- VAL-05: `source` missing `persistence_class` (TC-05N1); evidence item missing `persistence_class` (TC-05N2); validation_refs item missing `persistence_class` (TC-05N3); conformance_assessment_ref missing `persistence_class` (TC-05N4), gate_ref missing `persistence_class` (TC-05N5), P5 evidence marked VERIFIED (TC-05N6)
 - VAL-06: revision-sensitive claim without revision (TC-06N)
-- VAL-07: material claim without `claim_status` (TC-07N), L1 VERIFIED claim with omitted evidence (TC-07N1), empty evidence array (TC-07N2), unrelated evidence only (TC-07N3), supporting evidence without an identified verification basis (TC-07N4)
+- VAL-07: material claim without `claim_status` (TC-07N), L1 VERIFIED claim with omitted evidence (TC-07N1), empty evidence array (TC-07N2), unrelated evidence only (TC-07N3), supporting evidence without an identified verification basis (TC-07N4), VERIFIED claim supported solely by P5 evidence (TC-07N5), VERIFIED claim citing both eligible and P5 evidence as support (TC-07N6)
 - VAL-08: L2/L3 record without evidence (TC-08N1); evidence item missing `artifact_ref` (TC-08N2); evidence item missing `applicable_revision` (TC-08N3), L1 VERIFIED record with no evidence items (TC-08N4)
 - VAL-09: For L2 and L3, omit `origin` (TC-09N1), `collected_at` (TC-09N2), `method` (TC-09N3), or `actor` (TC-09N4) individually. At any level, omit `verification_status` from an evidence item (TC-09N5).
 - VAL-10: unrecognized lifecycle token (TC-10N1); unrecognized outcome token (TC-10N2); `BLOCKED` used as a lifecycle state (TC-10N3)
@@ -470,6 +470,8 @@ For TC-11P and TC-11N5 test both orders of each pair below at each level. Accept
 | Two justified NOT_APPLICABLE | NOT_APPLICABLE |
 | PASS + missing result | BLOCKED |
 
+Run TC-07N5 and TC-07N6 at L1, L2 and L3. Keep the evidence metadata complete and mark the P5 item UNVERIFIED so that VAL-05 passes. Expect VAL-07 to fail in both cases. For TC-05N6 mark the P5 item VERIFIED without making a VERIFIED claim to isolate the item-level failure.
+
 Run the decision cases at all three levels. For TC-16N4 and TC-16N5 remove one required member per run and append its name to the case ID in the execution report. For TC-16P use the L3 subject in §7.3 and supply a matching assessment explicitly reporting PASS. For TC-16N13–N15 change only the indicated reference member. For TC-16N16–N17 leave the reference unchanged and change only the underlying assessment’s subject or revision.
 
 For TC-16N18 through TC-16N21 keep the §7.3 gate and decision at PASS and vary only the assessment results. Expect VAL-16 to fail in each case. TC-16N5.assessment_result covers omission from the reference. Separately verify that matching BLOCKED results and an inaccessible assessment each produce BLOCKED and prevent acceptance.
@@ -480,9 +482,9 @@ For TC-16N18 through TC-16N21 keep the §7.3 gate and decision at PASS and vary 
 | VAL-02 | TC-02P complete record accepted | TC-02N1, TC-02N2, TC-02N3 |
 | VAL-03 | TC-03P accept a SECONDARY source with the required policy reference and an AUTHORITATIVE source explicitly listed in its policy | TC-03N1, TC-03N2, TC-03N3, TC-03N4, TC-03N5, TC-03N6 |
 | VAL-04 | TC-04P resolved target accepted | TC-04N |
-| VAL-05 | TC-05P classified references accepted | TC-05N1, TC-05N2, TC-05N3, TC-05N4, TC-05N5 |
+| VAL-05 | TC-05P accept correctly classified references including a P5 lead outside verified evidence | TC-05N1, TC-05N2, TC-05N3, TC-05N4, TC-05N5, TC-05N6 |
 | VAL-06 | TC-06P revision-pinned claim accepted | TC-06N |
-| VAL-07 | TC-07P accept an L1 VERIFIED claim with supporting evidence and a verification basis, and an L1 UNVERIFIED claim without evidence when verification is optional | TC-07N, TC-07N1, TC-07N2, TC-07N3, TC-07N4 |
+| VAL-07 | TC-07P accept an L1 VERIFIED claim with eligible P1–P4 supporting evidence and a verification basis, and an L1 UNVERIFIED claim without evidence when verification is optional | TC-07N, TC-07N1, TC-07N2, TC-07N3, TC-07N4, TC-07N5, TC-07N6 |
 | VAL-08 | TC-08P linked evidence accepted | TC-08N1, TC-08N2, TC-08N3, TC-08N4 |
 | VAL-09 | TC-09P accept the minimum provenance for each level (§5.4.1), including an L1 evidence item without `origin`, `collected_at`, `method`, or `actor` | TC-09N1, TC-09N2, TC-09N3, TC-09N4, TC-09N5 |
 | VAL-10 | TC-10P valid tokens accepted | TC-10N1, TC-10N2, TC-10N3 |
@@ -580,6 +582,8 @@ Draft 6 updates [draft 5](https://github.com/vitrixLab/trade/blob/2120525cd49a21
 Draft 7 extends the [draft 6](https://github.com/vitrixLab/trade/blob/fb0ce0a7488398e8f2242ea925ab07e815004cd4/docs/AAP_V1.2.2.md) criterion requirement to all decision outcomes at every level following [review 6383672750](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383672750).
 
 Draft 8 clarifies the [draft 7](https://github.com/vitrixLab/trade/blob/bb3b9eaa83c284f9ece3082aa89ae7e3616b8d55/docs/AAP_V1.2.2.md) evidence requirement for VERIFIED claims at L1 following [review 6383770964](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383770964).
+
+Draft 9 clarifies the [draft 8](https://github.com/vitrixLab/trade/blob/d9c7ebf9b3c715240a223ecd7dfb06d2776dfd9b/docs/AAP_V1.2.2.md) restrictions on P5 evidence following [review 6383894618](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383894618).
 
 | V1.2.1 review finding | V1.2.2 disposition |
 |---|---|
