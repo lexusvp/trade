@@ -58,12 +58,14 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
             <div className="eyebrow"><span className="short-rule" /> Team workspace demo</div>
             <h1 id="workspace-title">Research <em>workspace</em></h1>
             <p className="intro">Follow a sample plan from dated evidence to a reviewer’s decision.</p>
-            <div className="entry-actions">
+            <nav className="entry-actions page-shortcuts" aria-label="Quick links">
               <Link href="/workspace?status=pending" className="primary-action">
                 Open review queue <ArrowRight size={17} aria-hidden="true" />
               </Link>
               <a href="#spot-heading" className="quiet-link">Market prices</a>
-            </div>
+              <a href="#list-title" className="quiet-link">Review list</a>
+              <Link href="/api-tester" className="quiet-link">API tester</Link>
+            </nav>
           </div>
           <EvidenceCard evidence={demoPlans[0].evidence} />
         </section>
@@ -89,7 +91,7 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
         </section>
         <section className="record-list" aria-labelledby="list-title">
           <div className="list-heading">
-            <h2 id="list-title">Review list</h2>
+            <h2 id="list-title" tabIndex={-1}>Review list</h2>
             <span>{remaining.length} to review</span>
           </div>
           <ul>

@@ -2,10 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import { ArrowRight, Braces, ChartPie, ClipboardList, FlaskConical, LayoutGrid, ListChecks, LockKeyhole } from "lucide-react";
 import { GoogleSignIn } from "./google-sign-in";
 import { withDestination } from "@/lib/access";
 import { notifyAccessChange } from "../session-refresh";
+
+const shortcuts = [
+  { href: "/dashboard", label: "Portfolio", icon: ChartPie },
+  { href: "/approvals", label: "Transaction plans", icon: ClipboardList },
+  { href: "/research", label: "AI research", icon: FlaskConical },
+  { href: "/workspace", label: "Public review demo", icon: ListChecks },
+  { href: "/api-tester", label: "API tester", icon: Braces },
+  { href: "/", label: "Overview", icon: LayoutGrid },
+];
 
 type Workspace = { workspace_id: string; name: string; role: string };
 type Account = { email: string; display_name: string | null; workspaces: Workspace[] };
@@ -96,6 +105,7 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
   }
 
   const account = view.kind === "member" ? view.account : null;
+  const signOut = <button type="button" className="quiet-link" disabled={busy} onClick={() => void submit("logout")}>Sign out</button>;
   return <>
     <div className="eyebrow"><span className="short-rule" /> Your account</div>
     <h1>{account ? account.display_name ? "Your workspace" : "Set up your workspace" : "Sign in to Trade Analysis"}</h1>
@@ -130,16 +140,33 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
         <label htmlFor="workspace-name">Workspace name</label>
         <input id="workspace-name" name="workspace_name" placeholder="e.g. Magnolia Research" maxLength={80} required pattern=".*\S.*" />
         <button className="primary-action" disabled={busy}>Create workspace <ArrowRight size={16} aria-hidden="true" /></button>
-      </form> : <div className="account-card">
-        <h2>Welcome, {account.display_name}</h2>
-        {account.workspaces.map(w => <div key={w.workspace_id} className="account-membership">
-          <LockKeyhole size={18} aria-hidden="true" /><strong>{w.name}</strong><span>{w.role}</span>
-        </div>)}
-        {account.workspaces.length === 0 && <p>You have no active workspace memberships.</p>}
+      </form> : <div className="account-sections">
+        <nav className="account-card account-shortcuts" aria-labelledby="quick-links-title">
+          <h2 id="quick-links-title">Quick links</h2>
+          <ul>
+            {shortcuts.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <Link href={href}>
+                  <Icon size={19} aria-hidden="true" />
+                  {label}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="account-card">
+          <h2>Welcome, {account.display_name}</h2>
+          {account.workspaces.map(w => <div key={w.workspace_id} className="account-membership">
+            <LockKeyhole size={18} aria-hidden="true" /><strong>{w.name}</strong><span>{w.role}</span>
+          </div>)}
+          {account.workspaces.length === 0 && <p>You have no active workspace memberships.</p>}
+          {signOut}
+        </div>
       </div>}
-      <button type="button" className="quiet-link" disabled={busy} onClick={() => void submit("logout")}>Sign out</button>
+      {account.display_name === null && signOut}
     </>}
     {error && <p className="account-feedback" role="alert">{error}</p>}
-    <Link href="/workspace" className="account-demo-link">Explore the public review demo <ArrowRight size={15} aria-hidden="true" /></Link>
+    {(!account || account.display_name === null) && <Link href="/workspace" className="account-demo-link">Explore the public review demo <ArrowRight size={15} aria-hidden="true" /></Link>}
   </>;
 }

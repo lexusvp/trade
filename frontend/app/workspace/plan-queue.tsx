@@ -158,7 +158,7 @@ export function PlanQueue({ filter, selectedId }: { filter: QueueFilter; selecte
   return (
     <>
       <div className="queue-toolbar">
-        <nav className="queue-filters" aria-label="Filter plans">
+        <nav id="plan-filters" tabIndex={-1} className="queue-filters" aria-label="Filter plans">
           {filters.map(([key, label]) => (
             <Link key={key} href={queueUrl(key)} scroll={false} aria-current={filter === key ? "page" : undefined}>
               {label} <span>{rows.filter(row => inQueue(key, planStatus(row.progress))).length}</span>

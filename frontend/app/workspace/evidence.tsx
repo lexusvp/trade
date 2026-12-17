@@ -1,4 +1,5 @@
-import { ArrowUpRight, Layers } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Layers } from "lucide-react";
+import Link from "next/link";
 import { formatDemoTime, type DemoPlan } from "@/lib/demo-plans";
 
 export function EvidenceCard({ evidence }: { evidence: DemoPlan["evidence"] }) {
@@ -11,7 +12,11 @@ export function EvidenceCard({ evidence }: { evidence: DemoPlan["evidence"] }) {
       ))}</dl>
       <footer>
         <time dateTime={evidence.observedAt}>{formatDemoTime(evidence.observedAt)}</time>
-        <a href={evidence.href}>{evidence.source} <ArrowUpRight size={14} aria-hidden="true" /></a>
+        {evidence.href === "/api-tester" ? (
+          <Link href={evidence.href}>{evidence.source} · API tester <ArrowRight size={14} aria-hidden="true" /></Link>
+        ) : (
+          <a href={evidence.href}>{evidence.source} <ArrowUpRight size={14} aria-hidden="true" /></a>
+        )}
       </footer>
     </section>
   );

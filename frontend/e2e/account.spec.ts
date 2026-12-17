@@ -33,6 +33,7 @@ test("a Google user creates one workspace, signs out, and returns to it", async 
   const google = page.getByRole("button", { name: "Use test Google account" });
   await google.click();
   await page.getByLabel("Your name").fill("Sam");
+  await expect(page.getByRole("navigation", { name: "Quick links" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Portfolio" })).toHaveCount(0);
   await page.getByLabel("Workspace name").fill("Magnolia Research");
   await page.getByRole("button", { name: "Create workspace" }).click();
@@ -97,4 +98,34 @@ test("the local admin logs in without Google and returns to the same owned works
   await login.click();
   await expect(page.getByText("Admin test workspace", { exact: true })).toBeVisible();
   expect((await (await page.request.get("/api/v1/auth/session")).json()).workspaces).toEqual(session.workspaces);
+});
+
+test("account quick links support narrow screens and keyboard navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/account");
+  const form = page.getByRole("form", { name: "Local test account" });
+  const shortcuts = page.getByRole("navigation", { name: "Quick links" });
+  await form.getByLabel("Username").fill("admin");
+  await expect(shortcuts).toHaveCount(0);
+  await form.getByLabel("Password").fill("admin");
+  await form.getByRole("button").click();
+  await expect(shortcuts).toBeVisible();
+  await expect(shortcuts.getByRole("link")).toHaveCount(6);
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  for (const [label, path] of [
+    ["Portfolio", "/dashboard"], ["Transaction plans", "/approvals"],
+    ["AI research", "/research"], ["Public review demo", "/workspace"],
+    ["API tester", "/api-tester"], ["Overview", "/"],
+  ]) {
+    const link = shortcuts.getByRole("link", { name: label, exact: true });
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute("href", path);
+    expect(await link.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe("none");
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
 });
