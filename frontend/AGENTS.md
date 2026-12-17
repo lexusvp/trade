@@ -8,6 +8,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Money-value cards
+## Financial metric cards
 
-Use the shared `trade-scallops` pattern from `app/globals.css` for money-value cards, including balances, prices, yields and rate summaries. Follow the [original Trade pattern](https://github.com/vitrixLab/trade/commit/ac61929fbc3564ecd52c15061acbb2660bbc96d4). Keep the texture faint behind figures and preserve readable text and direction cues in forced colors.
+Use the shared `trade-scallops` pattern from `app/globals.css` for all financial metric cards, including balances, prices, percentages, basis points, spreads, yields, returns, P&L and comparisons. Follow the [original Trade pattern](https://github.com/vitrixLab/trade/commit/ac61929fbc3564ecd52c15061acbb2660bbc96d4). Keep the texture faint behind figures and preserve readable text and direction cues in forced colors.

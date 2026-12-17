@@ -51,7 +51,7 @@ export function Explorer({catalog,observations}:{catalog:Series[];observations:O
           Compare<span className="sr-only"> {r.institution}</span></label>
       </section>)}
     </div>
-    {hasData && <section className={styles.panel}>
+    {hasData && <section className={`trade-scallops ${styles.panel} ${styles.comparison}`}>
       <h2>Compare levels</h2>
       <p>Bars show the lower bound for ranges and the quoted level for single rates. Scale from 0% to 6%.</p>
       {!selected.length && <p>Select Compare on a series to include it here.</p>}
