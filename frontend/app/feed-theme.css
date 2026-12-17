@@ -34,17 +34,15 @@ main.feed-layout { width: min(970px, 100% - 48px); padding-block: 36px 64px; }
 .feed-stream > * + * { margin-top: 16px; }
 .feed-stream :is(.feed-card, .account-card, .plan-detail, .queue-empty, .queue-row, .source-note),
 .feed-stream > :is(section:not(.feed-metrics), details, dl, .feed-highlight) {
-  background: white;
+  background-color: var(--card-surface, white);
   border: 1px solid var(--feed-border);
   border-radius: 18px;
   box-shadow: var(--feed-shadow);
   padding: clamp(16px, 2.5vw, 24px);
   min-width: 0;
 }
-.feed-stream > .feed-highlight,
-.feed-stream .evidence-card { background: #edf5ef; color: #234833; border-radius: 16px; }
-.feed-stream .evidence-card :is(header, dt, footer, footer a) { color: #234833; border-color: #bfcec4; }
-.feed-stream .evidence-card :focus-visible { outline-color: var(--green); }
+.feed-stream > .feed-highlight { background: #edf5ef; color: #234833; border-radius: 16px; }
+.feed-stream .evidence-card { border-radius: 16px; }
 .feed-stream .evidence-card dd { font-family: inherit; font-weight: 600; font-size: clamp(19px, 3vw, 30px); }
 .feed-stream .note-mat { background: none; padding: 0; border: 0; }
 .feed-stream .source-note { transform: none; }

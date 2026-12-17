@@ -313,27 +313,29 @@ h1 em {
   padding: clamp(22px, 3.8vw, 55px);
 }
 .source-note {
-  background: #fffef9;
   border: 1px solid #d4d7ca;
   padding: clamp(20px, 2.4vw, 36px);
   box-shadow: 3px 4px 0 -1px #f3f4eb, 3px 4px 0 0 #d4d7ca, 0 10px 20px -14px #616b57;
 }
-/* Trade-toned scallop texture for the synthetic-evidence and paper-check cards. */
+/* Keep the Trade scallops strongest at the edge, quieter under the figures. */
 .evidence-card {
-  background-color: #294338;
-  background-image:
-    radial-gradient(circle at 10px 100%, transparent 7px, #718a76 7px, #718a76 8px, transparent 8px),
-    radial-gradient(circle at 10px 0%, transparent 7px, #718a76 7px, #718a76 8px, transparent 8px);
-  background-size: 20px 10px;
-  background-position: 0 0, 10px 0;
+  --card-surface: #294338;
+  --scallop: #718a76;
+  --scallop-wash: linear-gradient(110deg, #294338eb 15%, #294338d1 65%, #2943389e);
 }
-.source-note {
-  background-color: #fffef9;
+.source-note, .paper-check {
+  --card-surface: #fffef9;
+  --scallop: #d5ddcf;
+  --scallop-wash: linear-gradient(110deg, #fffef9e0 15%, #fffef9c7 65%, #fffef94d);
+}
+.evidence-card, .source-note, .paper-check {
+  background-color: var(--card-surface);
   background-image:
-    radial-gradient(circle at 10px 100%, transparent 7px, #d5ddcf 7px, #d5ddcf 8px, transparent 8px),
-    radial-gradient(circle at 10px 0%, transparent 7px, #d5ddcf 7px, #d5ddcf 8px, transparent 8px);
-  background-size: 20px 10px;
-  background-position: 0 0, 10px 0;
+    var(--scallop-wash),
+    radial-gradient(circle at 10px 100%, transparent 7px, var(--scallop) 7px 8px, transparent 8px),
+    radial-gradient(circle at 10px 0%, transparent 7px, var(--scallop) 7px 8px, transparent 8px);
+  background-size: auto, 20px 10px, 20px 10px;
+  background-position: 0 0, 0 0, 10px 0;
 }
 .note-caption {
   font-size: 10px;
@@ -579,7 +581,6 @@ h1 em {
 .brief-title em { color: var(--green); }
 .evidence-card {
   color: #faf9ed;
-  background: #294338;
   border: 1px solid #233d32;
   border-radius: 7px;
   padding: clamp(20px, 3vw, 36px);
@@ -590,11 +591,12 @@ h1 em {
   align-items: center;
 }
 .evidence-card header, .evidence-card footer, .plan-detail-head { justify-content: space-between; gap: 10px; }
-.evidence-card header { color: #d9e5d4; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.evidence-card header { color: #e1e9da; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .evidence-card header span { gap: 7px; }
 .evidence-card h2 { font: 400 clamp(29px, 3.1vw, 44px)/1.05 var(--display); margin: 24px 0 16px; }
+.evidence-card h2 a { text-wrap: balance; }
 .evidence-card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-.evidence-card dt { color: #c6d7c7; font-size: 12px; }
+.evidence-card dt { color: #e1e9da; font-size: 12px; }
 .evidence-card dd { margin-top: 3px; font: 400 clamp(25px, 2.8vw, 37px)/1.2 var(--display); font-variant-numeric: tabular-nums; }
 .evidence-card footer { flex-wrap: wrap; border-top: 1px solid #637e6b; padding-top: 14px; color: #e1e9da; font-size: 11px; }
 .evidence-card footer a { gap: 3px; color: #fbfbed; text-decoration: underline; text-underline-offset: 3px; }
@@ -852,7 +854,7 @@ h1 em {
     z-index: -1;
     inset: 0;
     pointer-events: none;
-    opacity: .42;
+    opacity: .12;
     background: radial-gradient(ellipse at 92% 4%, #ffffffb8, transparent 42%);
     transform: translateZ(12px);
   }

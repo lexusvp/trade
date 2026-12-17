@@ -41,7 +41,7 @@ async function SavedObservation({ symbol }: { symbol: (typeof collectionSymbols)
       {row ? <>
         <p className="mt-1 text-sm text-[var(--muted)]">{quote?.provider ?? row.provider} · {row.kind}</p>
         {quote ? <>
-          <div className="my-5 rounded-xl bg-[#edf5ef] p-5 text-[#234833]">
+          <div className="paper-check my-5 rounded-xl border border-[var(--line)] p-5 text-[#234833]">
             <p className="break-all text-3xl font-semibold tabular-nums">{quote.value}</p>
             <p>{row.unit}</p>
           </div>

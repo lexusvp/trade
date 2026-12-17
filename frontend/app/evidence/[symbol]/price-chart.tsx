@@ -5,6 +5,7 @@ import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries,
 import { CandlestickChart, ChartLine, Scan } from "lucide-react";
 import { intervals, type Bar, type Interval } from "@/lib/chart-data";
 import { ResearchTools } from "./research-tools";
+import { PaperCheck } from "./paper-check";
 import styles from "./chart.module.css";
 
 const green = "#097b63", red = "#c04350";
@@ -126,8 +127,10 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
         <button aria-pressed={table} onClick={()=>setTable(!table)}>{table ? "Show chart" : "Data table"}</button>
         <button onClick={()=>setPaused(!paused)}>{paused ? "Resume updates" : "Pause updates"}</button>
       </div>
-      {paused ? <ResearchTools symbol={symbol} interval={interval} bars={bars} capturedAt={capturedAt}/>
-        : <p className={styles.note}>Pause updates to compare pairs or export a snapshot.</p>}
+      <PaperCheck symbol={symbol} interval={interval}>
+        {paused ? <ResearchTools symbol={symbol} interval={interval} bars={bars} capturedAt={capturedAt}/>
+          : <p className={styles.note}>Pause updates to compare pairs or export a snapshot.</p>}
+      </PaperCheck>
       {table && <div className={styles.table} role="region" aria-label="Scrollable bar history" tabIndex={0}>
         <table>
           <caption>{symbol} / {interval} / USD prices / Volume in {symbol.slice(0,-3)} / Newest first</caption>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { allCryptoPairs } from "@/lib/spot-prices";
+import { formatDemoTime } from "@/lib/demo-plans";
 import type { Bar, Interval } from "@/lib/chart-data";
 import styles from "./chart.module.css";
 
@@ -24,6 +25,7 @@ export function ResearchTools({symbol, interval, bars, capturedAt}:{
     return second && comparison && end(b)*1000 <= Math.min(capturedAt,comparison.capturedAt) ? [[b,second]] : [];
   });
   const missing = bars.slice(1).filter((bar,i)=>bar.time!==end(bars[i])).length;
+  const snapshotTime = new Date(capturedAt).toISOString();
 
   async function compare() {
     setPending(true);
@@ -59,9 +61,13 @@ export function ResearchTools({symbol, interval, bars, capturedAt}:{
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
 
-  return <details className="my-3 rounded-xl border p-3 text-sm">
-    <summary className="cursor-pointer py-2 font-semibold">Compare and export</summary>
-    <p>Paused snapshot · {new Date(capturedAt).toISOString()} · {missing} gaps between bars</p>
+  return <details>
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold">Compare and export</summary>
+    <p className="flex flex-wrap gap-x-2">
+      <strong>Paused snapshot</strong>
+      <time dateTime={snapshotTime}>{formatDemoTime(snapshotTime)}</time>
+      <span>{missing} {missing === 1 ? "gap" : "gaps"} between bars</span>
+    </p>
     <p className="my-2">Compare open-to-close changes for matching completed UTC intervals. Missing bars are excluded.</p>
     <label htmlFor="compare-pair">Compare {symbol} with</label>
     <div className="my-2 flex flex-wrap gap-2">
@@ -73,7 +79,7 @@ export function ResearchTools({symbol, interval, bars, capturedAt}:{
     </div>
     {failed && <p role="alert">Comparison unavailable. Your primary snapshot is unchanged.</p>}
     {comparison && <p aria-live="polite">{matched.length} matching {matched.length === 1 ? "interval" : "intervals"}</p>}
-    {!!matched.length && <div className={styles.table} role="region" aria-label="Comparison results" tabIndex={0}>
+    {!!matched.length && <div className={`${styles.table} ${styles.comparison}`} role="region" aria-label="Comparison results" tabIndex={0}>
       <table>
         <caption>Bar change · {interval} · Binance.US</caption>
         <thead><tr><th scope="col">Start (UTC)</th><th scope="col">{symbol}</th><th scope="col">{other}</th></tr></thead>

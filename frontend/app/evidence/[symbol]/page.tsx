@@ -38,11 +38,14 @@ export default async function EvidencePage({ params }: Props) {
       <div className="feed-stream">
       {plan && sample ? <>
         <p>{plan.thesis}</p>
-        <section className="my-6 rounded-2xl feed-highlight p-6">
-          <p>Paper replay · <time dateTime={sample.observedAt}>{formatDemoTime(sample.observedAt)}</time></p>
-          <dl className="mt-5 grid gap-6 sm:grid-cols-2">
-            {sample.measures.map(([label,value]) => <div key={label}>
-              <dt className="text-sm text-[var(--green)]">{label}</dt>
+        <section aria-label="Paper replay" className="paper-check my-6 text-[var(--green)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Paper replay · {sample.symbol}</h2>
+            <time className="text-sm" dateTime={sample.observedAt}>{formatDemoTime(sample.observedAt)}</time>
+          </div>
+          <dl className="mt-5 flex flex-wrap gap-6">
+            {sample.measures.map(([label,value]) => <div key={label} className="grow basis-52">
+              <dt className="text-sm">{label}</dt>
               <dd className="mt-2 text-4xl tabular-nums">{value}</dd>
             </div>)}
           </dl>
