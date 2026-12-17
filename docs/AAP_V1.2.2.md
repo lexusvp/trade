@@ -577,12 +577,16 @@ Review records are inputs, not approvals. A **completed review record** MUST con
 
 | Entry ID | Type | Reviewer (identity/role) | Date | Scope reviewed | Artifact reference | Status |
 |---|---|---|---|---|---|---|
-| REV-001 | Incomplete provenance entry | **Missing** | 2026-12-16 | V1.0 review (10 findings) | **Missing** | Incomplete — not a completed review record |
-| REV-002 | Incomplete provenance entry | **Missing** | 2026-12-16 | V1.1 review (8 findings) | **Missing** | Incomplete — not a completed review record |
-| REV-003 | Incomplete provenance entry | **Missing** | 2026-12-16 | V1.2 consistency review (9 findings) | **Missing** | Incomplete — not a completed review record |
-| REV-004 | Incomplete provenance entry | **Missing** | 2026-12-16 | V1.2.1 consistency review (9 findings) | **Missing** | Incomplete — not a completed review record |
+| [REV-001](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L107) | Incomplete provenance entry | **Missing** | 2026-12-16 | [V1.0](https://github.com/vitrixLab/trade/blob/d638e6a7cc0ed5b9e535d9a924f32aea6de38c76/docs/AAP_V1.0.md) review (10 findings) | **Missing** | Incomplete — not a completed review record |
+| [REV-002](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L108) | Incomplete provenance entry | **Missing** | 2026-12-16 | [V1.1](https://github.com/vitrixLab/trade/blob/b47737e4b48d70cc6009e8cfe187291cdc94d48f/docs/AAP_V1.1.md) review (8 findings) | **Missing** | Incomplete — not a completed review record |
+| [REV-003](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L109) | Incomplete provenance entry | **Missing** | 2026-12-16 | [V1.2](https://github.com/vitrixLab/trade/blob/6009c37b31f64d28e45fa5bcada9d60426146341/docs/AAP_V1.2.md) consistency review (9 findings) | **Missing** | Incomplete — not a completed review record |
+| [REV-004](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L110) | Incomplete provenance entry | **Missing** | 2026-12-16 | [V1.2.1](https://github.com/vitrixLab/trade/blob/62e099980990aaaaba7e81febc49884232ff845d/docs/AAP_V1.2.1.md) consistency review (9 findings) | **Missing** | Incomplete — not a completed review record |
 
 V1.2.2's corrections derive from these entries as review input only. They do not constitute independent review, acceptance, or approval of V1.2.2. Attribution remains open until a verifiable reference is recorded.
+
+[AAP-RETRIEVAL-REPORT-001 ? ChatGPT & DeepSeek revision retrieval report](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L1-L28) distinguishes the archived editions from the original review events. Each entry ID links to the corresponding inventory row. The version links identify the documents reviewed. Both the reviewer and the original review artifact remain unverified for all four entries.
+
+For [Gate 11 ? review provenance](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L208-L223), follow the [evidence recovery plan](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L191-L206) and apply the [completion criteria](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L130-L142) to each entry separately. Record any new review under its own date. See the disclosures for [DeepSeek review input](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L144-L156) and [ChatGPT contributions](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L158-L171).
 
 ## 17. Document Metadata
 
@@ -621,7 +625,7 @@ V1.2.2's corrections derive from these entries as review input only. They do not
 | 8 | Every negative condition has an identifiable test ID | ✅ §§10.1, 10.2 |
 | 9 | `criterion_ref` condition repeated in §11.1 | ✅ all columns |
 | 10 | Historical baselines preserved | ⚠️ **Open** — §16.1 links all four repository copies. Verify their provenance against the original editions before closure. |
-| 11 | Review provenance verified | ⚠️ **Open** — entries explicitly incomplete; no completed review record exists |
+| 11 | [Review provenance verified](https://github.com/vitrixLab/trade/blob/e5857550fd8ed506d385b85d0bf3367f2084e394/docs/CHATGPT_DEEPSEEK_DOCUMENT_VERSIONS_REVISIONS_RETRIEVAL_REPORT.md?plain=1#L101-L112) | ⚠️ **Open** — entries explicitly incomplete; original review evidence is still missing for all four entries |
 | 12 | Executable validator | ⚠️ **Pending** — technical package deliverable |
 
 **Freeze recommendation:** Keep V1.2.2 proposed until gates 10 and 11 close, remaining findings are dispositioned and the designated specification authority records its approval and effective date in [Issue #86](https://github.com/vitrixLab/trade/issues/86). No freeze, conformance or independent review is claimed. Gate 12 remains a separate milestone.
@@ -629,3 +633,5 @@ V1.2.2's corrections derive from these entries as review input only. They do not
 **Next deliverable:** After approval, a technical package against the approved revision — formal JSON Schema (superseding §§7.1/7.1.1 per §7.2), YAML examples and canonical fixtures, relationship registry, executable positive/negative test cases TC-01P/N through TC-17P/N with individual negative IDs, L1–L3 assessment checklist, and validator execution report.
 
 **Milestone distinction retained:** complete specification (V1.2.2) ≠ published schema ≠ passing validator suite ≠ independently assessed conformance.
+
+_AI transparency ? OpenAI Codex ? GPT-6 ? 17 December 2026 UTC ? Linked the retrieval report to ?16.6 and Gate 11. Checked the four inventory rows and archive links. Historical authorship, independence and approval remain unverified._
