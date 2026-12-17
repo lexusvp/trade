@@ -21,7 +21,7 @@ test("reading cards preserve browser reactions and handle offline sources", asyn
   await expect(page.getByRole("button",{name:"Retry"})).toBeVisible();
   offline = false;
   await page.getByRole("button",{name:"Retry"}).press("Enter");
-  await expect(page.locator("article img")).toHaveCount(0);
+  await expect(page.locator('article img[src*="/source-trail/"][src$="/preview.jpg"]')).toBeVisible();
   await page.getByRole("button",{name:"Save"}).click();
   await page.reload();
   await expect(page.getByRole("button",{name:"Save"})).toHaveAttribute("aria-pressed","true");

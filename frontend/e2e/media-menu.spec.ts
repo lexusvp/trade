@@ -15,8 +15,8 @@ for (const width of [320,1280]) {
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("link",{name:/Featured headline/})).toHaveAttribute("href","/news/1234567890abcdef12345678");
     const photo = panel.locator("img").first();
-    await expect(photo).toHaveJSProperty("src",new URL("/api/news-photo/0/1234567890abcdef12345678/preview.jpg", page.url()).href);
-    await expect(photo).toBeHidden();
+    await expect(photo).toHaveAttribute("src",/^\/api\/images\/source-trail\//);
+    await expect.poll(()=>photo.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await expect(panel.locator("img")).toHaveCount(3);
     await expect(panel.getByRole("link",{name:"News",exact:true})).toHaveAttribute("href","/news");
     await expect(panel.getByRole("link",{name:"Blog",exact:true})).toHaveAttribute("href","/blog");

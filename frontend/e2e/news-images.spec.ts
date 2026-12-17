@@ -45,9 +45,22 @@ for (const path of ["/news", "/news/"+id]) {
     await expect(large).toHaveCSS("opacity","1");
     expect(await large.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(160);
     expect(requests.filter(u=>u.includes("/api/news-photo/"))).toHaveLength(2);
-    expect(requests.some(u=>u.includes("bbci.co.uk"))).toBe(false);
+    expect(requests.some(u=>u.includes("bbci.co.uk") || u.includes("/source-trail/"))).toBe(false);
   });
 }
+
+test("blocked publisher preview uses the local newspaper photo on feed and summary",async ({page})=>{
+  await page.route("**/api/news",r=>r.fulfill({json:{stories,total:1,available:1}}));
+  await page.route("**/api/news-photo/**",r=>r.fulfill({status:502,body:""}));
+  for (const path of ["/news","/news/"+id]) {
+    await page.goto(path);
+    const photo = page.locator('article img[src*="/source-trail/"]');
+    await expect(photo.first()).toHaveAttribute("src",/preview\.jpg$/);
+    await expect(photo.last()).toHaveAttribute("src",/\.webp$/);
+    await expect(photo.last()).toHaveCSS("opacity","1");
+    await expect(page.getByText(/Illustration .* Unsplash/)).toBeVisible();
+  }
+});
 
 test("keep the preview if the high resolution request fails",async ({page})=>{
   await page.route("**/api/news",r=>r.fulfill({json:{stories,total:1,available:1}}));
