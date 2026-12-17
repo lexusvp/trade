@@ -8,6 +8,7 @@ test("a plan moves from analyst submission to a reasoned decision in one demo ta
   const filters = page.getByRole("navigation", { name: "Filter plans" });
   await filters.getByRole("link", { name: /Drafts/ }).click();
   await expect(page.getByRole("heading", { name: "Nasdaq futures replay" })).toBeVisible();
+  await expect(page.getByLabel("Analyst note")).toHaveAccessibleDescription(/Required.*0 of 600/);
   await page.getByLabel("Analyst note").fill("Please verify the closing level against the replay bar.");
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page).toHaveURL(/status=pending&plan=nasdaq-replay/);

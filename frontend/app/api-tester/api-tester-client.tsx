@@ -15,7 +15,7 @@ type ApiResult = {
 export function ApiTesterClient() {
   const [result, setResult] = useState<ApiResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState(true);
 
   const active = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -54,11 +54,11 @@ export function ApiTesterClient() {
         headers: [...response.headers.entries()].sort(([left], [right]) => left.localeCompare(right)),
         body: body.trim() ? body : "The API returned an empty body.",
       });
-    } catch (requestError) {
+    } catch {
       if (active.current !== controller) return;
       setError(controller.signal.aborted
         ? "The health check timed out after 10 seconds. Please try again."
-        : requestError instanceof Error ? requestError.message : "The request failed.");
+        : "Could not reach the API. Check your connection and run the request again.");
     } finally {
       clearTimeout(timeout);
       if (active.current === controller) setPending(false);
@@ -76,28 +76,32 @@ export function ApiTesterClient() {
         <code className="text-sm">GET /api/v1/health</code>
       </div>
       <button
-        className="min-h-11 rounded border border-[var(--green)] px-4 font-medium text-[var(--green)] disabled:opacity-60"
-        disabled={pending}
-        onClick={runHealthCheck}
+        className="min-h-11 rounded border border-[var(--green)] px-4 font-medium text-[var(--green)] aria-disabled:cursor-wait aria-disabled:bg-[#edf5ef]"
+        aria-disabled={pending}
+        onClick={() => { if (!pending) void runHealthCheck(); }}
         type="button"
       >
-        {pending ? "Requesting…" : "Run anonymous GET request"}
+        Run anonymous GET request
       </button>
+      <p aria-live="polite" aria-atomic="true" className={pending ? "text-sm" : "sr-only"}>
+        {pending ? "Checking API health…" : result ? `Request complete. HTTP status ${result.status}.` : ""}
+      </p>
     </section>
 
     {error && <p role="alert" className="text-sm text-red-800">Request failed: {error}</p>}
     {result && <section aria-labelledby="response-heading" className="space-y-4 border-t border-[var(--line)] pt-6">
       <h2 id="response-heading" className="text-xl font-semibold">Response</h2>
-      <p>Status: <output>{result.status} {result.statusText}</output></p>
+      <p>Status: <output aria-live="off">{result.status} {result.statusText}</output></p>
+      {result.status >= 400 && <p role="alert" className="text-sm text-red-800">The health endpoint returned an error. Review the response below or run the request again.</p>}
       <div className="space-y-2">
-        <h3 className="font-semibold">Response body</h3>
-        <pre tabIndex={0} className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[#183b30] p-4 text-sm text-white">{result.body}</pre>
+        <h3 id="body-heading" className="font-semibold">Response body</h3>
+        <pre role="region" aria-labelledby="body-heading" tabIndex={0} className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[#183b30] p-4 text-sm text-white">{result.body}</pre>
       </div>
       <div className="space-y-2">
         <h3 className="font-semibold">Response headers</h3>
         {result.headers.length > 0
-          ? <dl className="grid gap-2 text-sm sm:grid-cols-[max-content_1fr]">
-            {result.headers.map(([name, value]) => <div key={name} className="contents">
+          ? <dl className="divide-y text-sm">
+            {result.headers.map(([name, value]) => <div key={name} className="grid gap-1 py-2 [overflow-wrap:anywhere] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
               <dt className="font-medium">{name}</dt>
               <dd className="break-all">{value}</dd>
             </div>)}

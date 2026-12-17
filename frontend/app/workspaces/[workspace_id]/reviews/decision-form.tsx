@@ -19,8 +19,8 @@ export type CitedEvidence = {
 export function EvidenceList({ evidence }: { evidence?: CitedEvidence[] }) {
   if (!evidence || evidence.length === 0) return null;
   return (
-    <div className="evidence-cited" aria-label="Cited evidence">
-      <h4>Cited evidence</h4>
+    <div className="evidence-cited">
+      <h3 className="mt-4 font-semibold">Cited evidence</h3>
       <ul>
         {evidence.map(edition => (
           <li key={edition.edition_id}>
@@ -33,7 +33,7 @@ export function EvidenceList({ evidence }: { evidence?: CitedEvidence[] }) {
                 <>
                   Observed{" "}
                   <time dateTime={edition.observed_at}>
-                    {new Date(edition.observed_at).toLocaleString()}
+                    {new Date(edition.observed_at).toLocaleString("en-GB", {timeZone:"UTC"})} UTC
                   </time>
                 </>
               ) : (
@@ -47,8 +47,8 @@ export function EvidenceList({ evidence }: { evidence?: CitedEvidence[] }) {
               </p>
             )}
             {edition.href && (
-              <a href={edition.href} rel="noreferrer noopener" target="_blank">
-                {edition.href}
+              <a className="inline-block min-h-11 py-3 underline" href={edition.href} rel="noreferrer noopener" target="_blank">
+                {edition.href} (opens in a new tab)
               </a>
             )}
           </li>
@@ -105,10 +105,10 @@ export function DecisionForm({
   }
 
   return (
-    <form className="decision-form" onSubmit={submit} aria-label={`Decision for ${planId}`}>
-      <fieldset className="decision-choice" disabled={busy}>
+    <form className="decision-form plan-form" onSubmit={submit} aria-label={`Decision for ${planId}`}>
+      <fieldset className="decision-choice flex-wrap" disabled={busy}>
         <legend>Decision</legend>
-        <label>
+        <label className="min-h-11">
           <input
             type="radio"
             name="outcome"
@@ -119,7 +119,7 @@ export function DecisionForm({
           />
           Approve
         </label>
-        <label>
+        <label className="min-h-11">
           <input
             type="radio"
             name="outcome"
@@ -136,6 +136,7 @@ export function DecisionForm({
       <textarea
         id={`decision-reason-${planId}`}
         rows={2}
+        aria-describedby={`decision-hint-${planId}`}
         required
         maxLength={600}
         value={reason}
@@ -143,6 +144,7 @@ export function DecisionForm({
         disabled={busy}
         placeholder="What did the evidence show?"
       />
+      <p className="field-hint" id={`decision-hint-${planId}`}>Required · {reason.length} of 600 characters</p>
       {error && <p className="field-error" role="alert">{error}</p>}
       <button
         className="primary-action"

@@ -58,3 +58,27 @@ test("keyboard can bypass the embedded chart and reach its following link",async
   await skip.press("Enter");
   await expect(after).toBeFocused();
 });
+
+test("overview quote links are reachable and notices provide a return target", async ({page})=>{
+  await page.setViewportSize({width:320,height:740});
+  await page.goto("/");
+  const quote = page.getByRole("link",{name:"BTC / USD",exact:true});
+  expect((await quote.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+  await page.getByRole("contentinfo").getByRole("link",{name:"Privacy policy"}).click();
+  const notices = page.getByRole("navigation",{name:"Site notices"});
+  await expect(notices.getByRole("link",{name:"Privacy policy"})).toHaveAttribute("aria-current","page");
+  await page.getByRole("link",{name:/Back to top/}).press("Enter");
+  await expect(page.getByRole("heading",{level:1})).toBeFocused();
+});
+
+test("research explains temporary reviews and recovers missing observations", async ({page})=>{
+  await page.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw new Error("Unavailable");}}));
+  await page.route("**/api/market/collection",route=>route.abort(),{times:1});
+  await page.goto("/research");
+  await page.getByRole("button",{name:"Retry collection"}).click();
+  await expect(page.getByText("$2,600.25 / troy oz",{exact:true})).toBeVisible();
+  const review = page.getByRole("button",{name:"Mark as reviewed"});
+  await expect(review).toHaveAccessibleDescription(/only in this tab/);
+  await review.press("Enter");
+  await expect(page.getByRole("button",{name:"Reviewed",exact:true})).toHaveAttribute("aria-pressed","true");
+});

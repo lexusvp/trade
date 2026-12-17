@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { backendOrigin } from "@/lib/backend-origin.mjs";
@@ -57,6 +58,7 @@ export default async function ReviewsPage({
 }) {
   const { workspace_id } = await params;
   const { status = "pending" } = await searchParams;
+  if (status !== "pending" && status !== "decided") notFound();
   const access = await readAccess();
   if (access.role !== "user") {
     redirect(access.role === "public" ? "/login" : "/account");
@@ -84,6 +86,11 @@ export default async function ReviewsPage({
         <p className="intro">
           {queue.total} plan{queue.total !== 1 ? "s" : ""} {isDecided ? "decided" : "awaiting review"} in this workspace.
         </p>
+        <nav className="page-shortcuts mt-4" aria-label="Review status">
+          <Link href="?status=pending" aria-current={!isDecided ? "page" : undefined}>Pending plans</Link>
+          <Link href="?status=decided" aria-current={isDecided ? "page" : undefined}>Decided plans</Link>
+          <Link href="/account">Back to account</Link>
+        </nav>
       </header>
       <section className="plan-queue feed-stream" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
         {queue.plans.length === 0 ? (
@@ -95,7 +102,7 @@ export default async function ReviewsPage({
               return (
                 <li key={plan.plan_id} className="queue-row">
                   <div className="queue-row-body">
-                    <h3>{plan.summary}</h3>
+                    <h2 className="text-xl font-semibold">{plan.summary}</h2>
                     <p className="field-hint">
                       Submitted{" "}
                       <time dateTime={plan.submitted_at}>
@@ -105,7 +112,7 @@ export default async function ReviewsPage({
                     </p>
                     {decision ? (
                       <>
-                        <div className="decision-recorded" aria-label="Recorded decision">
+                        <div className="decision-recorded">
                           <p>
                             <strong>{decision.outcome}</strong>{" "}
                             {decision.reason}

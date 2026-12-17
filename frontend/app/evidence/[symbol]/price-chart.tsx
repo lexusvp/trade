@@ -121,7 +121,7 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
     return () => {controller.abort();clearTimeout(timer);};
   },[symbol,interval,retry,paused]);
   return <>
-    {failed && <p className={styles.warning}>History unavailable. {bars.length>0 && "Showing previous bars."} <button onClick={()=>{setPaused(false);setRetry(n=>n+1);}}>Retry</button></p>}
+    {failed && <p role="alert" className={styles.warning}>History unavailable. {bars.length>0 && "Showing previous bars."} <button onClick={()=>{setPaused(false);setRetry(n=>n+1);}}>Retry</button></p>}
     {bars.length > 0 && <>
       <div className={styles.tools}>
         <button aria-pressed={table} onClick={()=>setTable(!table)}>{table ? "Show chart" : "Data table"}</button>
@@ -151,8 +151,8 @@ export function PriceChart({symbol}:{symbol:string}) {
   const [line,setLine] = useState(false);
   return <section className={styles.panel} aria-label={symbol+" chart"}>
     <div className={styles.controls}>
-      <div>{intervals.map(i=><button key={i} aria-pressed={interval===i} onClick={()=>setInterval(i)}>{i}</button>)}</div>
-      <div>
+      <div role="group" aria-label="Bar interval">{intervals.map(i=><button key={i} aria-pressed={interval===i} onClick={()=>setInterval(i)}>{i}</button>)}</div>
+      <div role="group" aria-label="Chart style">
         <button aria-label="Candlesticks" title="Candlesticks" aria-pressed={!line} onClick={()=>setLine(false)}><CandlestickChart size={18}/> Candlesticks</button>
         <button aria-label="Line chart" title="Line chart" aria-pressed={line} onClick={()=>setLine(true)}><ChartLine size={18}/> Line</button>
       </div>

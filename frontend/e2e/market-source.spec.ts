@@ -26,6 +26,7 @@ test("market feed, research and JSON use same-origin sources", async ({ page, re
   }
   await page.locator("#XAUUSD").getByRole("link",{name:"Source"}).click();
   await expect(page).toHaveURL("/market/source/xauusd");
+  await expect(page).toHaveTitle(/XAUUSD market source/);
   await expect(page.getByRole("region",{name:"Saved observation"})).toContainText("2600.25");
   const chart = page.getByRole("region",{name:"Saved observation"}).getByRole("link",{name:"View chart for XAU / USD"});
   await expect(chart).toHaveAttribute("href","/evidence/xauusd");

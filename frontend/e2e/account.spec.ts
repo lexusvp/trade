@@ -111,6 +111,9 @@ test("account quick links support narrow screens and keyboard navigation", async
   await form.getByRole("button").click();
   await expect(shortcuts).toBeVisible();
   await expect(shortcuts.getByRole("link")).toHaveCount(6);
+  const reviews = page.getByRole("link", { name: "Review plans for Admin test workspace" });
+  await expect(reviews).toHaveAttribute("href", /^\/workspaces\/[^/]+\/reviews$/);
+  expect((await reviews.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("link", { name: "Skip to content" }).focus();
   await page.keyboard.press("Enter");
   for (const [label, path] of [
@@ -128,4 +131,12 @@ test("account quick links support narrow screens and keyboard navigation", async
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/");
+  await page.goto("/account");
+  await reviews.press("Enter");
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Review queue");
+  const status = page.getByRole("navigation", {name:"Review status"});
+  await status.getByRole("link",{name:"Decided plans"}).press("Enter");
+  await expect(page.getByRole("heading",{level:1})).toHaveText("Decided plans");
+  await expect(status.getByRole("link",{name:"Decided plans"})).toHaveAttribute("aria-current","page");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

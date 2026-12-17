@@ -9,7 +9,10 @@ import { collectionSymbols } from "@/lib/collection";
 import { readCollection } from "@/lib/collection-server";
 import { lastTrade } from "@/lib/last-trade";
 
-export const metadata = { title: "Market source — Trade Analysis" };
+export async function generateMetadata({ params }: { params: Promise<{ symbol: string }> }) {
+  const { symbol } = await params;
+  return { title: symbol.toUpperCase() + " market source — Trade Analysis" };
+}
 
 function SectionSkeleton({ title, detail = false }: { title: string; detail?: boolean }) {
   return (

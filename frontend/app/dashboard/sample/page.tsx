@@ -19,9 +19,9 @@ export default async function SamplePortfolioPage() {
       </header>
       </div>
       <div className="feed-stream">
-      <dl className="grid gap-6 rounded-2xl feed-highlight p-6 sm:grid-cols-2">
+      <dl className="flex flex-wrap gap-6 rounded-2xl feed-highlight p-6">
         {[["Cash balance","PHP 500,000.00"],["Reported holding",sample.reportedHolding]].map(([key,value]) =>
-          <div key={key}><dt>{key}</dt><dd className="mt-2 text-2xl sm:text-3xl">{value}</dd></div>)}
+          <div key={key} className="grow basis-60"><dt>{key}</dt><dd className="mt-2 text-2xl sm:text-3xl">{value}</dd></div>)}
       </dl>
       <section className="rounded-2xl border border-[var(--line)] bg-white p-6">
         <h2 className="mb-4 text-xl font-semibold">MER position</h2>
