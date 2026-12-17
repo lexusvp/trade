@@ -30,3 +30,14 @@
   .panel button { min-width:36px; padding:0 6px; }
   .values { justify-content:flex-start; }
 }
+
+.panel { overflow-wrap:anywhere; }
+.panel select { max-width:100%; }
+@media (forced-colors: active) {
+  .panel button, .panel summary { border:1px solid ButtonText; }
+  .panel button[aria-pressed=true] { outline:2px solid Highlight; text-decoration:underline; }
+  .panel :focus-visible { outline:3px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel * { transition:none; animation:none; scroll-behavior:auto; }
+}

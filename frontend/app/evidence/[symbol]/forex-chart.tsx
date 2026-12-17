@@ -11,9 +11,10 @@ export function ForexChart({symbol}:{symbol:"XAUUSD"|"EURUSD"}) {
     <p className={styles.note}>Chart prices may differ from the saved observation or spot quote.</p>
     <a className="inline-flex min-h-11 items-center text-sm" href={"/market/source/"+symbol.toLowerCase()}>Read saved price and source</a>
     <p className={styles.note}>TradingView controls the interactive chart. The saved price is a separate observation, not a history of these bars.</p>
+    <a className="inline-flex min-h-11 items-center text-sm" href="#after-chart">Skip interactive chart</a>
     <iframe title={symbol+" interactive candlestick chart"} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       referrerPolicy="no-referrer"
       src={"https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#"+encodeURIComponent(JSON.stringify(config))} />
-    <a className={styles.note} href={source}>View {symbol} chart on TradingView</a>
+    <a id="after-chart" className={styles.note} href={source}>View {symbol} chart on TradingView</a>
   </section>;
 }

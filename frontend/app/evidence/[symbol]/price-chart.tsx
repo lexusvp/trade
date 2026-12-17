@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type UTCTimestamp } from "lightweight-charts";
 import { CandlestickChart, ChartLine, Scan } from "lucide-react";
 import { intervals, type Bar, type Interval } from "@/lib/chart-data";
+import { ResearchTools } from "./research-tools";
 import styles from "./chart.module.css";
 
 const green = "#097b63", red = "#c04350";
@@ -32,6 +33,7 @@ function Plot({bars, line}: {bars:Bar[]; line:boolean}) {
       grid:{vertLines:{color:"#f0f3f2"},horzLines:{color:"#e9eeec"}},
       rightPriceScale:{borderVisible:false,scaleMargins:{top:0.09,bottom:0.24}},
       timeScale:{timeVisible:true,secondsVisible:false,borderColor:"#dae4df",rightOffset:3},
+      kineticScroll:{touch:!window.matchMedia("(prefers-reduced-motion: reduce)").matches, mouse:false},
       handleScroll:{vertTouchDrag:false},
     });
     const priceFormat = {type:"price" as const,precision,minMove:10 ** -precision};
@@ -94,6 +96,7 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
   const [bars,setBars] = useState<Bar[]>([]);
   const [failed,setFailed] = useState(false);
   const [retry,setRetry] = useState(0);
+  const [capturedAt,setCapturedAt] = useState(0);
   const [paused,setPaused] = useState(false);
   const [table,setTable] = useState(false);
   useEffect(() => {
@@ -106,7 +109,7 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
         if (!res.ok) throw new Error();
         const result = await res.json();
         if (result.symbol !== symbol || result.interval !== interval || !result.bars?.length) throw new Error();
-        if (!controller.signal.aborted) {setBars(result.bars);setFailed(false);}
+        if (!controller.signal.aborted) {setBars(result.bars);setCapturedAt(result.capturedAt ?? Date.now());setFailed(false);}
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
@@ -123,6 +126,8 @@ function History({symbol,interval,line}:{symbol:string;interval:Interval;line:bo
         <button aria-pressed={table} onClick={()=>setTable(!table)}>{table ? "Show chart" : "Data table"}</button>
         <button onClick={()=>setPaused(!paused)}>{paused ? "Resume updates" : "Pause updates"}</button>
       </div>
+      {paused ? <ResearchTools symbol={symbol} interval={interval} bars={bars} capturedAt={capturedAt}/>
+        : <p className={styles.note}>Pause updates to compare pairs or export a snapshot.</p>}
       {table && <div className={styles.table} role="region" aria-label="Scrollable bar history" tabIndex={0}>
         <table>
           <caption>{symbol} / {interval} / USD prices / Volume in {symbol.slice(0,-3)} / Newest first</caption>

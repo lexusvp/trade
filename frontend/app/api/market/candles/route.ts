@@ -13,7 +13,8 @@ export async function GET(request: NextRequest) {
     const response = await fetch(url, {signal: AbortSignal.timeout(8000), next:{revalidate:30}});
     const bars = response.ok ? parseBars(await response.json()) : [];
     if (!bars.length) throw new Error("Empty series");
-    return NextResponse.json({symbol:pair.symbol, interval, bars});
+    const capturedAt = Date.parse(response.headers.get("date") ?? "") || Date.now();
+    return NextResponse.json({symbol:pair.symbol, interval, bars, capturedAt});
   } catch {
     return NextResponse.json({error:"History unavailable"}, {status:503});
   }

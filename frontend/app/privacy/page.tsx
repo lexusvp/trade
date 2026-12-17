@@ -1,0 +1,16 @@
+import { SiteNotice } from "../site-notice";
+
+export const metadata = {title:"Privacy policy — Trade Analysis"};
+
+export default function Page() {
+  return <SiteNotice title="Privacy policy">
+      <section><h2>Account and workspace data</h2>
+        <p>Sign-in uses a session cookie. The service processes account identifiers, email, display name and workspace membership to provide access. Submitted plans and review decisions are sent to the research backend. Signing out ends access through the session and does not delete server records.</p></section>
+      <section><h2>On this device</h2>
+        <p>Review markers and market bookmarks use local storage. Demo plan progress uses session storage for the tab. Clear site data in your browser to remove local preferences and cookies. Downloaded files stay on your device until you remove them.</p></section>
+      <section><h2>Requests and external services</h2>
+        <p>Hosting services receive network information such as IP address and requested path. The API tester sends an anonymous health request on load without credentials. Market requests use the site backend. Opening a gold or EUR/USD chart also loads an external frame from <a href="https://www.tradingview.com/privacy-policy/">TradingView</a>, which receives browser and network information. Google sign-in, when enabled, contacts Google.</p></section>
+      <section><h2>Privacy requests</h2>
+        <p>Contact your workspace administrator through your existing private channel about account data, retention or deletion. Do not post personal information or session details in public issues.</p></section>
+  </SiteNotice>;
+}

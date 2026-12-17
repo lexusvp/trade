@@ -24,13 +24,33 @@
 
 **Gold and currency.** The [embedded charts](../../frontend/app/evidence/%5Bsymbol%5D/forex-chart.tsx) use OANDA through TradingView. A first-party saved-price link precedes each frame. The saved observation can differ in timestamp, provider and methodology. It cannot substitute for an accessible table of the chart’s historical bars.
 
+## Comparing paused crypto windows
+
+Select **Pause updates**, open **Compare and export**, choose a second pair and press **Compare**. The [comparison component](../../frontend/app/evidence/%5Bsymbol%5D/research-tools.tsx) matches UTC start times at the same interval. It shows each bar's open-to-close percentage change. A row qualifies only when both responses were captured at or after the end of the interval. No interpolation is applied. The synchronized window is the intersection of two observations, not a simultaneous market snapshot.
+
+**Download snapshot JSON** asks for confirmation. The export preserves the primary series, provider, interval, currency, volume units, UTC times, capture and export times, gaps between primary bars and an incomplete flag. The optional second series contains only matching completed bars. Completion is estimated from the provider response clock and does not rule out later corrections. Check [Binance.US terms](https://www.binance.us/terms-of-use) before sharing data. This preview does not establish redistribution rights.
+
+## Source evaluation
+
+- [TradingView policy](https://www.tradingview.com/policies/) limits use of its chart data. The chart frame is display-only. No widget data is extracted for comparison or export.
+- [Frankfurter](https://frankfurter.dev/) offers historical reference rates. A daily ECB observation has a rate date and no trading volume or intraday range. Preserve the date, identify missing publication days and retain [ECB attribution](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) before presenting a reference-rate series.
+- [Gold API](https://gold-api.com/) describes historical access separately from current prices. The configured collector records a price and provider timestamp. A snapshot cannot establish the interval high, low or traded volume. Historical entitlement and reuse permissions remain unconfirmed.
+
+The [source pages](../../frontend/app/market/source/%5Bsymbol%5D/page.tsx) provide text observations while historical coverage is unresolved. No equivalent OHLCV table or export is offered for these two markets.
+
+## Local QA ? 17 December 2026
+
+On Windows, the production build, lint and 39 Chromium tests passed. At a 390 px emulated touch viewport with reduced motion, a two-finger gesture changed the native plot canvas. Tab entered the live gold widget, Shift+Tab returned to a link, and Skip interactive chart focused the destination after the frame. The scripted EUR/USD case uses a controlled frame. A separate test combined forced colors, reduced motion and a 200% root font size. It checked page width, timestamp alignment and exported incomplete-bar flags. These checks do not establish usability on physical devices or verify the internal controls of every third-party widget.
+
 ## Follow-up checks
 
-- [ ] Test keyboard entry and exit from the embedded charts and verify the native controls with NVDA and VoiceOver. Record browser, device, user task and observed barriers.
-- [ ] Test touch zoom, 200% text enlargement, high contrast and reduced motion with both new and experienced users.
-- [ ] Evaluate accessible gold and EUR/USD historical data before offering equivalent tables or exports. Verify licensing, timestamps, gaps and volume units.
-- [ ] For research comparisons, consider synchronized time windows and a timestamped export carrying provider, symbol, interval, timezone and incomplete-bar status. Keep these opt-in.
+- [x] Add an explicit keyboard bypass before both embedded charts and a focusable destination after them.
+- [x] Provide opt-in comparison and timestamped export for paused native crypto charts.
+- [x] Evaluate the available gold and euro sources and document missing history and licensing evidence.
+- [ ] Confirm keyboard and spoken output on NVDA and VoiceOver. Record device, browser, task, speech output and observed barriers. Neither assistive technology was available in the Windows test session.
+- [ ] Recruit new and experienced users to test pinch zoom, enlarged text, forced colors and reduced motion. Record task completion and usability barriers independently of automated results.
+- [ ] Verify permitted historical access and coverage before implementing any additional gold or currency export.
 
-[Browser checks](../../frontend/e2e/pair-hub.spec.ts) cover selected interaction paths. Automated checks alone cannot establish access for all assistive technologies.
+See [chart controls](../../frontend/e2e/pair-hub.spec.ts) and [follow-up browser tests](../../frontend/e2e/accessibility-followup.spec.ts). Automated checks alone cannot establish access for all assistive technologies.
 
-AI disclosure · OpenAI Codex · GPT-6 · Frontend implementation and accessibility planning · 17 December 2026 UTC+8
+AI disclosure - OpenAI Codex, GPT-6, frontend implementation and accessibility QA, 17 December 2026 UTC+8.
