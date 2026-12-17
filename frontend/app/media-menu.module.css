@@ -41,6 +41,8 @@
 }
 .panel a:hover {background:#f1f6f4;text-decoration:none}
 .panel a:hover strong {text-decoration:underline}
+.panel .category {padding:10px 6px;font-size:16px;font-weight:700;color:var(--green);border-bottom:1px solid var(--line);margin-bottom:6px}
+.panel a:has(>svg:first-child) {min-height:46px}
 .panel .heading {
   justify-content:space-between;
   font-size:18px;

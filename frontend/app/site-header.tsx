@@ -2,7 +2,7 @@ import Link from "next/link";
 import { canOpen, siteLinks } from "@/lib/access";
 import type { SiteAccess } from "@/lib/server-access";
 import { SessionRefresh } from "./session-refresh";
-import { MediaMenu } from "./media-menu";
+import { MediaMenu, ResearchMenu, WorkspaceNav } from "./media-menu";
 import { posts } from "@/lib/posts";
 
 export function SiteHeader({ current, access }: { current: string; access: SiteAccess | null }) {
@@ -14,15 +14,15 @@ export function SiteHeader({ current, access }: { current: string; access: SiteA
       <Link href="/" className="wordmark" aria-label="Trade Analysis home">
         <span aria-hidden="true" className="brand-mark"><i /><i /><i /></span>Trade Analysis
       </Link>
-      <nav aria-label="Workspace">
-        {links.map(link => <Link key={link.path} href={link.path} aria-current={current === link.path ? "page" : undefined}>
+      <WorkspaceNav>
+        {links.map(link => link.path === '/research' && access ? <ResearchMenu key={link.path} current={current}/> : <Link key={link.path} href={link.path} aria-current={current === link.path ? "page" : undefined}>
           {link.label}
         </Link>)}
         {access && <MediaMenu current={current} articles={posts.slice(0,2).map(({slug,title,image,topic}) => ({
           slug, title, topic, photo:image.src.replace("w=1200","w=240")
         }))}/>}
         {access?.role === "public" && <Link href="/login" aria-current={current === "/login" ? "page" : undefined}>Sign in</Link>}
-      </nav>
+      </WorkspaceNav>
     </div>
   </header>;
 }
