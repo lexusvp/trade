@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 const HEALTH_PATH = "/api/v1/health";
+const HEALTH_TIMEOUT_MS = 10_000;
 
 type ApiResult = {
   status: number;
@@ -21,12 +22,16 @@ export function ApiTesterClient() {
     setError(null);
     setResult(null);
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
+
     try {
       const response = await fetch(HEALTH_PATH, {
         method: "GET",
         headers: { Accept: "application/json" },
         credentials: "omit",
         cache: "no-store",
+        signal: controller.signal,
       });
       setResult({
         status: response.status,
@@ -35,8 +40,11 @@ export function ApiTesterClient() {
         body: await response.text(),
       });
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "The request failed.");
+      setError(controller.signal.aborted
+        ? "The health check timed out after 10 seconds. Please try again."
+        : requestError instanceof Error ? requestError.message : "The request failed.");
     } finally {
+      clearTimeout(timeout);
       setPending(false);
     }
   }
