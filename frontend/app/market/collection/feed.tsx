@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, Download, ExternalLink, Link2, Newspaper, RefreshCw } from "lucide-react";
-import { collectionUrl, displayTime, useCollection, type Series } from "../../market-collection";
+import { ArrowLeft, Bookmark, Download, FileText, Link2, Newspaper, RefreshCw } from "lucide-react";
+import { collectionUrl, useCollection } from "../../market-collection";
+import { displayTime, sourcePath, type Series } from "@/lib/collection";
 import { chartPairs } from "@/lib/chart-data";
 import styles from "./feed.module.css";
 
@@ -18,7 +19,7 @@ function timestamp(row: Series) {
 }
 
 function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () => void }) {
-  const { symbol, observation, lastAttempt, provider, unit, kind, url } = row;
+  const { symbol, observation, lastAttempt, provider, unit, kind } = row;
   const [copy, setCopy] = useState("");
   const warning = lastAttempt?.status === "error" || lastAttempt?.status === "empty";
   async function share() {
@@ -57,7 +58,7 @@ function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () 
       <button onClick={toggle} aria-pressed={saved} aria-label={"Bookmark " + symbol}>
         <Bookmark size={17} fill={saved ? "currentColor" : "none"} />{saved ? "Saved" : "Save"}
       </button>
-      <a href={url}><ExternalLink size={17} />Source</a>
+      <Link prefetch={false} href={sourcePath(symbol)}><FileText size={17} />Source</Link>
       <button onClick={share}><Link2 size={17} />Copy link</button>
     </div>
     {copy && <p aria-live="polite" className="break-all px-5 pb-4 text-sm">{copy}</p>}
