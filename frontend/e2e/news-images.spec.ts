@@ -1,8 +1,20 @@
 import { test, expect } from "@playwright/test";
 
+import sharp from "sharp";
+import { renderNewsPhoto, validPhoto, metadataPhoto } from "../lib/news-photo";
+import { headlines, outlets } from "../lib/headlines";
+
+test.beforeEach(async ({page})=>{
+  await page.route("**/api/news-photo/**",async route=>{
+    const small=route.request().url().endsWith("/preview.jpg");
+    const photo=sharp({create:{width:small?160:640,height:small?90:360,channels:3,background:"green"}});
+    await route.fulfill({contentType:small?"image/jpeg":"image/webp",body:await (small?photo.jpeg():photo.webp()).toBuffer()});
+  });
+});
+
 const id = "1234567890abcdef12345678";
 const stories = [{id,source:"BBC Business",title:"Gold markets",date:1800000000000,
-  url:"https://www.bbc.com/business",image:"https://ichef.bbci.co.uk/ignored.jpg"}];
+  url:"https://www.bbc.com/business",photoPath:"/api/news-photo/0/"+id}];
 
 for (const path of ["/news", "/news/"+id]) {
   test("preload low resolution first and wait for page load on "+path,async ({page})=>{
@@ -26,24 +38,53 @@ for (const path of ["/news", "/news/"+id]) {
       await expect.poll(()=>small.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBe(160);
       await expect(page.locator('link[rel="preload"][as="image"][href$="/preview.jpg"]')).toHaveCount(1);
       expect(await page.evaluate(()=>document.readyState)).toBe("interactive");
-      expect(requests.filter(u=>u.includes("/api/images/"))).toHaveLength(1);
+      expect(requests.filter(u=>u.includes("/api/news-photo/"))).toHaveLength(1);
     } finally {release();}
     await page.waitForLoadState("load");
     const large = page.locator('article img[src$=".webp"]');
     await expect(large).toHaveCSS("opacity","1");
     expect(await large.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(160);
-    expect(requests.filter(u=>u.includes("/api/images/"))).toHaveLength(2);
+    expect(requests.filter(u=>u.includes("/api/news-photo/"))).toHaveLength(2);
     expect(requests.some(u=>u.includes("bbci.co.uk"))).toBe(false);
   });
 }
 
 test("keep the preview if the high resolution request fails",async ({page})=>{
   await page.route("**/api/news",r=>r.fulfill({json:{stories,total:1,available:1}}));
-  await page.route("**/api/images/**/*.webp",r=>r.abort());
+  await page.route("**/api/news-photo/**/*.webp",r=>r.abort());
   const failed = page.waitForEvent("requestfailed",r=>r.url().endsWith(".webp"));
   await page.goto("/news");
   await failed;
   await expect(page.locator("article img")).toHaveCount(1);
   await expect(page.locator("article img")).toHaveAttribute("src",/preview\.jpg$/);
   await expect(page.locator("article img")).toBeVisible();
+});
+
+test("resolve the exact story and filter photo hosts before resizing",async ()=>{
+  const xml = `<rss><channel><item><title>Example</title><link>https://www.bbc.com/news/example</link>
+  <pubDate>Thu, 17 Dec 2026 01:00:00 GMT</pubDate>
+  <media:thumbnail url="https://ichef.bbci.co.uk/small.jpg?a=1&amp;b=2" width="240"/>
+  <media:content url="https://ichef.bbci.co.uk/full.jpg" width="800"/>
+  </item></channel></rss>`;
+  expect(validPhoto("BBC Business","https://ichef.bbci.co.uk.fake.com/x")).toBeUndefined();
+  expect(validPhoto("BBC Business","https://user@ichef.bbci.co.uk/x")).toBeUndefined();
+  expect(metadataPhoto('<meta content="https://image.cnbcfm.com/news.jpg" property="og:image">')).toBe("https://image.cnbcfm.com/news.jpg");
+  const original=globalThis.fetch;
+  const images:string[]=[];
+  const bytes=await sharp({create:{width:800,height:450,channels:3,background:"blue"}}).jpeg().toBuffer();
+  try {
+    globalThis.fetch=async (url,options)=>{
+      expect(options?.redirect).toBe("error");
+      if (url===outlets[0][1]) return new Response(xml,{headers:{"Content-Type":"application/rss+xml"}});
+      images.push(String(url));
+      return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"image/jpeg"}});
+    };
+    const story=headlines(xml,outlets[0])[0];
+    expect(await renderNewsPhoto(outlets[0],"missing","preview")).toBeUndefined();
+    const small=await renderNewsPhoto(outlets[0],story.id,"preview");
+    const full=await renderNewsPhoto(outlets[0],story.id,"card");
+    expect(images).toEqual(["https://ichef.bbci.co.uk/small.jpg?a=1&b=2","https://ichef.bbci.co.uk/full.jpg"]);
+    expect((await sharp(small).metadata()).width).toBe(160);
+    expect((await sharp(full).metadata()).width).toBe(640);
+  } finally {globalThis.fetch=original;}
 });

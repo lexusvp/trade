@@ -5,9 +5,9 @@ import { NewsImage } from "./news-image";
 import Link from "next/link";
 import { Bookmark, Heart, Link2, Newspaper } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { headlines } from "@/lib/headlines";
+import type { NewsStory } from "@/lib/headlines";
 
-type Snapshot = {stories: ReturnType<typeof headlines>; available:number; total:number};
+type Snapshot = {stories: NewsStory[]; available:number; total:number};
 
 const subscribe = () => () => {};
 
@@ -94,7 +94,7 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
               </time>
             </div>
             <Link href={`/news/${story.id}`} prefetch={false} className="grow hover:underline">
-              <NewsImage title={story.title} lead={!limit && index === 0}/>
+              <NewsImage path={story.photoPath} lead={!limit && index === 0}/>
               <h3 className="break-words text-lg font-semibold leading-snug">{story.title}</h3>
             </Link>
             <Actions url={story.url} sharePath={`/news/${story.id}`}/>

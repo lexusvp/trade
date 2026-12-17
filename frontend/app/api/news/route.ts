@@ -9,7 +9,8 @@ async function read(outlet: string[]) {
 
 export async function GET() {
   const batches = await Promise.all(outlets.map(outlet => read(outlet).catch(() => [])));
-  const unique = new Map(batches.flat().map(story => [story.url,story]));
+  const unique = new Map(batches.flatMap((stories,index)=>stories.map(({id,title,source,url,date,summary}) =>
+    [url,{id,title,source,url,date,summary,photoPath:`/api/news-photo/${index}/${id}`}] as const)));
   const stories = Array.from(unique.values()).sort((a,b) => b.date-a.date);
   return Response.json({stories, available:batches.filter(b => b.length).length, total:outlets.length},
     stories.length === 0
