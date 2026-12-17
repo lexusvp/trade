@@ -790,3 +790,20 @@ h1 em {
   .primary-action { min-height: 48px; }
   .evidence-card:hover, .source-note:hover, .plan-detail:hover { transform: none; }
 }
+
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .spot-refresh[disabled] svg { animation: ui-spin 900ms linear infinite; }
+  .evidence-card { position: relative; isolation: isolate; overflow: hidden; }
+  .evidence-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    opacity: .42;
+    background: radial-gradient(ellipse at 92% 4%, #ffffffb8, transparent 42%);
+    transform: translateZ(12px);
+  }
+}
