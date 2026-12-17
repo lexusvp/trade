@@ -39,16 +39,21 @@ async function fetchQueue(
   status: string
 ) {
   const origin = backendOrigin().origin;
-  // A decision can remove an item from this status-filtered queue while
-  // cursor pagination is in progress. Restart from page one when the API's
-  // total changes; never turn that ordinary race into a not-found response.
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+
+  // A status-filtered queue can change while cursor pagination is in flight.
+  // A stable total alone is insufficient: one plan can leave the first page
+  // while a newly submitted plan sorts ahead of the cursor, keeping the total
+  // unchanged but leaving the assembled membership stale.
+  async function readCompletePass(): Promise<
+    | { kind: "complete"; plans: PendingPlan[]; total: number }
+    | { kind: "retry" }
+    | { kind: "unavailable" }
+  > {
     const plans: PendingPlan[] = [];
     const seenPlanIds = new Set<string>();
     const seenCursors = new Set<string>();
     let cursor: string | null = null;
     let total: number | null = null;
-    let restart = false;
 
     do {
       const query = new URLSearchParams({ status, limit: "100" });
@@ -61,15 +66,19 @@ async function fetchQueue(
           redirect: "error",
         }
       );
-      if (response.status === 401 || response.status === 404) return null;
-      if (!response.ok) return null;
-      const page = (await response.json()) as QueuePage;
-      if (!Number.isFinite(page.total) || !Array.isArray(page.plans)) return null;
-
-      if (total !== null && page.total !== total) {
-        restart = true;
-        break;
+      if (response.status === 401 || response.status === 404 || !response.ok) {
+        return { kind: "unavailable" };
       }
+      const page = (await response.json()) as QueuePage;
+      if (
+        !Number.isFinite(page.total) ||
+        !Array.isArray(page.plans) ||
+        (page.next_cursor !== null && typeof page.next_cursor !== "string")
+      ) {
+        return { kind: "unavailable" };
+      }
+
+      if (total !== null && page.total !== total) return { kind: "retry" };
       total = page.total;
       for (const plan of page.plans) {
         if (!seenPlanIds.has(plan.plan_id)) {
@@ -79,17 +88,39 @@ async function fetchQueue(
       }
       cursor = page.next_cursor ?? null;
       if (cursor) {
-        if (seenCursors.has(cursor)) return null;
+        if (seenCursors.has(cursor)) return { kind: "retry" };
         seenCursors.add(cursor);
       }
     } while (cursor);
 
-    if (restart) continue;
-    if (total !== null && plans.length === total) return { plans, total };
+    if (total === null || plans.length !== total) return { kind: "retry" };
+    return { kind: "complete", plans, total };
   }
 
-  // The queue is changing continuously. Let the user refresh instead of
-  // presenting an incomplete result as a 404 or as a complete queue.
+  // Require two consecutive full traversals to agree on both total and
+  // membership. Retry boundedly when the queue changes between pages/passes.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const first = await readCompletePass();
+    if (first.kind === "unavailable") return null;
+    if (first.kind === "retry") continue;
+
+    const second = await readCompletePass();
+    if (second.kind === "unavailable") return null;
+    if (second.kind === "retry") continue;
+
+    const firstIds = first.plans.map(plan => plan.plan_id).sort();
+    const secondIds = second.plans.map(plan => plan.plan_id).sort();
+    const sameMembership =
+      first.total === second.total &&
+      firstIds.length === secondIds.length &&
+      firstIds.every((id, index) => id === secondIds[index]);
+
+    if (sameMembership) return second;
+  }
+
+  // Without a backend snapshot token, a continuously changing queue cannot
+  // be proven complete. Ask the reviewer to refresh instead of showing a
+  // potentially stale or incomplete list as authoritative.
   return { kind: "changed" as const };
 }
 
