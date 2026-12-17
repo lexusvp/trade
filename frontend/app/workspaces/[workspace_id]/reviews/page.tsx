@@ -27,7 +27,11 @@ type PendingPlan = {
     decided_at: string;
   } | null;
 };
-type QueuePage = { plans: PendingPlan[]; total: number };
+type QueuePage = {
+  plans: PendingPlan[];
+  total: number;
+  next_cursor: string | null;
+};
 
 async function fetchQueue(
   workspaceId: string,
@@ -35,17 +39,40 @@ async function fetchQueue(
   status: string
 ) {
   const origin = backendOrigin().origin;
-  const response = await fetch(
-    `${origin}/api/v1/workspaces/${encodeURIComponent(workspaceId)}/plans?status=${status}`,
-    {
-      headers: session ? { Cookie: `trade_web_session=${session}` } : {},
-      cache: "no-store",
-      redirect: "error",
+  const plans: PendingPlan[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | null = null;
+  let total = 0;
+
+  // The API is cursor-paginated. Consume every page so the UI does not silently
+  // omit older plans when a workspace exceeds the default page size.
+  do {
+    const query = new URLSearchParams({ status, limit: "100" });
+    if (cursor) query.set("cursor", cursor);
+    const response = await fetch(
+      `${origin}/api/v1/workspaces/${encodeURIComponent(workspaceId)}/plans?${query.toString()}`,
+      {
+        headers: session ? { Cookie: `trade_web_session=${session}` } : {},
+        cache: "no-store",
+        redirect: "error",
+      }
+    );
+    if (response.status === 401 || response.status === 404) return null;
+    if (!response.ok) return null;
+    const page = (await response.json()) as QueuePage;
+    if (!Number.isFinite(page.total) || !Array.isArray(page.plans)) return null;
+    total = page.total;
+    plans.push(...page.plans);
+    cursor = page.next_cursor ?? null;
+    if (cursor) {
+      if (seenCursors.has(cursor)) return null;
+      seenCursors.add(cursor);
     }
-  );
-  if (response.status === 401 || response.status === 404) return null;
-  if (!response.ok) return null;
-  return (await response.json()) as QueuePage;
+  } while (cursor);
+
+  // Do not render a partial queue as if it were complete.
+  if (plans.length !== total) return null;
+  return { plans, total };
 }
 
 export default async function ReviewsPage({
@@ -84,6 +111,10 @@ export default async function ReviewsPage({
         <p className="intro">
           {queue.total} plan{queue.total !== 1 ? "s" : ""} {isDecided ? "decided" : "awaiting review"} in this workspace.
         </p>
+        <nav aria-label="Review queue views" className="page-shortcuts">
+          <a className={!isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=pending`}>Awaiting review</a>
+          <a className={isDecided ? "primary-action" : "quiet-link"} href={`/workspaces/${encodeURIComponent(workspace_id)}/reviews?status=decided`}>Decided</a>
+        </nav>
       </header>
       <section className="plan-queue feed-stream" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
         {queue.plans.length === 0 ? (
