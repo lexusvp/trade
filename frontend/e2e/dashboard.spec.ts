@@ -22,6 +22,12 @@ test("the portfolio dashboard labels sample provenance and keeps review status l
   await expect(status.getByText("Illustrative sample", { exact: true })).toBeVisible();
   await expect(status.getByText("User-reported", { exact: true })).toBeVisible();
   await expect(status.getByText("Market value unknown", { exact: true })).toBeVisible();
+  const summary = page.getByRole("region", { name: "Snapshot summary" }).getByRole("listitem");
+  await expect(summary).toHaveCount(3);
+  for (const card of await summary.all()) {
+    await expect(card).toHaveCSS("background-color", "rgb(247, 252, 248)");
+    await expect(card).toHaveCSS("background-image", /radial-gradient.*radial-gradient/);
+  }
   await expect(page.getByText("No dated market price is attached to this snapshot.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "What needs checking" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Source and gaps" })).toBeVisible();

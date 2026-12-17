@@ -70,17 +70,17 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           Snapshot summary
         </h2>
         <ul className={styles.metrics}>
-          <li className={styles.metricCard}>
+          <li className={`trade-scallops ${styles.metricCard}`}>
             <span className={styles.metricLabel}>Reported holding</span>
             <strong className={styles.metricValue}>{sample.reportedHolding}</strong>
             <span className={styles.metricDetail}>User-reported, not broker-verified.</span>
           </li>
-          <li className={styles.metricCard}>
+          <li className={`trade-scallops ${styles.metricCard}`}>
             <span className={styles.metricLabel}>Market value</span>
             <strong className={styles.metricValue}>{sample.marketValue}</strong>
             <span className={styles.metricDetail}>No dated market price is attached to this snapshot.</span>
           </li>
-          <li className={styles.metricCard}>
+          <li className={`trade-scallops ${styles.metricCard}`}>
             <span className={styles.metricLabel}>Personal review state</span>
             <strong className={styles.metricValue}>
               {marker === null ? "Checking…" : marker.reviewed ? "Reviewed" : "Not reviewed"}
