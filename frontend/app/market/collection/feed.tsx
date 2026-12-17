@@ -62,6 +62,14 @@ function Post({ row, saved, toggle }: { row: Series; saved: boolean; toggle: () 
   </article>;
 }
 
+function downloadCollection() {
+  if (!window.confirm("Download the market collection as market-collection.json?")) return;
+  const link = document.createElement("a");
+  link.href = collectionUrl;
+  link.download = "market-collection.json";
+  link.click();
+}
+
 export function CollectionFeed() {
   const { series, failed, loading, refresh } = useCollection();
   const [saved, setSaved] = useState<string[]>(() => {
@@ -94,7 +102,7 @@ export function CollectionFeed() {
       <div className={styles.filters}>
         <button aria-pressed={!onlySaved} onClick={() => setOnlySaved(false)}><Newspaper />Feed</button>
         <button aria-pressed={onlySaved} onClick={() => setOnlySaved(true)}><Bookmark />Saved</button>
-        <a href={collectionUrl} download="market-collection.json"><Download />Raw JSON</a>
+        <button type="button" onClick={downloadCollection}><Download />Raw JSON</button>
       </div>
       <p>Bookmarks follow instruments {temporary ? "for this visit only" : "on this browser"}.</p>
     </div>
