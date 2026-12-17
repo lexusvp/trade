@@ -1,5 +1,6 @@
 "use client";
 
+import { paginate, Pagination } from "./pagination";
 import Link from "next/link";
 import { Bookmark, Heart, Link2, Newspaper } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -52,7 +53,7 @@ export function Actions({url}: {url:string}) {
   </>;
 }
 
-export function NewsFeed({limit}: {limit?:number}) {
+export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
   const [data,setData] = useState<Snapshot | null>();
   const [attempt,retry] = useState(0);
   useEffect(()=>{
@@ -65,6 +66,7 @@ export function NewsFeed({limit}: {limit?:number}) {
     return ()=>controller.abort();
   },[attempt]);
 
+  const {current,pages,entries} = paginate(data?.stories ?? [],page,limit ?? 9);
   return <section aria-label="Finance news" className="my-6 min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-2xl font-semibold">Finance news</h2>
@@ -77,7 +79,7 @@ export function NewsFeed({limit}: {limit?:number}) {
     {data === undefined ? <p>Loading headlinesâ€¦</p> : !data?.stories.length ?
       <p>Headlines unavailable. <button className="min-h-11 underline" onClick={()=>{setData(undefined);retry(x=>x+1)}}>Retry</button></p> :
       <div className={limit === 3 ? "grid gap-4 md:grid-cols-3" : "grid gap-4"}>
-        {data.stories.slice(0,limit).map(story=>
+        {entries.map(story=>
           <article key={story.url} className="flex min-w-0 flex-col rounded-2xl border bg-white p-4 shadow-sm">
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
               <Newspaper size={17}/><strong>{story.source}</strong>
@@ -97,5 +99,6 @@ export function NewsFeed({limit}: {limit?:number}) {
             <Actions url={story.url}/>
           </article>)}
       </div>}
+    {!limit && <Pagination path="/news" current={current} pages={pages}/>}
   </section>;
 }
