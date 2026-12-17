@@ -64,6 +64,7 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
               </Link>
               <a href="#spot-heading" className="quiet-link">Market prices</a>
               <a href="#list-title" className="quiet-link">Review list</a>
+              <Link href="/market/collection" className="quiet-link">Collection data</Link>
               <Link href="/api-tester" className="quiet-link">API tester</Link>
             </nav>
           </div>

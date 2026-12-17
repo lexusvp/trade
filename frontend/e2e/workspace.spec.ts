@@ -18,7 +18,10 @@ test("the research page renders the published observation and remembers a review
   await page.reload();
   await expect(page.getByRole("button", { name: "Reviewed", exact: true })).toHaveAttribute("aria-pressed", "true");
   await observations.getByRole("link", { name: "Collection data" }).click();
-  await expect(page).toHaveURL(/\/api\/market\/collection$/);
+  await expect(page).toHaveURL("/market/collection");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Market data collection");
+  await expect(page.getByText("$2,600.25", {exact:true})).toBeVisible();
+  await expect(page.getByRole("link", {name:"Raw JSON"})).toHaveAttribute("href", "/api/market/collection");
   const collection = await page.request.get("/api/market/collection");
   expect(collection.status()).toBe(200);
   expect((await collection.json()).series).toContainEqual(expect.objectContaining({
