@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 type SkeletonProps = {
-  variant?: "line" | "block" | "value";
+  variant?: "line" | "block" | "value" | "avatar" | "media";
   width?: CSSProperties["width"];
   height?: CSSProperties["height"];
   className?: string;

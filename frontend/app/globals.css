@@ -758,7 +758,6 @@ h1 em {
   }
   .plan-form input:focus-visible, .plan-form textarea:focus-visible,
   .account-form input:focus-visible { border-color: var(--green); box-shadow: 0 0 0 3px #3957411c; }
-  .skeleton { animation: skeleton-sheen 1.2s ease-in-out 2; }
   .spot-refresh[disabled] svg { animation: ui-spin 900ms linear 2; }
   .record-row:hover, .queue-list li a:hover { transform: translateX(3px); }
   .evidence-card, .source-note, .plan-detail { transform-style: preserve-3d; }
@@ -774,12 +773,23 @@ h1 em {
   display: block;
   min-height: .8em;
   border-radius: 999px;
-  background: linear-gradient(100deg, #e6e9e1 25%, #f6f7f2 42%, #e6e9e1 62%);
-  background-size: 200% 100%;
+  background-color: #e4e6eb;
+  background-image: none;
 }
 .skeleton-block { border-radius: 8px; }
+.skeleton-avatar { width: 40px; height: 40px; min-height: 40px; flex: 0 0 auto; border-radius: 50%; }
+.skeleton-media { min-height: 150px; border-radius: 8px; }
 .skeleton-line { height: .8em; }
 .skeleton-value { width: min(9rem, 72%); height: 1.55em; margin-top: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    background-image: linear-gradient(90deg, #e4e6eb 0%, #e4e6eb 35%, #f5f6f7 50%, #e4e6eb 65%, #e4e6eb 100%);
+    background-size: 220% 100%;
+    animation: skeleton-sheen 1.45s linear infinite;
+  }
+  .skeleton-card .skeleton:nth-child(3n + 1) { animation-delay: -.35s; }
+  .skeleton-card .skeleton:nth-child(3n + 2) { animation-delay: -.7s; }
+}
 .skeleton-card {
   display: grid;
   gap: 14px;
@@ -800,7 +810,7 @@ h1 em {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
-  .skeleton { background: #e6e9e1; animation: none; }
+  .skeleton { background: #e4e6eb; background-image: none; animation: none; }
 }
 @media (max-width: 600px) {
   .primary-action { min-height: 48px; }
