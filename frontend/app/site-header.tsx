@@ -7,7 +7,8 @@ import { posts } from "@/lib/posts";
 
 export function SiteHeader({ current, access }: { current: string; access: SiteAccess | null }) {
   // While a session is pending, show only navigation shared by all visitors.
-  const links = siteLinks.filter(link => link.path !== "/finance-research-plus/articles" &&
+  const links = siteLinks.filter(link => !link.path.startsWith("/finance-research-plus/") &&
+    (link.path !== "/workspace" || access?.role === "public") &&
     canOpen(access ?? {role:"public"}, link.path));
   return <header className="masthead">
     {access && <SessionRefresh validFor={access.validFor} />}

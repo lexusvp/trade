@@ -13,12 +13,13 @@ export default async function Article({params}:{params:Promise<{id:string}>}) {
     <article className={styles.panel}>
       <small>{item.institution} · <time>{item.date}</time> · Historical release</small>
       <h1>{item.title}</h1>
-      <p>Original statement by {item.author}</p>
-      <a href={item.url}>Read the original statement ↗</a>
-      <h2>Decision summary</h2>
+      <p>Published by {item.author} · {item.topic}</p>
+      <a href={item.url} target="_blank" rel="noopener noreferrer">Read the original {item.id.startsWith("fomc-") ? "statement" : "publication"} ↗</a>
+      <h2>Publication summary</h2>
       <p>{item.summary}</p>
-      <h2>Reading the federal funds target range</h2>
+      <h2>{item.heading}</h2>
       <p>{item.note}</p>
+      <p>Related indicator · {item.indicator}</p>
       <small>Local pilot · Summary and interpretation by OpenAI GPT-6, 18 Dec 2026. Human review pending. Source ID {item.id}.</small>
     </article>
   </ResearchShell>;

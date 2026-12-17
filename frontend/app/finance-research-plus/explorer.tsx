@@ -1,5 +1,7 @@
 "use client";
 
+import { SlidersHorizontal, Landmark } from "lucide-react";
+
 import {useState} from "react";
 import {asOf,bp,difference,level,rate,type Observation} from "./model";
 import styles from "./research.module.css";
@@ -25,7 +27,11 @@ export function Explorer({catalog,observations}:{catalog:Series[];observations:O
     ...rows.flatMap(r=>r.values.map(v=>[v.id,r.institution,v.period,v.low,v.high,v.revision,v.published,v.received].join(",")))].join("\r\n");
   const hasData = rows.some(r=>r.latest);
   return <>
-    <div className={styles.filters}>
+    <details className={styles.options}>
+      <summary><SlidersHorizontal size={18} aria-hidden="true"/> Filters and date
+        <span>{keys.filter(k=>filters[k]).length + Number(date !== end) || "All"}</span>
+      </summary>
+      <div className={styles.filters}>
       {keys.map(k=><label key={k}>{fields[k]}
         <select value={filters[k] ?? ""} onChange={e=>setFilters({...filters,[k]:e.target.value})}>
           <option value="">All</option>
@@ -35,21 +41,24 @@ export function Explorer({catalog,observations}:{catalog:Series[];observations:O
       <label>As of<input type="date" max={end} value={date} onChange={e=>setDate(e.target.value)}/></label>
       <button onClick={()=>{setFilters({});setDate(end);setCompare(["us","uk"]);}}>Reset</button>
     </div>
+    </details>
     <div className={styles.line}>
       <h2 role="status">{hasData ? "Snapshot · "+(date || end) : "No observations match this selection"}</h2>
       {hasData && <a download="simulated-rates.csv" href={"data:text/csv;charset=utf-8,"+encodeURIComponent(csv)}>Download sample CSV ↓</a>}
     </div>
     <div className={styles.cards}>
-      {rows.filter(r=>r.latest).map(r=><section key={r.id} className={`trade-scallops ${styles.summary}`}>
-        <small>{r.country} · {r.asset}</small>
-        <h3>{r.institution}</h3>
+      {rows.filter(r=>r.latest).map(r=><article key={r.id} className={`feed-card trade-scallops ${styles.summary}`}>
+        <div className={styles.byline}>
+          <span aria-hidden="true"><Landmark size={21}/></span>
+          <div><h3>{r.institution}</h3><small>{r.country} · {r.asset}</small></div>
+        </div>
         <strong>{level(r.latest)}</strong>
         <p>{bp(difference(r.latest.low,r.previous?.low))} since previous {r.frequency==="Meeting"?"meeting":"month"}</p>
         <small>{r.latest.period} · {r.latest.revision>1 ? "Revised" : "Original"}</small>
-        <label><input type="checkbox" checked={compare.includes(r.id)}
+        <div className={styles.actions}><label><input type="checkbox" checked={compare.includes(r.id)}
           onChange={e=>setCompare(e.target.checked ? [...compare,r.id] : compare.filter(id=>id!==r.id))}/>
-          Compare<span className="sr-only"> {r.institution}</span></label>
-      </section>)}
+          Compare<span className="sr-only"> {r.institution}</span></label><a href="#history">View history</a></div>
+      </article>)}
     </div>
     {hasData && <section className={`trade-scallops ${styles.panel} ${styles.comparison}`}>
       <h2>Compare levels</h2>
@@ -64,7 +73,7 @@ export function Explorer({catalog,observations}:{catalog:Series[];observations:O
         <p>{selected[0].institution} minus {selected[1].institution} · {bp(difference(selected[0].latest.low,selected[1].latest.low))}</p>}
     </section>}
     {hasData && <section className={styles.panel}>
-      <h2>Observation history</h2>
+      <h2 id="history" tabIndex={-1}>Observation history</h2>
       <p>Changes use consecutive periods. A blank source value stays unknown. Select an earlier date to see the vintage available then.</p>
       <div className={styles.scroll} tabIndex={0} role="region" aria-label="Simulated observation history">
         <table>

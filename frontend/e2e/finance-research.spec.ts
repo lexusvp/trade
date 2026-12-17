@@ -23,7 +23,7 @@ test("research visibility, history, article separation and deep links",async ({p
   const nav = page.getByRole("link",{name:"Finance Research+",exact:true});
   if (!enabled) {
     await expect(nav).toHaveCount(0);
-    for (const path of [root,root+"/articles",root+"/articles/fomc-20240918"]) {
+    for (const path of [root,root+"/articles",root+"/global-markets",root+"/articles/fomc-20240918"]) {
       expect((await page.request.get(path)).status()).toBe(404);
     }
     return;
@@ -39,6 +39,7 @@ test("research visibility, history, article separation and deep links",async ({p
   await expect(cards.first()).toHaveCSS("background-image","none");
   await page.emulateMedia({forcedColors:"none"});
   await expect(page.getByText("Revised · v2")).toBeVisible();
+  await page.getByText("Filters and date",{exact:false}).click();
   await page.getByLabel("As of").fill("2025-04-12");
   await expect(page.getByText("Revised · v2")).toHaveCount(0);
   await page.getByLabel("Country").selectOption("Canada");
@@ -46,9 +47,23 @@ test("research visibility, history, article separation and deep links",async ({p
   await expect(page.locator("tbody")).toContainText("Unknown");
   await page.getByRole("button",{name:"Reset"}).click();
   await page.getByRole("link",{name:"Financial Articles",exact:true}).click();
+  const publications = page.getByRole("article");
+  await expect(publications.first()).toBeVisible();
+  for (const publication of await publications.all()) {
+    await expect(publication).toHaveCSS("background-image",/radial-gradient.*radial-gradient/);
+    await expect(publication).toHaveCSS("background-color","rgb(247, 252, 248)");
+  }
+  await page.emulateMedia({forcedColors:"active"});
+  await expect(publications.first()).toHaveCSS("background-image","none");
+  await page.emulateMedia({forcedColors:"none"});
   await page.getByRole("searchbox").fill("January");
   await page.getByRole("button",{name:"Search",exact:true}).click();
   await expect(page.locator("article")).toHaveCount(1);
+  const save = page.locator("article").getByRole("button",{name:"Save",exact:true});
+  await save.click();
+  await expect(save).toHaveAttribute("aria-pressed","true");
+  await page.reload();
+  await expect(save).toHaveAttribute("aria-pressed","true");
   await page.getByText(/January decision/).click();
   await expect(page.getByText("Read the original statement",{exact:false})).toHaveAttribute("href",/monetary20250129a.htm$/);
   expect((await page.request.get(root+"/articles/unknown")).status()).toBe(404);
@@ -56,4 +71,71 @@ test("research visibility, history, article separation and deep links",async ({p
     await page.goto(path);
     await expect(page.locator('main a[href^="/finance-research-plus/articles/"]')).toHaveCount(0);
   }
+});
+
+test("global markets compares GDP, finds exchanges and calculates example DXY",async ({page})=>{
+  test.skip(process.env.FINANCE_RESEARCH_PILOT!=="1","Local pilot only");
+  await page.goto(root);
+  await page.getByRole("link",{name:"Global Markets",exact:true}).click();
+  await expect(page.locator("main details")).toHaveCount(8);
+  await page.getByRole("button",{name:"Next",exact:true}).click();
+  await expect(page.getByText("Page 2 of 5")).toBeVisible();
+  await page.getByRole("searchbox").fill("PHL");
+  await expect(page.locator("summary")).toContainText("Philippines");
+  await page.getByRole("combobox",{name:"Year",exact:true}).selectOption("2023");
+  await page.locator("summary").press("Enter");
+  await expect(page.locator("details dd")).toHaveCount(3);
+  await page.getByRole("link",{name:"Stock exchanges",exact:true}).click();
+  await page.getByRole("searchbox",{name:"Find an exchange"}).fill("Taipei");
+  await expect(page.getByRole("link",{name:/Taiwan Stock Exchange/})).toHaveAttribute("href",/twse.com.tw/);
+  await page.getByRole("link",{name:"USD index",exact:true}).press("Enter");
+  const result=page.getByLabel("Calculated index");
+  await expect(result).toHaveText("103.029 points");
+  await page.getByLabel(/EUR\/USD/).fill("");
+  await expect(result).toHaveText("Enter six positive rates");
+  await page.getByRole("button",{name:"Reset example rates"}).click();
+  await expect(result).toHaveText("103.029 points");
+});
+
+test("stock data precedes the directory and survives a failed refresh",async ({page})=>{
+  test.skip(process.env.FINANCE_RESEARCH_PILOT!=="1","Local pilot only");
+  await page.route("**/api/market/indexes",route=>route.fulfill({json:{
+    DJIA:{level:41000,date:"2025-02-12"},NASDAQ100:null,SP500:{level:5300,date:"2025-02-11"}
+  }}));
+  let first = true;
+  await page.route("**/api/market/prices",route=>{
+    if (!first) return route.fulfill({status:503,json:{}});
+    first=false;
+    return route.fulfill({json:{
+      nasdaq:{level:12000.25,date:"2025-02-12"},
+      quotes:[{symbol:"AAPL",price:"110.12",unit:"USD per share",kind:"delayed quote",
+        observedAt:"2025-02-12T12:00:00.000Z",source:"EODHD"}],
+    }});
+  });
+  await page.goto(root+"/global-markets?view=exchanges");
+  await expect(page.locator("main h2").first()).toHaveText("US stock indices");
+  await expect(page.getByText("41,000.00 pts")).toBeVisible();
+  await expect(page.getByText("5,300.00 pts")).toBeVisible();
+  await expect(page.getByRole("link",{name:/NASDAQ-100/})).toHaveAttribute("href","https://fred.stlouisfed.org/series/NASDAQ100");
+  await expect(page.locator("main h2").last()).toHaveText("Stock exchange directory");
+  await expect(page.getByText("12,000.25 pts")).toBeVisible();
+  await expect(page.getByText("$110.12")).toBeVisible();
+  await page.getByRole("button",{name:"Refresh"}).click();
+  await expect(page.getByText(/Showing the last snapshot/)).toBeVisible();
+  await expect(page.getByText("$110.12")).toBeVisible();
+  await expect(page.getByRole("searchbox",{name:"Find an exchange"})).toBeVisible();
+});
+
+test("institutional library keeps topic filters across pages and links original publications",async ({page})=>{
+  test.skip(process.env.FINANCE_RESEARCH_PILOT!=="1","Local pilot only");
+  await page.goto(root+"/articles?topic=Cuts");
+  await page.getByRole("link",{name:"Next",exact:true}).click();
+  await expect(page).toHaveURL(/topic=Cuts&page=2/);
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("combobox",{name:"Topic",exact:true}).selectOption("");
+  await page.getByRole("combobox",{name:"Institution",exact:true}).selectOption("World Bank");
+  await page.getByRole("button",{name:"Search",exact:true}).click();
+  await expect(page.locator("article")).toHaveCount(2);
+  await page.getByText(/Energy costs weigh/).click();
+  await expect(page.getByText(/Read the original publication/)).toHaveAttribute("href",/^https:\/\/www\.worldbank\.org\//);
 });

@@ -1,3 +1,4 @@
+import releases from "./publications.json";
 import "server-only";
 import type { Observation } from "./model";
 
@@ -34,7 +35,11 @@ const queue = [
     note:"An unchanged decision has a measured move of zero basis points. A missing observation would leave the move unknown.",
     topic:"Holds",state:"sample"},
 ];
-export const articles = Array.from(new Map(queue.filter(item=>item.state==="sample")
-  .map(item=>[item.id,{...item,author:"Federal Open Market Committee",institution:"Federal Reserve",
-    url:"https://www.federalreserve.gov/newsevents/pressreleases/monetary"+item.date.replaceAll("-","")+"a.htm"}])).values())
+const fed = queue.filter(item=>item.state==="sample").map(item=>({
+  ...item, author:"Federal Open Market Committee", institution:"Federal Reserve",
+  indicator:"Federal funds target range", heading:"Reading the federal funds target range",
+  url:"https://www.federalreserve.gov/newsevents/pressreleases/monetary"+item.date.replaceAll("-","")+"a.htm",
+}));
+const publications = [...fed,...releases.map(item=>({...item,author:item.institution}))];
+export const articles = Array.from(new Map(publications.map(item=>[item.id,item])).values())
   .sort((a,b)=>b.date.localeCompare(a.date));

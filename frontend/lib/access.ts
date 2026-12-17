@@ -6,6 +6,7 @@ export const siteLinks = [
   { path: "/research", label: "AI research", access: "public" },
   { path: "/finance-research-plus", label: "Finance Research+", access: "public" },
   { path: "/finance-research-plus/articles", label: "Financial Articles", access: "public" },
+  { path: "/finance-research-plus/global-markets", label: "Global Markets", access: "public" },
   { path: "/approvals", label: "Transaction plans", access: "user" },
   { path: "/dashboard", label: "Portfolio", access: "user" },
   { path: "/account", label: "Account", access: "user" },

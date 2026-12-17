@@ -9,7 +9,7 @@ export function paginate<T>(items:T[], page:string | string[] | undefined, size:
 
 export function Pagination({path,current,pages}:{path:string;current:number;pages:number}) {
   if (pages < 2) return null;
-  const url = (n:number) => n === 1 ? path : path+"?page="+n;
+  const url = (n:number) => n === 1 ? path : path+(path.includes("?") ? "&" : "?")+"page="+n;
   return <nav aria-label="Pagination" className="my-5 flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
     {current > 1 && <Link className="p-3 underline" href={url(current-1)} rel="prev">Previous</Link>}
     <span className="rounded-xl bg-white p-3">Page {current} of {pages}</span>

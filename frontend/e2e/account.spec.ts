@@ -86,12 +86,18 @@ test("the local admin logs in without Google and returns to the same owned works
   await form.getByLabel("Password").fill("admin");
   await login.click();
   await expect(page).toHaveURL(/\/approvals$/);
+  const demo = page.locator("header nav").getByRole("link", { name: "Review demo", exact: true });
+  await expect(demo).toHaveCount(0);
   await page.getByRole("link", { name: "Account", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Test Admin" })).toBeVisible();
   const session = await (await page.request.get("/api/v1/auth/session")).json();
   expect(session.workspaces).toEqual([{ workspace_id: expect.any(String), name: "Admin test workspace", role: "owner" }]);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(login).toBeVisible();
+  const guest = await page.context().newPage();
+  await guest.goto("/");
+  await expect(guest.locator("header nav").getByRole("link", { name: "Review demo", exact: true })).toBeVisible();
+  await guest.close();
   expect((await page.request.get("/api/v1/auth/session")).status()).toBe(401);
   await form.getByLabel("Username").fill("admin");
   await form.getByLabel("Password").fill("admin");
