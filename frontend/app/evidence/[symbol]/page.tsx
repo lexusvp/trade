@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { demoPlans, formatDemoTime } from "@/lib/demo-plans";
+import { allCryptoPairs, gold } from "@/lib/spot-prices";
+import { readAccess } from "@/lib/server-access";
+import { SiteHeader } from "../../site-header";
+import { PairQuote } from "./pair-quote";
+
+const pairs = [gold, ...allCryptoPairs];
+type Props = { params: Promise<{ symbol: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  return { title: (await params).symbol.toUpperCase() + " evidence — Trade Analysis" };
+}
+
+export default async function EvidencePage({ params }: Props) {
+  const { symbol } = await params;
+  const plan = demoPlans.find(p => p.evidence.symbol.toLowerCase() === symbol);
+  const pair = pairs.find(p => p.symbol.toLowerCase() === symbol);
+  if (!plan && !pair) notFound();
+  const sample = plan?.evidence;
+  return <>
+    <SiteHeader current="/evidence" access={await readAccess()} />
+    <main id="main" className="frame py-10">
+      <p className="text-sm font-semibold uppercase tracking-widest text-[var(--green)]">
+        {sample ? "Synthetic evidence" : "Market quote"} · {sample?.symbol ?? pair?.symbol}
+      </p>
+      <h1 className="my-4 text-5xl sm:text-6xl" style={{fontFamily:"var(--display)"}}>{sample?.name ?? pair?.label}</h1>
+      {plan && sample ? <>
+        <p>{plan.thesis}</p>
+        <section className="my-6 rounded-2xl bg-[#233e31] p-6 text-white">
+          <p>Paper replay · <time dateTime={sample.observedAt}>{formatDemoTime(sample.observedAt)}</time></p>
+          <dl className="mt-5 grid gap-6 sm:grid-cols-2">
+            {sample.measures.map(([label,value]) => <div key={label}>
+              <dt className="text-sm text-[#d1e4d3]">{label}</dt>
+              <dd className="mt-2 text-4xl tabular-nums">{value}</dd>
+            </div>)}
+          </dl>
+        </section>
+        <p>This fixed sample is for review only. It does not track current prices.</p>
+        <details className="my-4 rounded-xl border border-[var(--line)] bg-white p-4">
+          <summary className="cursor-pointer font-semibold">Inspect sample JSON</summary>
+          <pre className="mt-3 overflow-auto text-sm" tabIndex={0}>{JSON.stringify(sample.record, null, 2)}</pre>
+          <a className="inline-block py-3 underline" href={sample.fixture}>View original fixture on GitHub</a>
+        </details>
+        <div className="flex flex-wrap items-center gap-5">
+          <Link className="rounded-full bg-[var(--green)] px-5 py-3 text-white" href={"/workspace?status=all&plan="+plan.id+"#plan-detail"}>Review plan</Link>
+          <Link className="py-3 underline" href="/api-tester">API tester</Link>
+        </div>
+      </> : pair && <PairQuote symbol={pair.symbol} />}
+      {[
+        {title:"Synthetic samples", items:demoPlans.map(p => p.evidence)},
+        {title:"USD market pairs", items:pairs}
+      ].map(group => <section key={group.title} className="mt-8 border-t border-[var(--line)] pt-5">
+        <h2 className="mb-3 font-semibold">{group.title}</h2>
+        <ul className="flex flex-wrap gap-2">{group.items.map(item => {
+          const slug = item.symbol.toLowerCase();
+          return <li key={slug}><Link href={"/evidence/"+slug} prefetch={false}
+            aria-current={slug === symbol ? "page" : undefined}
+            className="inline-block rounded-full border border-[var(--line)] px-4 py-3 text-sm aria-[current=page]:bg-[#dae7d8] hover:underline">
+            {"label" in item ? item.label : item.symbol}
+          </Link></li>;
+        })}</ul>
+      </section>)}
+    </main>
+  </>;
+}

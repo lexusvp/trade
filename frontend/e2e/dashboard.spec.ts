@@ -28,7 +28,7 @@ test("the portfolio dashboard labels sample provenance and keeps review status l
   await expect(page.getByText("Sample boundary.")).toBeVisible();
 
   const source = page.getByRole("link", { name: /Sample portfolio snapshot/ });
-  await expect(source).toHaveAttribute("href", /examples\/portfolio-snapshot\.sample\.json$/);
+  await expect(source).toHaveAttribute("href", "/dashboard/sample");
 
   const review = reviewToggle(page);
   await expect(review).toHaveAttribute("aria-pressed", "false");
@@ -137,12 +137,12 @@ test("the portfolio dashboard reflows at 320px and keeps a 44px review action", 
   expect(box?.height).toBeGreaterThanOrEqual(44);
 });
 
-test("the portfolio dashboard supports keyboard review, 390px reflow and an explicit new-tab source cue", async ({ page }) => {
+test("the portfolio dashboard supports keyboard review, 390px reflow and a same-tab sample link", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signInToDashboard(page);
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(page.getByRole("link", { name: /Sample portfolio snapshot.*opens in a new tab/ })).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "Sample portfolio snapshot" })).not.toHaveAttribute("target", "_blank");
 
   const review = reviewToggle(page);
   for (let step = 0; step < 30; step += 1) {
@@ -201,4 +201,18 @@ test("the mobile title keeps its line count when Instrument Serif loads", async 
     release();
     await cold.close();
   }
+});
+
+test("sample portfolio stays protected and opens in the dashboard tab", async ({page}) => {
+  await page.goto("/dashboard/sample");
+  await expect(page).toHaveURL(/login\?next=%2Fdashboard$/);
+  await signInToDashboard(page);
+  await page.setViewportSize({width:360,height:800});
+  await page.getByRole("link",{name:"Sample portfolio snapshot"}).click();
+  await expect(page).toHaveURL("/dashboard/sample");
+  await expect(page.getByText("PHP 500,000.00")).toBeVisible();
+  await expect(page.getByText("Unknown", {exact:true})).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link",{name:"Back to dashboard"}).click();
+  await expect(page).toHaveURL("/dashboard");
 });

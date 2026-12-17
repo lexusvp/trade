@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
   CalendarDays,
   Check,
   CircleHelp,
@@ -135,15 +135,9 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
               </dd>
             </div>
           </dl>
-          <a
-            className={styles.sourceLink}
-            href={sample.source.href}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {sample.source.name} <ArrowUpRight size={15} aria-hidden="true" />
-            <span className={styles.srOnly}> (opens in a new tab)</span>
-          </a>
+          <Link className={styles.sourceLink} href="/dashboard/sample">
+            {sample.source.name} <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </section>
       </div>
 
