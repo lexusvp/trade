@@ -318,6 +318,23 @@ h1 em {
   padding: clamp(20px, 2.4vw, 36px);
   box-shadow: 3px 4px 0 -1px #f3f4eb, 3px 4px 0 0 #d4d7ca, 0 10px 20px -14px #616b57;
 }
+/* Trade-toned scallop texture for the synthetic-evidence and paper-check cards. */
+.evidence-card {
+  background-color: #294338;
+  background-image:
+    radial-gradient(circle at 10px 100%, transparent 7px, #718a76 7px, #718a76 8px, transparent 8px),
+    radial-gradient(circle at 10px 0%, transparent 7px, #718a76 7px, #718a76 8px, transparent 8px);
+  background-size: 20px 10px;
+  background-position: 0 0, 10px 0;
+}
+.source-note {
+  background-color: #fffef9;
+  background-image:
+    radial-gradient(circle at 10px 100%, transparent 7px, #d5ddcf 7px, #d5ddcf 8px, transparent 8px),
+    radial-gradient(circle at 10px 0%, transparent 7px, #d5ddcf 7px, #d5ddcf 8px, transparent 8px);
+  background-size: 20px 10px;
+  background-position: 0 0, 10px 0;
+}
 .note-caption {
   font-size: 10px;
   letter-spacing: .12em;
