@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   return (
     <>
       <SiteHeader current="/dashboard" access={access} />
-      <main id="main" className={`frame ${styles.page}`}>
+      <main id="main" className={`feed-layout ${styles.page}`}>
         <DashboardView sample={dashboardSample} />
       </main>
     </>

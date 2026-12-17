@@ -9,14 +9,17 @@ export default async function SamplePortfolioPage() {
   const access = await requirePage("/dashboard");
   return <>
     <SiteHeader current="/dashboard" access={access} />
-    <main id="main" className="frame space-y-6 py-10">
+    <main id="main" className="feed-layout">
+      <div className="feed-rail">
       <Link className="inline-block py-3 underline" href="/dashboard">← Back to dashboard</Link>
       <header className="space-y-3">
         <p className="text-sm font-semibold uppercase tracking-widest text-[var(--green)]">Illustrative sample · {sample.sourceStatus}</p>
         <h1 className="text-5xl" style={{fontFamily:"var(--display)"}}>{sample.source.name}</h1>
         <p>As of <time dateTime="2026-11-19T15:30:00+08:00">19 Nov 2026, 15:30 UTC+8</time> · Philippine peso (PHP)</p>
       </header>
-      <dl className="grid gap-6 rounded-2xl bg-[#233e31] p-6 text-white sm:grid-cols-2">
+      </div>
+      <div className="feed-stream">
+      <dl className="grid gap-6 rounded-2xl feed-highlight p-6 sm:grid-cols-2">
         {[["Cash balance","PHP 500,000.00"],["Reported holding",sample.reportedHolding]].map(([key,value]) =>
           <div key={key}><dt>{key}</dt><dd className="mt-2 text-2xl sm:text-3xl">{value}</dd></div>)}
       </dl>
@@ -29,6 +32,7 @@ export default async function SamplePortfolioPage() {
       </section>
       <p>No dated price is available for MER, so the total portfolio value is unknown. {sample.nextStep}</p>
       <a className="inline-block py-3 underline" href={sample.source.href}>View source JSON on GitHub</a>
+    </div>
     </main>
   </>;
 }

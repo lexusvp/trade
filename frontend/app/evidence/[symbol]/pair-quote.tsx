@@ -20,7 +20,7 @@ export function PairQuote({ symbol }: { symbol: string }) {
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [symbol]);
   return <>
-    <div role="status" className="my-6 space-y-3 rounded-2xl bg-[#233e31] p-6 text-white">
+    <div role="status" className="my-6 space-y-3 rounded-2xl feed-highlight p-6">
       {quote && quote.symbol === symbol ? <>
         <p>{quote.source} · {quote.kind}</p>
         <p className="text-3xl">{quote.price} <span className="text-base">{quote.unit}</span></p>

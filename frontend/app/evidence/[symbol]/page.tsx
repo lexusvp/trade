@@ -21,18 +21,21 @@ export default async function EvidencePage({ params }: Props) {
   const sample = plan?.evidence;
   return <>
     <SiteHeader current="/evidence" access={await readAccess()} />
-    <main id="main" className="frame py-10">
+    <main id="main" className="feed-layout">
+      <div className="feed-rail">
       <p className="text-sm font-semibold uppercase tracking-widest text-[var(--green)]">
         {sample ? "Synthetic evidence" : "Market quote"} · {sample?.symbol ?? pair?.symbol}
       </p>
       <h1 className="my-4 text-5xl sm:text-6xl" style={{fontFamily:"var(--display)"}}>{sample?.name ?? pair?.label}</h1>
+      </div>
+      <div className="feed-stream">
       {plan && sample ? <>
         <p>{plan.thesis}</p>
-        <section className="my-6 rounded-2xl bg-[#233e31] p-6 text-white">
+        <section className="my-6 rounded-2xl feed-highlight p-6">
           <p>Paper replay · <time dateTime={sample.observedAt}>{formatDemoTime(sample.observedAt)}</time></p>
           <dl className="mt-5 grid gap-6 sm:grid-cols-2">
             {sample.measures.map(([label,value]) => <div key={label}>
-              <dt className="text-sm text-[#d1e4d3]">{label}</dt>
+              <dt className="text-sm text-[var(--green)]">{label}</dt>
               <dd className="mt-2 text-4xl tabular-nums">{value}</dd>
             </div>)}
           </dl>
@@ -62,6 +65,7 @@ export default async function EvidencePage({ params }: Props) {
           </Link></li>;
         })}</ul>
       </section>)}
+    </div>
     </main>
   </>;
 }

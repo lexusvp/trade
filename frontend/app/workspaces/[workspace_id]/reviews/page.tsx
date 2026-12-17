@@ -75,16 +75,17 @@ export default async function ReviewsPage({
   const heading = isDecided ? "Decided plans" : "Review queue";
 
   return (
-    <main id="main" className="frame team-workspace">
+    <>
       <SiteHeader current={`/workspaces/${workspace_id}/reviews`} access={access} />
-      <header className="workspace-heading">
+      <main id="main" className="feed-layout team-workspace">
+      <header className="workspace-heading feed-rail">
         <div className="eyebrow"><span className="short-rule" /> Team workspace</div>
         <h1>{heading}</h1>
         <p className="intro">
           {queue.total} plan{queue.total !== 1 ? "s" : ""} {isDecided ? "decided" : "awaiting review"} in this workspace.
         </p>
       </header>
-      <section className="plan-queue" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
+      <section className="plan-queue feed-stream" aria-label={`${isDecided ? "Decided" : "Pending"} plans`}>
         {queue.plans.length === 0 ? (
           <p className="queue-empty">{emptyMessage}</p>
         ) : (
@@ -133,5 +134,6 @@ export default async function ReviewsPage({
         )}
       </section>
     </main>
+    </>
   );
 }

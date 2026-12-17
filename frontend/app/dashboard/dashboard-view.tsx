@@ -32,6 +32,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
 
   return (
     <>
+      <div className="feed-rail">
       <div className={styles.topBar}>
         <Link className={styles.backLink} href="/">
           <ArrowLeft size={15} aria-hidden="true" /> Back to overview
@@ -60,8 +61,10 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           </li>
         </ul>
       </header>
+      </div>
+      <div className="feed-stream">
 
-      <section aria-labelledby="snapshot-metrics-title">
+      <section className="feed-metrics" aria-labelledby="snapshot-metrics-title">
         <h2 id="snapshot-metrics-title" className={styles.srOnly}>
           Snapshot summary
         </h2>
@@ -186,6 +189,7 @@ export function DashboardView({ sample }: { sample: DashboardSample }) {
           account or team decision. A recorded approval never places an order.
         </span>
       </p>
+      </div>
     </>
   );
 }

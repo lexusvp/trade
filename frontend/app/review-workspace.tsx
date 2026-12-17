@@ -122,12 +122,15 @@ export function ReviewDetail({ record }: { record: ReviewRecord }) {
   const reviewed = useReviews([record]).includes(record.edition);
   return (
     <>
-      <main className="frame detail-page" id="main">
+      <main className="feed-layout detail-page" id="main">
+        <div className="feed-rail">
         <Link className="back-link" href="/"><ArrowLeft size={15} aria-hidden="true" /> Back to overview</Link>
-        <article className="brief detail" aria-labelledby="detail-title">
           <div className="brief-copy">
             <div className="eyebrow">{record.section}<span aria-hidden="true">/</span><RecordDate record={record} /></div>
             <h1 id="detail-title">{record.title}</h1>
+          </div></div>
+          <article className="feed-stream" aria-labelledby="detail-title">
+          <div className="feed-card">
             <p className="intro">{record.summary}</p>
             <p className="next-step">{record.nextStep}</p>
             {record.path === "/approvals" && (

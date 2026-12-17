@@ -107,8 +107,11 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
   const account = view.kind === "member" ? view.account : null;
   const signOut = <button type="button" className="quiet-link" disabled={busy} onClick={() => void submit("logout")}>Sign out</button>;
   return <>
+    <div className="feed-rail">
     <div className="eyebrow"><span className="short-rule" /> Your account</div>
     <h1>{account ? account.display_name ? "Your workspace" : "Set up your workspace" : "Sign in to Trade Analysis"}</h1>
+    </div>
+      <div className="feed-stream">
     {view.kind === "loading" && <p role="status">Checking your session…</p>}
     {view.kind === "unavailable" && <div className="account-feedback">
       <p role="alert">The account service is unavailable. Please try again.</p>
@@ -168,5 +171,6 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
     </>}
     {error && <p className="account-feedback" role="alert">{error}</p>}
     {(!account || account.display_name === null) && <Link href="/workspace" className="account-demo-link">Explore the public review demo <ArrowRight size={15} aria-hidden="true" /></Link>}
+    </div>
   </>;
 }

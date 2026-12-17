@@ -3,6 +3,7 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
+import "./feed-theme.css";
 
 export const metadata: Metadata = {
   title: "Trade Analysis — Research Workspace",

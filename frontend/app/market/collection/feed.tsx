@@ -95,7 +95,7 @@ export function CollectionFeed() {
   const posts = (series ?? []).filter(row => !onlySaved || saved.includes(row.symbol))
     .sort((a,b) => timestamp(b) - timestamp(a) || a.symbol.localeCompare(b.symbol));
 
-  return <div className={styles.layout}>
+  return <div className={`feed-layout ${styles.layout}`}>
     <div className={styles.sidebar}>
       <Link href="/research"><ArrowLeft />Research</Link>
       <h1>Market data collection</h1>

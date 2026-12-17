@@ -15,8 +15,8 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
   return (
     <>
       <SiteHeader current="/workspace" access={await readAccess()} />
-      <main id="main" className="frame team-workspace">
-        <header className="workspace-heading">
+      <main id="main" className="feed-layout team-workspace">
+        <header className="workspace-heading feed-rail">
           <div className="eyebrow"><span className="short-rule" /> Team workspace demo</div>
           <h1>Plan reviews</h1>
           <p className="intro">Try the analyst and reviewer steps with sample plans. Your changes stay in this tab.</p>
@@ -26,12 +26,14 @@ export default async function Workspace({ searchParams }: { searchParams: Promis
             <Link className="quiet-link" href="/api-tester">API tester</Link>
           </nav>
         </header>
+        <div className="feed-stream">
         <PlanQueue filter={filter} selectedId={typeof plan === "string" ? plan : undefined} />
         <details className="pilot-terms">
           <summary id="pilot-terms">Team pilot terms</summary>
           <p>The proposed design-partner pilot runs for four weeks. The quote for the following month is USD 49 per workspace for three active seats.</p>
         </details>
-      </main>
+      </div>
+    </main>
     </>
   );
 }
