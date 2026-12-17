@@ -29,7 +29,7 @@ function NewsImage({src}: {src?:string}) {
   </div>;
 }
 
-export function Actions({url}: {url:string}) {
+export function Actions({url,title}: {url:string;title:string}) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [message,setMessage] = useState("");
   const key = "trade:reading:" + url;
@@ -46,7 +46,7 @@ export function Actions({url}: {url:string}) {
     setMarks(next);
     try {
       localStorage.setItem(key,JSON.stringify(next));
-      setMessage("Updated on this browser.");
+      setMessage(name === "Save" ? (next.includes(name) ? "Saved on this browser." : "Removed from saved items.") : (next.includes(name) ? "Liked on this browser." : "Like removed."));
     } catch { setMessage("Changes last for this visit."); }
   }
 
@@ -57,7 +57,7 @@ export function Actions({url}: {url:string}) {
   }
 
   return <>
-    <div className="mt-3 flex flex-wrap justify-between border-t text-sm font-semibold text-[var(--green)]">
+    <div role="group" aria-label={title} className="mt-3 flex flex-wrap justify-between border-t text-sm font-semibold text-[var(--green)]">
       {["Like","Save"].map((name,i) => {
         const Icon = i ? Bookmark : Heart;
         const active = ready && marks.includes(name);
@@ -68,7 +68,7 @@ export function Actions({url}: {url:string}) {
       })}
       <button onClick={copy} className="flex min-h-11 items-center gap-1 px-2"><Link2 size={16}/>Copy link</button>
     </div>
-    {message && <p role="status" className="break-all text-xs">{message}</p>}
+    <p aria-live="polite" aria-atomic="true" className="break-all text-sm">{message}</p>
   </>;
 }
 
@@ -94,14 +94,18 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
         <Link className="py-3" href="/blog">Research blog</Link>
       </div>
     </div>
-    <p className="mb-4 text-sm text-[var(--muted)]">Likes and saves stay on this browser. {data && `${data.available} of ${data.total} feeds available.`}</p>
-    {data === undefined ? <p>Loading headlines…</p> : !data?.stories.length ?
-      <p>Headlines unavailable. <button className="min-h-11 underline" onClick={()=>{setData(undefined);retry(x=>x+1)}}>Retry</button></p> :
+    <p className="text-sm text-[var(--muted)]">Likes and saves stay on this browser.</p>
+    <p aria-live="polite" aria-atomic="true" className="mb-4 text-sm text-[var(--muted)]">
+      {data === undefined ? "Loading headlines…" : !data?.stories.length ? "Headlines unavailable." :
+        `${data.available} of ${data.total} feeds available.` + (!limit ? ` Page ${current} of ${pages}.` : "")}
+    </p>
+    {data === undefined ? null : !data?.stories.length ?
+      <button className="min-h-11 px-3 underline" onClick={()=>{setData(undefined);retry(x=>x+1)}}>Retry</button> :
       <div className={limit === 3 ? "grid gap-4 md:grid-cols-3" : "grid gap-4"}>
         {entries.map(story=>
-          <article key={story.url} className="flex min-w-0 flex-col rounded-2xl border bg-white p-4 shadow-sm">
+          <article aria-label={story.title} key={story.url} className="flex min-w-0 flex-col rounded-2xl border bg-white p-4 shadow-sm">
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <Newspaper size={17}/><strong>{story.source}</strong>
+              <Newspaper aria-hidden="true" size={17}/><strong>{story.source}</strong>
               <time className="text-xs text-[var(--muted)]" dateTime={new Date(story.date).toISOString()}>
                 {new Date(story.date).toISOString().slice(0,16).replace("T"," ")} UTC
               </time>
@@ -110,7 +114,7 @@ export function NewsFeed({limit,page}: {limit?:number;page?:string|string[]}) {
               <NewsImage src={story.image}/>
               <h3 className="break-words text-lg font-semibold leading-snug">{story.title}</h3>
             </a>
-            <Actions url={story.url}/>
+            <Actions url={story.url} title={story.title}/>
           </article>)}
       </div>}
     {!limit && <Pagination path="/news" current={current} pages={pages}/>}

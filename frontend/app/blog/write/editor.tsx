@@ -30,7 +30,11 @@ export function Editor() {
     const data = new FormData(form);
     const title = String(data.get("title")).trim();
     const body = String(data.get("body")).trim();
-    if (!title || body.length<20) return setMessage("Enter a title and at least 20 characters of article text.");
+    if (!title || body.length<20) {
+      const field = form.elements.namedItem(!title ? "title" : "body");
+      if (field instanceof HTMLElement) field.focus();
+      return setMessage(!title ? "Enter a title." : "Enter at least 20 characters of article text.");
+    }
     setBusy(true);
     setMessage("Submitting…");
     try {
@@ -46,12 +50,14 @@ export function Editor() {
   }
 
   return <>
-    {posts && <form className="grid gap-4" onSubmit={submit}>
+    {posts && <form className="grid min-w-0 grid-cols-1 gap-4" onSubmit={submit}>
       <p>Do not include private account information. Your text goes to the editorial team. If approved, your title and article will be public under the byline Community contributor.</p>
-      <label>Title<input disabled={busy} required maxLength={160} className="mt-1 block w-full rounded-lg border p-3" name="title"/></label>
-      <label>Article<textarea disabled={busy} required minLength={20} maxLength={12000} name="body" rows={12}
+      <label>Title<input readOnly={busy} aria-describedby="title-limit" required maxLength={160} className="mt-1 block w-full rounded-lg border p-3" name="title"/></label>
+      <p id="title-limit" className="text-sm">Up to 160 characters.</p>
+      <label>Article<textarea readOnly={busy} aria-describedby="body-limit" required minLength={20} maxLength={12000} name="body" rows={12}
         className="mt-1 block w-full rounded-lg border p-3"/></label>
-      <button disabled={busy} className="rounded-xl bg-[var(--green)] p-3 text-white">Submit for review</button>
+      <p id="body-limit" className="text-sm">20 to 12,000 characters. Your draft stays on this page until you leave or reload.</p>
+      <button aria-disabled={busy} className="rounded-xl bg-[var(--green)] p-3 text-white">Submit for review</button>
     </form>}
     <p role="status" className="my-3">{message}</p>
     {posts && posts.length>0 && <><h2 className="font-semibold">Recent submissions</h2>
