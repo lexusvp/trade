@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from jwt.exceptions import PyJWKClientConnectionError
 from pydantic import SecretStr
-from sqlalchemy import create_engine, update
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import sessionmaker
 
 from app.api.v1.endpoints.account import (
@@ -29,11 +29,13 @@ from app.api.v1.endpoints.account import (
     _proxy_variables_present,
     google_keys,
 )
-from app.core.config import settings
 from app.core.auth_logging import configure_auth_logging
+from app.core.config import settings
+from app.db.accounts import blog_entitlements, blog_submissions, challenges, metadata, sessions
+from app.db.session import get_db
+from app.main import app
 
 _AUTH_LOGGER = "app.api.v1.endpoints.account"
-
 
 def _make_connection_error(reason: BaseException) -> PyJWKClientConnectionError:
     """Build a PyJWKClientConnectionError mirroring the real PyJWT chain:
@@ -47,10 +49,6 @@ def _make_connection_error(reason: BaseException) -> PyJWKClientConnectionError:
         raise PyJWKClientConnectionError("fetch failed") from inner
     except PyJWKClientConnectionError as outer:
         return outer
-from app.db.accounts import challenges, metadata, sessions
-from app.db.session import get_db
-from app.main import app
-
 
 class AccountTests(unittest.TestCase):
     @classmethod
@@ -70,6 +68,9 @@ class AccountTests(unittest.TestCase):
                 yield session
 
         origin = "https://workspace.example"
+        if google_keys.jwk_set_cache is not None:
+            google_keys.jwk_set_cache.put(None)
+        google_keys._last_successful_fetch = None
         app.dependency_overrides[get_db] = database
         self.addCleanup(app.dependency_overrides.pop, get_db)
         for key, value in [("AUTH_FRONTEND_ORIGIN", origin), ("GOOGLE_CLIENT_ID", "web-client"), ("ENVIRONMENT", "production")]:
@@ -79,6 +80,7 @@ class AccountTests(unittest.TestCase):
         jwk = jwt.algorithms.RSAAlgorithm.to_jwk(self.key.public_key(), as_dict=True)
         lookup = patch.object(google_keys, "fetch_data", return_value={"keys": [dict(jwk, kid="test", alg="RS256")]})
         lookup.start()
+        self.jwks_fetch_patch = lookup
         self.addCleanup(lookup.stop)
         self.client = TestClient(app, base_url=origin, headers={"Origin": origin})
         self.addCleanup(self.client.close)
@@ -94,6 +96,37 @@ class AccountTests(unittest.TestCase):
                        email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce)
         token = jwt.encode(dict(payload, **claims), self.key, algorithm="RS256", headers={"kid": "test"})
         return self.client.post("/api/v1/auth/google", json={"credential": token})
+
+    def test_blog_submission_requires_current_entitlement(self):
+        path = "/api/v1/auth/blog/submissions"
+        post = {"title": "Review", "body": "An original research article for editorial review."}
+        self.assertEqual(self.client.post(path, json=post).status_code, 401)
+        self.login(self.challenge())
+        self.client.post("/api/v1/auth/onboarding", json={"display_name": "Sam", "workspace_name": "Desk"})
+        self.assertEqual(self.client.post(path, json=post).status_code, 403)
+        with self.db() as db:
+            user = db.execute(select(sessions.c.user_id)).scalar_one()
+            db.execute(blog_entitlements.insert().values(user_id=user, paid_until=int(time.time())+600))
+            db.commit()
+        self.assertEqual(self.client.post(path, json=post, headers={"Origin": "https://other.example"}).status_code, 403)
+        self.assertEqual(self.client.post(path, json=dict(post, body=" ")).status_code, 422)
+        self.assertEqual(self.client.post(path, json=post).status_code, 201)
+        self.assertEqual(self.client.get(path).json()[0]["status"], "pending")
+        with self.db() as db:
+            self.assertEqual(db.execute(select(blog_submissions.c.user_id)).scalar_one(), user)
+            post_id = db.scalar(select(blog_submissions.c.submission_id))
+            public = "/api/v1/blog/" + post_id
+            self.assertEqual(self.client.get(public).status_code, 404)
+            self.assertEqual(self.client.get("/api/v1/blog").json()["entries"], [])
+            db.execute(update(blog_submissions).values(status="published"))
+            db.execute(update(blog_entitlements).values(paid_until=0))
+            db.commit()
+        self.assertEqual(self.client.post(path, json=post).status_code, 403)
+
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(public).json(), post)
+        entry = self.client.get("/api/v1/blog").json()["entries"][0]
+        self.assertEqual(set(entry), {"title", "excerpt", "submission_id"})
 
     def test_one_time_verified_login_and_private_onboarding(self):
         nonce = self.challenge()
@@ -160,6 +193,96 @@ class AccountTests(unittest.TestCase):
             response = self.client.post("/api/v1/auth/google", json={"credential": token})
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("sensitive upstream detail", response.text)
+        self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_jwks_http_error_is_sanitized_503_from_real_fetch_path(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "test"},
+        )
+        failure = HTTPError("https://www.googleapis.com/oauth2/v3/certs", 503, "Unavailable", {}, None)
+        # Bypass the per-test success fixture so PyJWT reaches its real fetch path.
+        self.jwks_fetch_patch.stop()
+        with patch("jwt.jwks_client.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open.side_effect = failure
+            response, records = self._post_credential(token)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("Unavailable", response.text)
+        self.assertNoSensitiveInLogs(records, token, nonce)
+        self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_non_json_jwks_body_is_sanitized_503(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "test"},
+        )
+        # Bypass the per-test success fixture so PyJWT reaches its real fetch path.
+        self.jwks_fetch_patch.stop()
+        with patch("jwt.jwks_client.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = io.BytesIO(b"<html>proxy error</html>")
+            response, records = self._post_credential(token)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("proxy error", response.text)
+        self.assertNoSensitiveInLogs(records, token, nonce)
+
+    def test_empty_or_unusable_jwks_is_sanitized_503(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "test"},
+        )
+        for jwks in ({"keys": []}, {"keys": [{"kty": "RSA", "kid": "no-signing-key", "use": "enc"}]}):
+            with self.subTest(jwks=jwks), patch.object(google_keys, "fetch_data", return_value=jwks):
+                response, records = self._post_credential(token)
+                self.assertEqual(response.status_code, 503)
+                self.assertNoSensitiveInLogs(records, token, nonce)
+
+    def test_unexpected_key_selection_error_is_not_misclassified_as_auth_failure(self):
+        origin = "https://workspace.example"
+        with TestClient(app, base_url=origin, headers={"Origin": origin},
+                        raise_server_exceptions=False) as client:
+            challenge = client.post("/api/v1/auth/google/challenge")
+            self.assertEqual(challenge.status_code, 200)
+            nonce = challenge.json()["nonce"]
+            now = int(time.time())
+            token = jwt.encode(
+                dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                     email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+                self.key, algorithm="RS256", headers={"kid": "test"},
+            )
+            with patch.object(google_keys, "get_signing_key_from_jwt", side_effect=TypeError("programming bug")):
+                response = client.post("/api/v1/auth/google", json={"credential": token})
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("programming bug", response.text)
+
+    def test_malformed_jwt_header_is_sanitized_401_during_key_selection(self):
+        self.challenge()
+        response, records = self._post_credential("not-a-jwt")
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("not-a-jwt", response.text)
+        self.assertNoSensitiveInLogs(records, "not-a-jwt")
+        self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_unknown_jwks_key_id_is_sanitized_401_during_key_selection(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "unknown-key"},
+        )
+        response, records = self._post_credential(token)
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn(token, response.text)
+        self.assertNoSensitiveInLogs(records, token, nonce)
         self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
 
     def test_rejects_unverified_tokens_and_expired_sessions(self):

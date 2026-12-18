@@ -58,7 +58,7 @@ async def private_account_responses(request, call_next):
     return response
 
 
-@app.get("/healthz", tags=["health"])
+@app.get("/healthz", tags=["health"], openapi_extra={"x-authorization": "Public"})
 async def healthz():
     """Liveness probe."""
     return {"status": "ok"}

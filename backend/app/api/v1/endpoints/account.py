@@ -2,6 +2,7 @@
 
 import errno
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -15,14 +16,14 @@ from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from jwt.exceptions import PyJWKClientConnectionError, PyJWTError
+from jwt.exceptions import DecodeError, PyJWKClientConnectionError, PyJWKClientError, PyJWKSetError, PyJWTError
 from pydantic import BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.accounts import challenges, members, sessions, users, workspaces
+from app.db.accounts import blog_entitlements, blog_submissions, challenges, members, sessions, users, workspaces
 from app.db.session import get_db
 
 logger = logging.getLogger(__name__)
@@ -120,8 +121,38 @@ def _log_auth_event(correlation_id: str, stage: str, outcome: str,
         },
     )
 
+class _JWKSUnavailableError(Exception):
+    """The JWKS endpoint responded, but did not provide a usable key set."""
+
+
+class _GoogleJWKSClient(jwt.PyJWKClient):
+    """Keep upstream JWKS failures distinct from an unknown token key ID."""
+
+    def fetch_data(self):
+        try:
+            return super().fetch_data()
+        except PyJWKClientConnectionError:
+            raise
+        except (PyJWKClientError, json.JSONDecodeError) as exc:
+            # PyJWT uses PyJWKClientError for a non-object response and lets
+            # JSONDecodeError escape for malformed JSON. Both are upstream
+            # JWKS failures, not invalid caller credentials.
+            raise _JWKSUnavailableError from exc
+
+    def get_signing_keys(self, refresh: bool = False):
+        try:
+            return super().get_signing_keys(refresh=refresh)
+        except PyJWKClientConnectionError:
+            raise
+        except (PyJWKClientError, PyJWKSetError) as exc:
+            # A syntactically valid but empty/unusable JWKS is also upstream
+            # failure. Unknown-kid errors are raised later by get_signing_key,
+            # after this method has returned a usable key list.
+            raise _JWKSUnavailableError from exc
+
+
 router = APIRouter(prefix="/auth")
-google_keys = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=15)
+google_keys = _GoogleJWKSClient("https://www.googleapis.com/oauth2/v3/certs", timeout=15)
 SESSION = "trade_web_session"
 LEGACY_SESSION = "trade_session"
 CHALLENGE = "trade_google_challenge"
@@ -166,7 +197,7 @@ def test_admin_available(request: Request) -> bool:
                 and request.client and request.client.host in LOOPBACK_HOSTS)
 
 
-@router.get("/methods")
+@router.get("/methods", openapi_extra={"x-authorization": "Public; reports configured sign-in methods"})
 def login_methods(request: Request):
     return {"google": bool(settings.GOOGLE_CLIENT_ID), "test_admin": test_admin_available(request)}
 
@@ -198,7 +229,7 @@ def active_session(request: Request, db: Session):
     raise HTTPException(401, "Sign in to continue.")
 
 
-@router.get("/session")
+@router.get("/session", openapi_extra={"x-authorization": "Authenticated browser session cookie"})
 def read_session(request: Request, response: Response, db: Session = Depends(get_db)):
     session = active_session(request, db)
     if LEGACY_SESSION in request.cookies and SESSION not in request.cookies:
@@ -211,7 +242,7 @@ def browser_session_digests(request: Request):
     return [digest(request.cookies[name]) for name in (SESSION, LEGACY_SESSION) if name in request.cookies]
 
 
-@router.post("/google/challenge", dependencies=[Depends(from_frontend)])
+@router.post("/google/challenge", dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Public when Google sign-in is configured; frontend Origin required"})
 def challenge(request: Request, response: Response, db: Session = Depends(get_db)):
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(503, "Google sign-in has not been configured.")
@@ -239,6 +270,17 @@ def verify_google(credential: str, correlation_id: str | None = None):
         _log_auth_event(correlation_id, "jwks", "connection-failure",
                         _elapsed_ms(jwks_start), _jwks_failure_reason_code(exc))
         raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
+    except _JWKSUnavailableError as exc:
+        _log_auth_event(correlation_id, "jwks", "invalid-upstream-response",
+                        _elapsed_ms(jwks_start), "jwks-invalid-response")
+        raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
+    except (PyJWKClientError, DecodeError) as exc:
+        # These failures originate in local JWT header parsing or JWKS key
+        # selection, not in an upstream connection. Treat them as invalid
+        # credentials; do not catch arbitrary exceptions that could hide bugs.
+        _log_auth_event(correlation_id, "jwks-key-selection", "rejected",
+                        _elapsed_ms(jwks_start), type(exc).__name__)
+        raise _auth_error(401, "Google could not verify this sign-in.", correlation_id) from None
     # Stage 2: verify the signature and decode the claims.
     decode_start = time.monotonic()
     try:
@@ -289,7 +331,7 @@ def start_browser_session(db: Session, user_id: str, request: Request, response:
     return account_view(db, user_id)
 
 
-@router.post("/google", dependencies=[Depends(from_frontend)])
+@router.post("/google", dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Verified Google ID token plus matching one-time challenge cookie; frontend Origin required"})
 def google_login(body: GoogleCredential, request: Request, response: Response, db: Session = Depends(get_db)):
     correlation_id = _correlation_id()
     response.headers["X-Request-ID"] = correlation_id
@@ -321,7 +363,7 @@ def first_workspace(db: Session, user_id: str, display_name: str, workspace_name
         db.execute(insert(members).values(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
 
 
-@router.post("/test-admin", dependencies=[Depends(from_frontend)], include_in_schema=False)
+@router.post("/test-admin", dependencies=[Depends(from_frontend)], include_in_schema=False, openapi_extra={"x-authorization": "Hidden opt-in development login; configured password, loopback peer, and frontend Origin required"})
 def test_admin_login(body: TestAdminCredentials, request: Request, response: Response, db: Session = Depends(get_db)):
     if not test_admin_available(request):
         raise HTTPException(404, "Sign-in method unavailable.")
@@ -334,7 +376,7 @@ def test_admin_login(body: TestAdminCredentials, request: Request, response: Res
         return start_browser_session(db, user_id, request, response)
 
 
-@router.post("/onboarding", dependencies=[Depends(from_frontend)])
+@router.post("/onboarding", dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Authenticated browser session cookie; frontend Origin required"})
 def onboard(body: Onboarding, request: Request, db: Session = Depends(get_db)):
     with db.begin():
         user_id = active_session(request, db).user_id
@@ -342,7 +384,7 @@ def onboard(body: Onboarding, request: Request, db: Session = Depends(get_db)):
         return account_view(db, user_id)
 
 
-@router.post("/logout", dependencies=[Depends(from_frontend)], status_code=204)
+@router.post("/logout", dependencies=[Depends(from_frontend)], status_code=204, openapi_extra={"x-authorization": "Public session-revocation endpoint; frontend Origin required"})
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     with db.begin():
         db.execute(delete(sessions).where(sessions.c.digest.in_(browser_session_digests(request))))
@@ -350,3 +392,42 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     response.delete_cookie(SESSION, path="/")
     for name in (LEGACY_SESSION, CHALLENGE):
         response.delete_cookie(name, path=COOKIE_PATH)
+
+
+class BlogSubmission(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=12000)]
+
+
+def paid_author(request: Request, db: Session) -> str:
+    user_id = active_session(request, db).user_id
+    entitled = db.execute(
+        select(blog_entitlements.c.user_id).join(users).where(
+            blog_entitlements.c.user_id == user_id,
+            blog_entitlements.c.paid_until > int(time.time()),
+            users.c.display_name.is_not(None),
+        )
+    ).scalar_one_or_none()
+    if not entitled:
+        raise HTTPException(403, "An active publishing membership and completed profile are required.")
+    return user_id
+
+
+@router.get("/blog/submissions")
+def my_submissions(request: Request, db: Session = Depends(get_db)):
+    author = paid_author(request, db)
+    posts = blog_submissions.c
+    return db.execute(select(posts.title, posts.status, posts.submitted_at)
+                      .where(posts.user_id == author)
+                      .order_by(posts.submitted_at.desc()).limit(20)).mappings().all()
+
+
+@router.post("/blog/submissions", status_code=201, dependencies=[Depends(from_frontend)])
+def submit_post(body: BlogSubmission, request: Request, db: Session = Depends(get_db)):
+    author = paid_author(request, db)
+    db.execute(insert(blog_submissions).values(
+        submission_id=str(uuid4()), user_id=author, submitted_at=int(time.time()),
+        title=body.title, body=body.body, status="pending",
+    ))
+    db.commit()
+    return {"status": "pending"}
