@@ -82,6 +82,7 @@ class AccountTests(unittest.TestCase):
         jwk = jwt.algorithms.RSAAlgorithm.to_jwk(self.key.public_key(), as_dict=True)
         lookup = patch.object(google_keys, "fetch_data", return_value={"keys": [dict(jwk, kid="test", alg="RS256")]})
         lookup.start()
+        self.jwks_fetch_patch = lookup
         self.addCleanup(lookup.stop)
         self.client = TestClient(app, base_url=origin, headers={"Origin": origin})
         self.addCleanup(self.client.close)
@@ -174,6 +175,8 @@ class AccountTests(unittest.TestCase):
             self.key, algorithm="RS256", headers={"kid": "test"},
         )
         failure = HTTPError("https://www.googleapis.com/oauth2/v3/certs", 503, "Unavailable", {}, None)
+        # Bypass the per-test success fixture so PyJWT reaches its real fetch path.
+        self.jwks_fetch_patch.stop()
         with patch("jwt.jwks_client.urllib.request.build_opener") as build_opener:
             build_opener.return_value.open.side_effect = failure
             response, records = self._post_credential(token)
@@ -190,6 +193,8 @@ class AccountTests(unittest.TestCase):
                  email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
             self.key, algorithm="RS256", headers={"kid": "test"},
         )
+        # Bypass the per-test success fixture so PyJWT reaches its real fetch path.
+        self.jwks_fetch_patch.stop()
         with patch("jwt.jwks_client.urllib.request.build_opener") as build_opener:
             build_opener.return_value.open.return_value = io.BytesIO(b"<html>proxy error</html>")
             response, records = self._post_credential(token)
