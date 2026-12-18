@@ -413,7 +413,7 @@ def paid_author(request: Request, db: Session) -> str:
     return user_id
 
 
-@router.get("/blog/submissions")
+@router.get("/blog/submissions", openapi_extra={"x-authorization": "Authenticated browser session and active paid publishing entitlement"})
 def my_submissions(request: Request, db: Session = Depends(get_db)):
     author = paid_author(request, db)
     posts = blog_submissions.c
@@ -422,7 +422,7 @@ def my_submissions(request: Request, db: Session = Depends(get_db)):
                       .order_by(posts.submitted_at.desc()).limit(20)).mappings().all()
 
 
-@router.post("/blog/submissions", status_code=201, dependencies=[Depends(from_frontend)])
+@router.post("/blog/submissions", status_code=201, dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Authenticated browser session and active paid publishing entitlement; frontend Origin required"})
 def submit_post(body: BlogSubmission, request: Request, db: Session = Depends(get_db)):
     author = paid_author(request, db)
     db.execute(insert(blog_submissions).values(
