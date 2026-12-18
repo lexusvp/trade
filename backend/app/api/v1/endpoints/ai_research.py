@@ -43,7 +43,7 @@ EVIDENCE_DISCLAIMER = (
     "/ai/research",
     response_model=ResearchMemoResponse,
     summary="Generate AI-assisted research memo draft",
-    openapi_extra={"x-authorization": "Bearer JWT with researcher, admin, or dev-user role; anonymous local researcher access is development-only and loopback-restricted (dev-user bearer compatibility is pending review)"},
+    openapi_extra={"x-authorization": "Bearer JWT with researcher or admin role; anonymous local researcher access is development-only and loopback-restricted"},
 )
 def generate_research_memo(
     request: ResearchMemoRequest,
@@ -85,7 +85,7 @@ def generate_research_memo(
     "/ai/signal",
     response_model=SignalResponse,
     summary="Generate AI-assisted trading signal (human review required)",
-    openapi_extra={"x-authorization": "Bearer JWT with researcher, admin, or dev-user role; anonymous local researcher access is development-only and loopback-restricted (dev-user bearer compatibility is pending review)"},
+    openapi_extra={"x-authorization": "Bearer JWT with researcher or admin role; anonymous local researcher access is development-only and loopback-restricted"},
 )
 def generate_signal(
     request: SignalRequest,
@@ -196,7 +196,7 @@ def generate_signal(
     "/ai/summarize",
     response_model=SummarizeResponse,
     summary="Summarize texts into research findings",
-    openapi_extra={"x-authorization": "Bearer JWT with researcher, admin, or dev-user role; anonymous local researcher access is development-only and loopback-restricted (dev-user bearer compatibility is pending review)"},
+    openapi_extra={"x-authorization": "Bearer JWT with researcher or admin role; anonymous local researcher access is development-only and loopback-restricted"},
 )
 def summarize_texts(
     request: SummarizeRequest,
@@ -223,7 +223,7 @@ def summarize_texts(
     "/ai/chat",
     response_model=ChatResponse,
     summary="Conversational research assistant",
-    openapi_extra={"x-authorization": "Bearer JWT with researcher, admin, or dev-user role; anonymous local researcher access is development-only and loopback-restricted (dev-user bearer compatibility is pending review)"},
+    openapi_extra={"x-authorization": "Bearer JWT with researcher or admin role; anonymous local researcher access is development-only and loopback-restricted"},
 )
 def ai_chat(
     request: ChatRequest,

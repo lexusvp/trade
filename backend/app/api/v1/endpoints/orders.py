@@ -52,7 +52,7 @@ _order_store["ORD-20261120-001"] = {
 }
 
 
-@router.get("/orders", summary="Retrieve order status records", openapi_extra={"x-authorization": "Bearer JWT with researcher, admin, or dev-user role; anonymous local researcher access is development-only and loopback-restricted (dev-user bearer compatibility is pending review)"})
+@router.get("/orders", summary="Retrieve order status records", openapi_extra={"x-authorization": "Bearer JWT with researcher or admin role; anonymous local researcher access is development-only and loopback-restricted"})
 async def get_orders(
     instrument_id: Optional[str] = Query(None),
     status: Optional[str] = Query(

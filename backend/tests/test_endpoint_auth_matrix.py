@@ -66,20 +66,21 @@ class EndpointAuthMatrixTests(unittest.TestCase):
                 else:
                     self.assertFalse(advertises_bearer, route.path)
 
-    def test_research_endpoints_require_a_research_role(self):
-        def viewer():
-            return {"sub": "test-user", "role": "viewer"}
+    def test_research_endpoints_reject_non_researcher_and_dev_user_roles(self):
+        for role in ("viewer", "dev-user"):
+            def user(role=role):
+                return {"sub": "test-user", "role": role}
 
-        with patch.dict(app.dependency_overrides, {get_current_user: viewer}), TestClient(app) as client:
-            for route in app.routes:
-                if not isinstance(route, APIRoute) or not route.include_in_schema:
-                    continue
-                if require_researcher not in {d.call for d in route.dependant.dependencies}:
-                    continue
-                for method in route.methods or set():
-                    if method.lower() in {"get", "post", "put", "patch", "delete"}:
-                        with self.subTest(operation=f"{method} {route.path}"):
-                            self.assertEqual(client.request(method, route.path).status_code, 403)
+            with patch.dict(app.dependency_overrides, {get_current_user: user}), TestClient(app) as client:
+                for route in app.routes:
+                    if not isinstance(route, APIRoute) or not route.include_in_schema:
+                        continue
+                    if require_researcher not in {d.call for d in route.dependant.dependencies}:
+                        continue
+                    for method in route.methods or set():
+                        if method.lower() in {"get", "post", "put", "patch", "delete"}:
+                            with self.subTest(role=role, operation=f"{method} {route.path}"):
+                                self.assertEqual(client.request(method, route.path).status_code, 403)
 
     def test_dev_auth_defaults_off(self):
         with patch.dict(os.environ, clear=True):
