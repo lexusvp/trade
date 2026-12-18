@@ -18,7 +18,7 @@ Use this mode only on a loopback listener accessed directly. A reverse proxy can
 
 ## Research endpoint access
 
-The authorization inventory lives beside the dependencies in `backend/app/core/security.py` as `ENDPOINT_AUTH_MATRIX`. The test `backend/tests/test_endpoint_auth_matrix.py` compares the inventory with FastAPI's generated OpenAPI operations and verifies that research bearer endpoints reject a viewer role.
+Each documented API route declares an `x-authorization` OpenAPI extension beside its route definition. The generated `/api/v1/openapi.json` therefore publishes the access contract per operation instead of relying on a separate documentation-only matrix. The test `backend/tests/test_endpoint_auth_matrix.py` inspects the generated schema, checks that every visible operation has route-level authorization metadata, verifies bearer security against the actual researcher dependency, and confirms that research endpoints reject a viewer role.
 
 The bearer dependency accepts the `researcher`, `admin`, and legacy `dev-user` roles on a valid signed token. The legacy role remains available for existing token issuers independently of `ENABLE_DEV_AUTH`.
 

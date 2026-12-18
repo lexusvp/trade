@@ -49,7 +49,7 @@ async def get_current_user(
 
 def require_researcher(user: dict = Depends(get_current_user)):
     """Ensure the caller has researcher-level access."""
-    if user.get("role") not in ("researcher", "admin"):
+    if user.get("role") not in ("researcher", "admin", "dev-user"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Insufficient permissions",
