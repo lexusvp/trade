@@ -96,6 +96,43 @@ freshness, expected coverage and successive snapshots separately. This branch
 does not include the [16-feed candidate](https://github.com/vitrixLab/trade/pull/107).
 No reload, migration or collector is required for this check.
 
+## Compare the existing installation without deploying
+
+After reviewing and syncing the staging revision above, use this separate Bash
+block for the [operator inventory](https://github.com/vitrixLab/trade/issues/55#issuecomment-7830210375).
+Enter the same reviewed SHA. Run from the operator's own account with no Git
+directory or worktree overrides. The script reads the committed version of the
+inventory tool and compares file contents with the same Git tree. It does not
+import the application, fetch changes, print remote URLs or start a worker.
+
+```bash
+(
+  set -euo pipefail
+  dir="$HOME/trade-sync"
+  test -d "$dir/.git" && test ! -L "$dir" && test ! -L "$dir/.git" || exit 1
+  cd "$dir"
+  read -r -p 'Reviewed staging SHA: ' pin </dev/tty
+  [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || exit 1
+  test "$(git rev-parse --verify HEAD)" = "$pin"
+  git show "$pin:backend/pa_inventory.py" | python3.11 -I -B - "$pin"
+)
+```
+
+The [Git comparison](../../backend/pa_inventory.py) covers `backend/app`,
+`backend/pa_site.py` and `backend/requirements-pythonanywhere.txt`.
+The comparison checks these runtime files byte for byte. It counts extra app
+entries without reading their contents for comparison and skips Python caches.
+Tests, diagnostic tools, service files, settings and the virtual environment
+outside the app package are outside the comparison. Git status covers each
+detected repository separately and excludes ignored files. The branch and
+origin flags describe the staging target. A different live branch is possible.
+
+Exit 0 means matching runtime contents only. Exit 1 from the tool indicates
+drift. Exit 2 means the tool could not complete the check. Preserve both trees
+on any discrepancy. Share only the SHA, flags and counts after reviewing them.
+Even identical files cannot identify the commit or prove what the worker loaded.
+Verify the registered ASGI paths privately with exact case before any rollout.
+
 ## Install the API
 
 Only proceed for an approved deployment on a confirmed account with an available ASGI slot. Check both `pa webapp list` and `pa website get`. Preserve any existing WSGI site. Use a separate release checkout at `~/trade` and record the full approved main commit from the successful CI run. Never point the worker at the development checkout.
