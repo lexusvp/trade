@@ -14,7 +14,7 @@ from urllib.error import HTTPError, URLError
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
+from jwt.exceptions import PyJWKClientConnectionError
 from pydantic import SecretStr
 from sqlalchemy import create_engine, update
 from sqlalchemy.orm import sessionmaker
