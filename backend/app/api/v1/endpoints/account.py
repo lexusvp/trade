@@ -2,6 +2,7 @@
 
 import errno
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -15,7 +16,7 @@ from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from jwt.exceptions import DecodeError, PyJWKClientConnectionError, PyJWKClientError, PyJWTError
+from jwt.exceptions import DecodeError, PyJWKClientConnectionError, PyJWKClientError, PyJWKSetError, PyJWTError
 from pydantic import BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -120,8 +121,34 @@ def _log_auth_event(correlation_id: str, stage: str, outcome: str,
         },
     )
 
+class _JWKSUnavailableError(Exception):
+    """The JWKS endpoint responded, but did not provide a usable key set."""
+
+
+class _GoogleJWKSClient(jwt.PyJWKClient):
+    """Keep upstream JWKS failures distinct from an unknown token key ID."""
+
+    def fetch_data(self):
+        try:
+            return super().fetch_data()
+        except (PyJWKClientError, json.JSONDecodeError) as exc:
+            # PyJWT uses PyJWKClientError for a non-object response and lets
+            # JSONDecodeError escape for malformed JSON. Both are upstream
+            # JWKS failures, not invalid caller credentials.
+            raise _JWKSUnavailableError from exc
+
+    def get_signing_keys(self, refresh: bool = False):
+        try:
+            return super().get_signing_keys(refresh=refresh)
+        except (PyJWKClientError, PyJWKSetError) as exc:
+            # A syntactically valid but empty/unusable JWKS is also upstream
+            # failure. Unknown-kid errors are raised later by get_signing_key,
+            # after this method has returned a usable key list.
+            raise _JWKSUnavailableError from exc
+
+
 router = APIRouter(prefix="/auth")
-google_keys = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=15)
+google_keys = _GoogleJWKSClient("https://www.googleapis.com/oauth2/v3/certs", timeout=15)
 SESSION = "trade_web_session"
 LEGACY_SESSION = "trade_session"
 CHALLENGE = "trade_google_challenge"
@@ -238,6 +265,10 @@ def verify_google(credential: str, correlation_id: str | None = None):
     except PyJWKClientConnectionError as exc:
         _log_auth_event(correlation_id, "jwks", "connection-failure",
                         _elapsed_ms(jwks_start), _jwks_failure_reason_code(exc))
+        raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
+    except _JWKSUnavailableError as exc:
+        _log_auth_event(correlation_id, "jwks", "invalid-upstream-response",
+                        _elapsed_ms(jwks_start), type(exc.__cause__).__name__ if exc.__cause__ else "unknown")
         raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
     except (PyJWKClientError, DecodeError) as exc:
         # These failures originate in local JWT header parsing or JWKS key

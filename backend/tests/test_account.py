@@ -1,5 +1,6 @@
 import errno
 import io
+import json
 import logging
 import socket
 import ssl
@@ -14,7 +15,7 @@ from urllib.error import HTTPError, URLError
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from jwt.exceptions import PyJWKClientConnectionError
+from jwt.exceptions import PyJWKClientConnectionError, PyJWKSetError
 from pydantic import SecretStr
 from sqlalchemy import create_engine, update
 from sqlalchemy.orm import sessionmaker
@@ -161,6 +162,70 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("sensitive upstream detail", response.text)
         self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_jwks_http_error_is_sanitized_503_from_real_fetch_path(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "test"},
+        )
+        failure = HTTPError("https://www.googleapis.com/oauth2/v3/certs", 503, "Unavailable", {}, None)
+        with patch("jwt.jwks_client.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open.side_effect = failure
+            response, records = self._post_credential(token)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("Unavailable", response.text)
+        self.assertNoSensitiveInLogs(records, token, nonce)
+        self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_non_json_jwks_body_is_sanitized_503(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "test"},
+        )
+        with patch("jwt.jwks_client.urllib.request.build_opener") as build_opener:
+            build_opener.return_value.open.return_value = io.BytesIO(b"<html>proxy error</html>")
+            response, records = self._post_credential(token)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("proxy error", response.text)
+        self.assertNoSensitiveInLogs(records, token, nonce)
+
+    def test_empty_or_unusable_jwks_is_sanitized_503(self):
+        nonce = self.challenge()
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "test"},
+        )
+        for jwks in ({"keys": []}, {"keys": [{"kty": "RSA", "kid": "no-signing-key", "use": "enc"}]}):
+            with self.subTest(jwks=jwks), patch.object(google_keys, "fetch_data", return_value=jwks):
+                response, records = self._post_credential(token)
+                self.assertEqual(response.status_code, 503)
+                self.assertNoSensitiveInLogs(records, token, nonce)
+
+    def test_unexpected_key_selection_error_is_not_misclassified_as_auth_failure(self):
+        origin = "https://workspace.example"
+        with TestClient(app, base_url=origin, headers={"Origin": origin},
+                        raise_server_exceptions=False) as client:
+            challenge = client.post("/api/v1/auth/google/challenge")
+            self.assertEqual(challenge.status_code, 200)
+            nonce = challenge.json()["nonce"]
+            now = int(time.time())
+            token = jwt.encode(
+                dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                     email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+                self.key, algorithm="RS256", headers={"kid": "test"},
+            )
+            with patch.object(google_keys, "get_signing_key_from_jwt", side_effect=TypeError("programming bug")):
+                response = client.post("/api/v1/auth/google", json={"credential": token})
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("programming bug", response.text)
 
     def test_malformed_jwt_header_is_sanitized_401_during_key_selection(self):
         self.challenge()
