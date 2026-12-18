@@ -50,7 +50,7 @@ _position_store["INSTR-PSE-MER-001"] = {
 }
 
 
-@router.get("/positions", summary="Retrieve current position state", openapi_extra={"x-authorization": "Bearer JWT with researcher or admin role; local anonymous researcher access is development-only and loopback-restricted"})
+@router.get("/positions", summary="Retrieve current position state", openapi_extra={"x-authorization": "Bearer JWT with researcher, admin, or dev-user role; anonymous local researcher access is development-only and loopback-restricted (dev-user bearer compatibility is pending review)"})
 async def get_positions(user: dict = Depends(require_researcher)):
     """Return current position state. Read-only research access.
 
