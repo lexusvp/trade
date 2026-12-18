@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from jwt.exceptions import PyJWKClientConnectionError
 from pydantic import SecretStr
-from sqlalchemy import create_engine, update
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import sessionmaker
 
 from app.api.v1.endpoints.account import (
@@ -29,11 +29,13 @@ from app.api.v1.endpoints.account import (
     _proxy_variables_present,
     google_keys,
 )
-from app.core.config import settings
 from app.core.auth_logging import configure_auth_logging
+from app.core.config import settings
+from app.db.accounts import blog_entitlements, blog_submissions, challenges, metadata, sessions
+from app.db.session import get_db
+from app.main import app
 
 _AUTH_LOGGER = "app.api.v1.endpoints.account"
-
 
 def _make_connection_error(reason: BaseException) -> PyJWKClientConnectionError:
     """Build a PyJWKClientConnectionError mirroring the real PyJWT chain:
@@ -47,10 +49,6 @@ def _make_connection_error(reason: BaseException) -> PyJWKClientConnectionError:
         raise PyJWKClientConnectionError("fetch failed") from inner
     except PyJWKClientConnectionError as outer:
         return outer
-from app.db.accounts import challenges, metadata, sessions
-from app.db.session import get_db
-from app.main import app
-
 
 class AccountTests(unittest.TestCase):
     @classmethod
@@ -98,6 +96,37 @@ class AccountTests(unittest.TestCase):
                        email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce)
         token = jwt.encode(dict(payload, **claims), self.key, algorithm="RS256", headers={"kid": "test"})
         return self.client.post("/api/v1/auth/google", json={"credential": token})
+
+    def test_blog_submission_requires_current_entitlement(self):
+        path = "/api/v1/auth/blog/submissions"
+        post = {"title": "Review", "body": "An original research article for editorial review."}
+        self.assertEqual(self.client.post(path, json=post).status_code, 401)
+        self.login(self.challenge())
+        self.client.post("/api/v1/auth/onboarding", json={"display_name": "Sam", "workspace_name": "Desk"})
+        self.assertEqual(self.client.post(path, json=post).status_code, 403)
+        with self.db() as db:
+            user = db.execute(select(sessions.c.user_id)).scalar_one()
+            db.execute(blog_entitlements.insert().values(user_id=user, paid_until=int(time.time())+600))
+            db.commit()
+        self.assertEqual(self.client.post(path, json=post, headers={"Origin": "https://other.example"}).status_code, 403)
+        self.assertEqual(self.client.post(path, json=dict(post, body=" ")).status_code, 422)
+        self.assertEqual(self.client.post(path, json=post).status_code, 201)
+        self.assertEqual(self.client.get(path).json()[0]["status"], "pending")
+        with self.db() as db:
+            self.assertEqual(db.execute(select(blog_submissions.c.user_id)).scalar_one(), user)
+            post_id = db.scalar(select(blog_submissions.c.submission_id))
+            public = "/api/v1/blog/" + post_id
+            self.assertEqual(self.client.get(public).status_code, 404)
+            self.assertEqual(self.client.get("/api/v1/blog").json()["entries"], [])
+            db.execute(update(blog_submissions).values(status="published"))
+            db.execute(update(blog_entitlements).values(paid_until=0))
+            db.commit()
+        self.assertEqual(self.client.post(path, json=post).status_code, 403)
+
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get(public).json(), post)
+        entry = self.client.get("/api/v1/blog").json()["entries"][0]
+        self.assertEqual(set(entry), {"title", "excerpt", "submission_id"})
 
     def test_one_time_verified_login_and_private_onboarding(self):
         nonce = self.challenge()

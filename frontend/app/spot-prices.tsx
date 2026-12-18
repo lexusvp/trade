@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Pause, Play, RefreshCw } from "lucide-react";
+import { Skeleton } from "./ui-skeleton";
 import { cryptoPairs, cryptoTickerPairs, gold, goldAuctions, nasdaqSource, quoteSources, usStocks, type SpotInstrument, type SpotQuote, type SpotSnapshot } from "@/lib/spot-prices";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -37,8 +39,10 @@ function PriceCell({ instrument, feed, quote, status }: {
   return (
     <li className="spot-pair">
       <div className="spot-value">
-        <span>{feed === "stocks" ? instrument.symbol + " · " + instrument.label : instrument.label}</span>
-        <strong>{quote ? quotePrice(quote) : status}</strong>
+        <span>{feed === "gold" || feed === "crypto" ? (
+          <Link prefetch={false} className="underline underline-offset-4" href={"/evidence/" + instrument.symbol.toLowerCase()}>{instrument.label}</Link>
+        ) : feed === "stocks" ? instrument.symbol + " · " + instrument.label : instrument.label}</span>
+        <strong>{quote ? quotePrice(quote) : status === "Loading…" ? <><Skeleton variant="value" /><span className="sr-only">Loading price</span></> : status}</strong>
       </div>
       <div className="spot-time">
         <a href={source.href}>{source.name}</a>
@@ -53,7 +57,7 @@ type TickerData = {
   quotes: ReadonlyMap<string, SpotQuote>;
 };
 
-function MarketTicker({ title, items, quotes, loading }: TickerData & { title: string; loading: boolean }) {
+function MarketTicker({ title, items, quotes, loading, linkPairs }: TickerData & { linkPairs?: boolean; title: string; loading: boolean }) {
   const headingId = useId();
   const windowId = useId();
   const [frozen, setFrozen] = useState<TickerData | null>(null);
@@ -83,7 +87,9 @@ function MarketTicker({ title, items, quotes, loading }: TickerData & { title: s
                 const quote = visible.quotes.get(symbol);
                 return (
                   <li key={symbol}>
-                    <span>{label}</span>
+                    <span>{linkPairs ? (
+                      <Link prefetch={false} tabIndex={copy ? -1 : undefined} className="underline underline-offset-4" href={"/evidence/" + symbol.toLowerCase()}>{label}</Link>
+                    ) : label}</span>
                     <strong>{quote ? quotePrice(quote) : loading && !frozen ? "Loading…" : "Unavailable"}</strong>
                     {quote && <small>{quote.source} · <time dateTime={quote.observedAt}>{quoteTime(quote)}</time></small>}
                   </li>
@@ -144,12 +150,15 @@ export function SpotPrices() {
   return (
     <section className="spot-prices" aria-labelledby="spot-heading">
       <header className="spot-heading">
-        <h2 id="spot-heading">Market prices</h2>
+        <h2 id="spot-heading" tabIndex={-1}>Market prices</h2>
         <button type="button" className="spot-refresh" disabled={loading}
           onClick={() => setRefreshKey(key => key + 1)} aria-label="Refresh USD prices">
           <RefreshCw size={15} aria-hidden="true" /> Refresh
         </button>
       </header>
+      <p role="status" className="text-sm text-[var(--muted)]">
+        {!loading && !snapshot && "Prices unavailable. Refresh to try again."}
+      </p>
       <section className="market-section" aria-labelledby="gold-heading">
         <h3 className="market-heading" id="gold-heading">Gold <span>USD per troy ounce</span></h3>
         <ul className="spot-grid gold-grid">
@@ -162,7 +171,7 @@ export function SpotPrices() {
         <ul className="spot-grid stocks-grid">
           <li className="spot-pair">
             <div className="spot-value"><span>Nasdaq Composite</span>
-              <strong>{snapshot?.nasdaq ? points.format(snapshot.nasdaq.level) + " pts" : loading ? "Loading…" : "Unavailable"}</strong>
+              <strong>{snapshot?.nasdaq ? points.format(snapshot.nasdaq.level) + " pts" : loading ? <><span className="skeleton skeleton-value" aria-hidden="true" /><span className="sr-only">Loading Nasdaq price</span></> : "Unavailable"}</strong>
             </div>
             <div className="spot-time"><a href={nasdaqSource}>Nasdaq via FRED</a>
               {snapshot?.nasdaq && <> · Close <time dateTime={snapshot.nasdaq.date}>{dateOnly.format(new Date(snapshot.nasdaq.date))}</time></>}
@@ -177,7 +186,7 @@ export function SpotPrices() {
         <ul className="spot-grid">
           {cryptoPairs.map(instrument => priceCell(instrument, "crypto"))}
         </ul>
-        <MarketTicker title="Crypto ticker" items={cryptoTickerPairs} quotes={quotes} loading={loading} />
+        <MarketTicker linkPairs title="Crypto ticker" items={cryptoTickerPairs} quotes={quotes} loading={loading} />
       </section>
     </section>
   );
