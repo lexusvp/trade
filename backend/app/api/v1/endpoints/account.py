@@ -166,7 +166,7 @@ def test_admin_available(request: Request) -> bool:
                 and request.client and request.client.host in LOOPBACK_HOSTS)
 
 
-@router.get("/methods")
+@router.get("/methods", openapi_extra={"x-authorization": "Public; reports configured sign-in methods"})
 def login_methods(request: Request):
     return {"google": bool(settings.GOOGLE_CLIENT_ID), "test_admin": test_admin_available(request)}
 
@@ -198,7 +198,7 @@ def active_session(request: Request, db: Session):
     raise HTTPException(401, "Sign in to continue.")
 
 
-@router.get("/session")
+@router.get("/session", openapi_extra={"x-authorization": "Authenticated browser session cookie"})
 def read_session(request: Request, response: Response, db: Session = Depends(get_db)):
     session = active_session(request, db)
     if LEGACY_SESSION in request.cookies and SESSION not in request.cookies:
@@ -211,7 +211,7 @@ def browser_session_digests(request: Request):
     return [digest(request.cookies[name]) for name in (SESSION, LEGACY_SESSION) if name in request.cookies]
 
 
-@router.post("/google/challenge", dependencies=[Depends(from_frontend)])
+@router.post("/google/challenge", dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Public when Google sign-in is configured; frontend Origin required"})
 def challenge(request: Request, response: Response, db: Session = Depends(get_db)):
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(503, "Google sign-in has not been configured.")
@@ -296,7 +296,7 @@ def start_browser_session(db: Session, user_id: str, request: Request, response:
     return account_view(db, user_id)
 
 
-@router.post("/google", dependencies=[Depends(from_frontend)])
+@router.post("/google", dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Verified Google ID token plus matching one-time challenge cookie; frontend Origin required"})
 def google_login(body: GoogleCredential, request: Request, response: Response, db: Session = Depends(get_db)):
     correlation_id = _correlation_id()
     response.headers["X-Request-ID"] = correlation_id
@@ -341,7 +341,7 @@ def test_admin_login(body: TestAdminCredentials, request: Request, response: Res
         return start_browser_session(db, user_id, request, response)
 
 
-@router.post("/onboarding", dependencies=[Depends(from_frontend)])
+@router.post("/onboarding", dependencies=[Depends(from_frontend)], openapi_extra={"x-authorization": "Authenticated browser session cookie; frontend Origin required"})
 def onboard(body: Onboarding, request: Request, db: Session = Depends(get_db)):
     with db.begin():
         user_id = active_session(request, db).user_id
@@ -349,7 +349,7 @@ def onboard(body: Onboarding, request: Request, db: Session = Depends(get_db)):
         return account_view(db, user_id)
 
 
-@router.post("/logout", dependencies=[Depends(from_frontend)], status_code=204)
+@router.post("/logout", dependencies=[Depends(from_frontend)], status_code=204, openapi_extra={"x-authorization": "Public session-revocation endpoint; frontend Origin required"})
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     with db.begin():
         db.execute(delete(sessions).where(sessions.c.digest.in_(browser_session_digests(request))))
