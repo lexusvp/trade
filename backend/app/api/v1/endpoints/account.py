@@ -131,6 +131,8 @@ class _GoogleJWKSClient(jwt.PyJWKClient):
     def fetch_data(self):
         try:
             return super().fetch_data()
+        except PyJWKClientConnectionError:
+            raise
         except (PyJWKClientError, json.JSONDecodeError) as exc:
             # PyJWT uses PyJWKClientError for a non-object response and lets
             # JSONDecodeError escape for malformed JSON. Both are upstream
@@ -140,6 +142,8 @@ class _GoogleJWKSClient(jwt.PyJWKClient):
     def get_signing_keys(self, refresh: bool = False):
         try:
             return super().get_signing_keys(refresh=refresh)
+        except PyJWKClientConnectionError:
+            raise
         except (PyJWKClientError, PyJWKSetError) as exc:
             # A syntactically valid but empty/unusable JWKS is also upstream
             # failure. Unknown-kid errors are raised later by get_signing_key,
@@ -268,7 +272,7 @@ def verify_google(credential: str, correlation_id: str | None = None):
         raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
     except _JWKSUnavailableError as exc:
         _log_auth_event(correlation_id, "jwks", "invalid-upstream-response",
-                        _elapsed_ms(jwks_start), type(exc.__cause__).__name__ if exc.__cause__ else "unknown")
+                        _elapsed_ms(jwks_start), "jwks-invalid-response")
         raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
     except (PyJWKClientError, DecodeError) as exc:
         # These failures originate in local JWT header parsing or JWKS key
