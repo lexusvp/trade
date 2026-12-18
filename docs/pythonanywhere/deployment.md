@@ -24,8 +24,11 @@ This updates only `~/trade-sync`. Leave the running `~/trade`, its virtual envir
 the earlier comparison checkout and private storage intact. Do not initialize Git
 in a manually installed site. This branch contains the full repository.
 
-For both first use and updates, copy the full 40-character commit ID from the
-reviewed PR revision into the prompt. Stop if the fetch, revision or local checks
+For both first use and updates, use this block in place of the older
+[branch-tip command on issue #55](https://github.com/vitrixLab/trade/issues/55#pythonanywhere-bash-console-sync).
+Obtain the full 40-character SHA from the independently reviewed PR revision
+before opening the console. A match verifies identity only. Release approval
+is a separate decision. Stop if the fetch, revision or local checks
 fail. Preserve existing files for inspection. Do not paste credentials into commands.
 
 ```bash
@@ -37,7 +40,11 @@ fail. Preserve existing files for inspection. Do not paste credentials into comm
   url=https://github.com/vitrixLab/trade.git
   read -r -p 'Reviewed PR commit (40 hex characters): ' pin </dev/tty
   [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo 'STOP: invalid commit'; exit 1; }
+  previous=none
+  mode=initial
   if [[ ! -e "$dir" && ! -L "$dir" ]]; then
+    tip=$(git ls-remote --exit-code "$url" "refs/heads/$branch")
+    [[ "${tip%%[[:space:]]*}" = "$pin" ]] || { echo 'STOP: review branch tip'; exit 1; }
     git clone --no-checkout --depth 1 --single-branch --branch "$branch" "$url" "$dir"
     cd "$dir"
     test "$(git rev-parse HEAD)" = "$pin" || { echo 'STOP: review branch tip'; exit 1; }
@@ -50,13 +57,22 @@ fail. Preserve existing files for inspection. Do not paste credentials into comm
     test "$(git rev-parse --abbrev-ref '@{u}')" = "origin/$branch"
     edits=$(git status --porcelain --untracked-files=all --ignored)
     test -z "$edits" || { echo 'STOP: preserve local files'; exit 1; }
+    previous=$(git rev-parse --verify HEAD)
+    mode=unchanged
+    if [[ "$previous" != "$pin" ]]; then mode=fast-forward; fi
     git fetch --no-tags origin "refs/heads/$branch:refs/remotes/origin/$branch"
     test "$(git rev-parse "origin/$branch")" = "$pin" || { echo 'STOP: review branch tip'; exit 1; }
     git merge-base --is-ancestor HEAD "$pin"
     git merge --ff-only --no-overwrite-ignore "$pin"
   fi
-  test "$(git rev-parse HEAD)" = "$pin"
-  git rev-parse HEAD
+  final=$(git rev-parse --verify HEAD)
+  test "$final" = "$pin"
+  test "$(git symbolic-ref --short HEAD)" = "$branch"
+  test "$(git rev-parse --abbrev-ref '@{u}')" = "origin/$branch"
+  test "$(git rev-parse --verify '@{u}')" = "$final"
+  edits=$(git status --porcelain --untracked-files=all --ignored)
+  test -z "$edits" || { echo 'STOP: checkout changed during sync'; exit 1; }
+  printf 'sync=%s previous=%s final=%s upstream=origin/%s clean=yes\n' "$mode" "$previous" "$final" "$branch"
   python3.11 -I -B backend/pa_snapshot.py "$HOME/trade-data/market/latest.json"
 )
 ```
@@ -64,7 +80,11 @@ fail. Preserve existing files for inspection. Do not paste credentials into comm
 The final command reads the expected snapshot using only the standard library.
 Confirm the actual worker and collector paths independently. For a different
 verified path, change only the snapshot argument. A failed diagnostic leaves
-the staged checkout in place. Report the SHA, redacted summary or first error
+the staged checkout in place. Save the `sync=` line separately from the snapshot
+result. Only `fast-forward` shows an existing checkout advancing. An `unchanged`
+run demonstrates a repeat check at the same commit. See the
+[initial console evidence](https://github.com/vitrixLab/trade/issues/55#issuecomment-7830017750).
+Report the sync line, redacted summary or first error
 on [the backend sync issue](https://github.com/vitrixLab/trade/issues/108).
 
 The [retrieval-order review](https://github.com/vitrixLab/trade/issues/108#issuecomment-7829706975)
