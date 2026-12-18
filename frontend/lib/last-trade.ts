@@ -8,7 +8,9 @@ export async function lastTrade(symbol: (typeof allCryptoPairs)[number]["symbol"
   if (!response.ok) throw new Error("Trade unavailable");
   const trades = await response.json();
   const trade = Array.isArray(trades) ? trades[0] : undefined;
-  if (!Number.isSafeInteger(trade?.time) || trade.time <= 0 || trade.time > Date.now() + 300000 ||
+  if ((trade?.currency !== undefined && trade.currency !== "USD") ||
+      (trade?.symbol !== undefined && trade.symbol !== symbol) ||
+      !Number.isSafeInteger(trade?.time) || trade.time <= 0 || trade.time > Date.now() + 300000 ||
       !Number.isSafeInteger(trade.id) || ![trade.price,trade.qty].every(value =>
         typeof value === "string" && /^\d+(\.\d+)?$/.test(value) && Number.isFinite(Number(value)) && Number(value)>0)) {
     throw new Error("Invalid trade");

@@ -4,10 +4,10 @@ test("the collection feed sorts by observation, remembers bookmarks and copies l
   await context.grantPermissions(["clipboard-read","clipboard-write"]);
   await page.setViewportSize({width: 360, height: 780});
   const series = ["BTCUSD","ETHUSD"].map((symbol,i) => ({
-    symbol, provider:"Example", kind:"last trade", unit:"USD", url:"https://example.org/",
+    symbol, provider:"Example", kind:"last trade", unit:`USD per ${symbol.slice(0,-3)}`, url:"https://example.org/",
     observation:{value:"100", observedAt:"2026-12-1"+i+"T10:00:00.000Z"}, lastAttempt:null
   }));
-  await page.route("**/api/market/collection", route => route.fulfill({json:{series}}));
+  await page.route("**/api/market/collection", route => route.fulfill({json:{currency:"USD",series}}));
   await page.goto("/market/collection");
   await expect(page.getByRole("article").first()).toHaveAttribute("id","ETHUSD");
   await page.getByRole("button",{name:"Save BTCUSD"}).click();
@@ -27,7 +27,7 @@ test("a slow collection keeps static cards after the shimmer and respects reduce
   const delayed = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/market/collection", async route => {
     await delayed;
-    await route.fulfill({ json: { series: [] } });
+    await route.fulfill({ json: { currency: "USD", series: [] } });
   });
   try {
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -60,10 +60,10 @@ test("a slow collection keeps static cards after the shimmer and respects reduce
 test("pagination keeps shared pairs and bookmarks accessible", async ({page}) => {
   await page.setViewportSize({width:320,height:760});
   const series = ["BTCUSD","ETHUSD","SOLUSD","LINKUSD","HBARUSD"].map(symbol => ({
-    symbol, provider:"Example", kind:"last trade", unit:"USD", minuteBaseline:"100",
+    symbol, provider:"Example", kind:"last trade", unit:`USD per ${symbol.slice(0,-3)}`, minuteBaseline:"100",
     observation:{value:"101",observedAt:"2026-01-01T00:00:00Z"}, lastAttempt:{status:"saved",retrievedAt:"2026-01-01T00:00:00Z"}
   }));
-  await page.route("**/api/market/collection", route => route.fulfill({json:{series}}));
+  await page.route("**/api/market/collection", route => route.fulfill({json:{currency:"USD",series}}));
   await page.goto("/market/collection");
   await expect(page.getByRole("article")).toHaveCount(4);
   await page.getByRole("button",{name:"Next",exact:true}).click();
@@ -81,12 +81,12 @@ test("pagination keeps shared pairs and bookmarks accessible", async ({page}) =>
 
 test("Hot ranks USD volume, search accepts rapid typing and losers use 24h change", async ({page}) => {
   const series = ["BTCUSD","ETHUSD","SOLUSD","DOGEUSD","XRPUSD","ADAUSD"].map(symbol => ({
-    symbol, provider:"Binance.US", kind:"last trade", unit:"USD", minuteBaseline:"100",
+    symbol, provider:"Binance.US", kind:"last trade", unit:`USD per ${symbol.slice(0,-3)}`, minuteBaseline:"100",
     observation:{value:"101",observedAt:"2026-01-01T00:00:00Z"}, lastAttempt:{status:"saved",retrievedAt:"2026-01-01T00:00:00Z"}
   }));
   const activity = Object.fromEntries(series.map(({symbol},i)=>[symbol,{volume:10-i,change:i===1 ? -2 : 3}]));
   await page.route("**/api/market/activity", route=>route.fulfill({json:activity}));
-  await page.route("**/api/market/collection", route=>route.fulfill({json:{series}}));
+  await page.route("**/api/market/collection", route=>route.fulfill({json:{currency:"USD",series}}));
   await page.goto("/market/collection");
   await page.getByRole("button",{name:"Hot",exact:true}).click();
   await expect(page.getByText(/5 pairs/)).toBeVisible();

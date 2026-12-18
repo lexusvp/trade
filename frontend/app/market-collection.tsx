@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { displayTime, sourcePath, type Series } from "@/lib/collection";
+import { isUsdCollection } from "@/lib/usd-collection";
 import { ArrowRight } from "lucide-react";
 import { Skeleton } from "./ui-skeleton";
 
@@ -22,13 +23,16 @@ export function useCollection() {
         const response = await fetch(collectionUrl, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Unavailable");
         const snapshot = await response.json();
+        if (!isUsdCollection(snapshot)) throw new Error("Invalid USD collection");
         if (!controller.signal.aborted) {
           if (!Array.isArray(snapshot.series)) throw new Error("Invalid collection");
           setSeries(snapshot.series);
           setFailed(false);
         }
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) {
+          setFailed(true);
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
         if (!controller.signal.aborted) timer = setTimeout(load, 60_000);

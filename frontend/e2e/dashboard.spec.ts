@@ -216,10 +216,10 @@ test("sample portfolio stays protected and opens in the dashboard tab", async ({
   await page.setViewportSize({width:360,height:800});
   await page.getByRole("link",{name:"Sample portfolio snapshot"}).click();
   await expect(page).toHaveURL("/dashboard/sample");
-  await expect(page.getByText("PHP 500,000.00")).toBeVisible();
+  await expect(page.getByText("USD 15,000.00")).toBeVisible();
   await expect(page.getByText("Unknown", {exact:true})).toHaveCount(3);
   const balance = page.locator("dl").filter({hasText:"Cash balance"});
-  const position = page.locator("section").filter({hasText:"MER position"});
+  const position = page.locator("section").filter({hasText:"DEMO position"});
   await expect(balance).toHaveCSS("background-color", "rgb(41, 67, 56)");
   await expect(position).toHaveCSS("background-color", "rgb(255, 254, 249)");
   for (const card of [balance, position]) {

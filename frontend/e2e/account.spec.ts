@@ -39,11 +39,13 @@ test("a Google user creates one workspace, signs out, and returns to it", async 
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Verify the portfolio snapshot" })).toBeVisible();
+  await expect(page.getByText("USD 15,000.00", { exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Sign in" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Transaction plans" })).toBeVisible();
   const otherTab = await page.context().newPage();
   await otherTab.goto("/approvals");
   await expect(otherTab.getByRole("heading", { name: "Check the cost of a 100-share order" })).toBeVisible();
+  await expect(otherTab.getByText("USD 7.00", { exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "Account" }).click();
   await expect(page.getByText("Magnolia Research", { exact: true })).toBeVisible();
   await page.reload();

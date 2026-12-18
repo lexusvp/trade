@@ -119,6 +119,9 @@ export function SpotPrices() {
         const response = await fetch("/api/market/prices", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Prices unavailable");
         const data: SpotSnapshot = await response.json();
+        if (data.currency !== "USD" || !data.quotes.every(q => q.unit.startsWith("USD per "))) {
+          throw new Error("Invalid USD quotes");
+        }
         if (!controller.signal.aborted) setSnapshot(data);
       } catch {
         if (!controller.signal.aborted) setSnapshot(null);

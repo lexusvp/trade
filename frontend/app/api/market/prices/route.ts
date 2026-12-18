@@ -67,6 +67,7 @@ async function stockQuotes() {
   const rows = Array.isArray(data) ? data : [data];
   return supported.map(symbol => {
     const row = rows.find(item => item?.code === symbol + ".US");
+    if (row?.currency !== undefined && row.currency !== "USD") return;
     if (typeof row?.timestamp !== "number") return;
     return makeQuote(symbol, "stocks", row.close, row.timestamp * 1000);
   });
