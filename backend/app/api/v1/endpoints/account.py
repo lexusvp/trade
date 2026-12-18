@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from jwt.exceptions import PyJWKClientConnectionError, PyJWTError
+from jwt.exceptions import DecodeError, PyJWKClientConnectionError, PyJWKClientError, PyJWTError
 from pydantic import BaseModel, SecretStr, StringConstraints
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -239,6 +239,13 @@ def verify_google(credential: str, correlation_id: str | None = None):
         _log_auth_event(correlation_id, "jwks", "connection-failure",
                         _elapsed_ms(jwks_start), _jwks_failure_reason_code(exc))
         raise _auth_error(503, "Google verification is temporarily unavailable.", correlation_id) from None
+    except (PyJWKClientError, DecodeError) as exc:
+        # These failures originate in local JWT header parsing or JWKS key
+        # selection, not in an upstream connection. Treat them as invalid
+        # credentials; do not catch arbitrary exceptions that could hide bugs.
+        _log_auth_event(correlation_id, "jwks-key-selection", "rejected",
+                        _elapsed_ms(jwks_start), type(exc).__name__)
+        raise _auth_error(401, "Google could not verify this sign-in.", correlation_id) from None
     # Stage 2: verify the signature and decode the claims.
     decode_start = time.monotonic()
     try:

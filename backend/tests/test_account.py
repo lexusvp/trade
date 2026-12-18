@@ -14,7 +14,7 @@ from urllib.error import HTTPError, URLError
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from jwt.exceptions import PyJWKClientConnectionError
+from jwt.exceptions import PyJWKClientConnectionError, PyJWKClientError
 from pydantic import SecretStr
 from sqlalchemy import create_engine, update
 from sqlalchemy.orm import sessionmaker
@@ -160,6 +160,25 @@ class AccountTests(unittest.TestCase):
             response = self.client.post("/api/v1/auth/google", json={"credential": token})
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("sensitive upstream detail", response.text)
+        self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_malformed_jwt_header_is_sanitized_401_during_key_selection(self):
+        self.challenge()
+        response = self.client.post("/api/v1/auth/google", json={"credential": "not-a-jwt"})
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("not-a-jwt", response.text)
+        self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
+
+    def test_unknown_jwks_key_id_is_sanitized_401_during_key_selection(self):
+        nonce = self.challenge()
+        token = self.login_token_for_test(nonce, kid="unknown-key")
+        with patch.object(
+            google_keys, "get_signing_key_from_jwt",
+            side_effect=PyJWKClientError("sensitive unknown key detail"),
+        ):
+            response = self.client.post("/api/v1/auth/google", json={"credential": token})
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("sensitive unknown key detail", response.text)
         self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
 
     def test_rejects_unverified_tokens_and_expired_sessions(self):
