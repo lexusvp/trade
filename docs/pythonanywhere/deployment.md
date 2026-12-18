@@ -17,6 +17,70 @@ Checked 2 December 2026 against the provider's published limits.
 | Restricted outbound HTTP(S) | The collector uses `api.gold-api.com`, `api.frankfurter.dev` and `api.binance.us`. All three appear on the free-account allowlist. Verify provider responses from the chosen region. Other quote providers in the Next.js frontend are contacted by Vercel. [Outbound allowlist](https://www.pythonanywhere.com/whitelist/) |
 | Background jobs | New free accounts have no scheduled tasks. Always-on workers require a paid account. Accounts created before 15 January 2026 in the US or 8 January 2026 in the EU retain one daily task and MySQL. The five-minute VPS collector, Redis and Celery are outside this profile. [Scheduled tasks](https://help.pythonanywhere.com/pages/ScheduledTasks/) · [Always-on tasks](https://help.pythonanywhere.com/pages/AlwaysOnTasks/) · [Free accounts](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/) |
 
+## Inspect Git status before syncing
+
+For the [operator status handoff](https://github.com/vitrixLab/trade/issues/55#issuecomment-7830494946),
+run this standalone block in PythonAnywhere Bash before fetching or changing a checkout.
+It needs no scripts from the PR. Run in the account that owns these directories.
+
+```bash
+(
+  set -eu
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+  inspect_trade_root() (
+    label=$1
+    dir="$HOME/$label"
+    if [ -L "$dir" ] || [ -L "$dir/.git" ]; then
+      echo "$label: symlink; verify privately"
+      exit 1
+    fi
+    if [ ! -d "$dir" ]; then
+      echo "$label: missing or inaccessible"
+      exit 1
+    fi
+    if [ ! -e "$dir/.git" ]; then
+      echo "$label: no local Git metadata detected"
+      [ "$label" != trade-sync ] || exit 1
+      exit 0
+    fi
+    cd -P "$dir" 2>/dev/null || exit 1
+    probe_git() { git --no-optional-locks -c core.fsmonitor=false "$@" 2>/dev/null; }
+    root=$(probe_git rev-parse --show-toplevel) || exit 1
+    [ "$root" -ef . ] || exit 1
+    report=$(probe_git status --porcelain=v2 --branch --untracked-files=normal --ignore-submodules=none) || exit 1
+    head=unknown changes=no branch_match=no upstream_match=no
+    while IFS= read -r line; do
+      case "$line" in
+        '# branch.oid '*) head=${line#\# branch.oid } ;;
+        '# branch.head fix/55-pythonanywhere-backend') branch_match=yes ;;
+        '# branch.upstream origin/fix/55-pythonanywhere-backend') upstream_match=yes ;;
+        '# '*) ;;
+        *) changes=yes ;;
+      esac
+    done <<< "$report"
+    [[ "$head" == '(initial)' || "$head" =~ ^[0-9a-f]{40}$ ]] || exit 1
+    printf '%s HEAD=%s changes=%s sync_branch=%s sync_upstream=%s\n' \
+      "$label" "$head" "$changes" "$branch_match" "$upstream_match"
+  )
+  for label in trade trade/backend trade-sync; do
+    if ! inspect_trade_root "$label"; then
+      echo "STOP: cannot verify $label. Review locally."
+      exit 1
+    fi
+  done
+)
+```
+
+Share only the summary lines after reviewing them. The check examines each
+directory as a possible Git root. If only `trade` has metadata, its status covers
+the whole worktree, including tracked changes under `backend`. A nested directory
+without its own metadata can still be part of that worktree. `(initial)` means
+there is no commit yet. The two sync flags compare local names only. Neither
+flag verifies the remote URL, a reviewed revision or the running worker.
+Ignored files are outside this status check. Stop for review on missing or
+unexpected sync metadata, changes or errors. Preserve both trees.
+Do not initialize Git in the existing application directory.
+
 ## Sync backend development with Git
 
 Use a separate PythonAnywhere Bash checkout for [the Git sync PR](https://github.com/vitrixLab/trade/pull/56).
@@ -24,8 +88,7 @@ This updates only `~/trade-sync`. Leave the running `~/trade`, its virtual envir
 the earlier comparison checkout and private storage intact. Do not initialize Git
 in a manually installed site. This branch contains the full repository.
 
-For both first use and updates, use this block in place of the older
-[branch-tip command on issue #55](https://github.com/vitrixLab/trade/issues/55#pythonanywhere-bash-console-sync).
+After status review, use this block for [issue #55 staging sync](https://github.com/vitrixLab/trade/issues/55#pythonanywhere-bash-console-sync).
 Obtain the full 40-character SHA from the independently reviewed PR revision
 before opening the console. A match verifies identity only. Release approval
 is a separate decision. Stop if the fetch, revision or local checks
