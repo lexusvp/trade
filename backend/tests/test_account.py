@@ -171,7 +171,12 @@ class AccountTests(unittest.TestCase):
 
     def test_unknown_jwks_key_id_is_sanitized_401_during_key_selection(self):
         nonce = self.challenge()
-        token = self.login_token_for_test(nonce, kid="unknown-key")
+        now = int(time.time())
+        token = jwt.encode(
+            dict(iss="https://accounts.google.com", sub="google-1", aud="web-client",
+                 email="demo@example.test", email_verified=True, iat=now, exp=now + 120, nonce=nonce),
+            self.key, algorithm="RS256", headers={"kid": "unknown-key"},
+        )
         with patch.object(
             google_keys, "get_signing_key_from_jwt",
             side_effect=PyJWKClientError("sensitive unknown key detail"),
