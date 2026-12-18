@@ -19,33 +19,62 @@ Checked 2 December 2026 against the provider's published limits.
 
 ## Sync backend development with Git
 
-Use the [issue #55 console checkout](https://github.com/vitrixLab/trade/issues/55#pythonanywhere-bash-console-sync) in a PythonAnywhere Bash console. For the first checkout only, run the following command. Leave any existing directory intact.
+Use a separate PythonAnywhere Bash checkout for [the Git sync PR](https://github.com/vitrixLab/trade/pull/56).
+This updates only `~/trade-sync`. Leave the running `~/trade`, its virtual environment,
+the earlier comparison checkout and private storage intact. Do not initialize Git
+in a manually installed site. This branch contains the full repository.
 
-```bash
-git clone --depth 1 --single-branch --branch fix/55-pythonanywhere-backend https://github.com/vitrixLab/trade.git "$HOME/trade-sync"
-```
-
-For subsequent updates, run this block. It stops on edits, a changed remote or tracking branch, or a history that cannot fast-forward. Compare the printed commit with the PR head. The checkout contains the backend, its launcher and the Python 3.11 web requirements. Syncing leaves the running app, its environment and private SQLite data alone.
+For both first use and updates, copy the full 40-character commit ID from the
+reviewed PR revision into the prompt. Stop if the fetch, revision or local checks
+fail. Preserve existing files for inspection. Do not paste credentials into commands.
 
 ```bash
 (
-  set -eu
+  set -euo pipefail
+  umask 077
   dir="$HOME/trade-sync"
   branch=fix/55-pythonanywhere-backend
-  test ! -L "$dir" && test ! -L "$dir/.git" || exit 1
-  test -d "$dir/.git"
-  cd "$dir"
-  test "$(git remote get-url origin)" = https://github.com/vitrixLab/trade.git
-  test "$(git symbolic-ref --short HEAD)" = "$branch"
-  test "$(git rev-parse --abbrev-ref '@{u}')" = "origin/$branch"
-  edits=$(git status --porcelain --untracked-files=all)
-  test -z "$edits" || { echo "Preserve local edits before syncing." >&2; exit 1; }
-  git fetch --no-tags origin "refs/heads/$branch:refs/remotes/origin/$branch"
-  git merge-base --is-ancestor HEAD "origin/$branch"
-  git merge --ff-only --no-overwrite-ignore "origin/$branch"
+  url=https://github.com/vitrixLab/trade.git
+  read -r -p 'Reviewed PR commit (40 hex characters): ' pin </dev/tty
+  [[ "$pin" =~ ^[0-9a-f]{40}$ ]] || { echo 'STOP: invalid commit'; exit 1; }
+  if [[ ! -e "$dir" && ! -L "$dir" ]]; then
+    git clone --no-checkout --depth 1 --single-branch --branch "$branch" "$url" "$dir"
+    cd "$dir"
+    test "$(git rev-parse HEAD)" = "$pin" || { echo 'STOP: review branch tip'; exit 1; }
+    git checkout --no-overwrite-ignore "$branch"
+  else
+    test -d "$dir/.git" && test ! -L "$dir" && test ! -L "$dir/.git" || exit 1
+    cd "$dir"
+    test "$(git remote get-url origin)" = "$url"
+    test "$(git symbolic-ref --short HEAD)" = "$branch"
+    test "$(git rev-parse --abbrev-ref '@{u}')" = "origin/$branch"
+    edits=$(git status --porcelain --untracked-files=all --ignored)
+    test -z "$edits" || { echo 'STOP: preserve local files'; exit 1; }
+    git fetch --no-tags origin "refs/heads/$branch:refs/remotes/origin/$branch"
+    test "$(git rev-parse "origin/$branch")" = "$pin" || { echo 'STOP: review branch tip'; exit 1; }
+    git merge-base --is-ancestor HEAD "$pin"
+    git merge --ff-only --no-overwrite-ignore "$pin"
+  fi
+  test "$(git rev-parse HEAD)" = "$pin"
   git rev-parse HEAD
+  python3.11 -I -B backend/pa_snapshot.py "$HOME/trade-data/market/latest.json"
 )
 ```
+
+The final command reads the expected snapshot using only the standard library.
+Confirm the actual worker and collector paths independently. For a different
+verified path, change only the snapshot argument. A failed diagnostic leaves
+the staged checkout in place. Report the SHA, redacted summary or first error
+on [the backend sync issue](https://github.com/vitrixLab/trade/issues/108).
+
+The [retrieval-order review](https://github.com/vitrixLab/trade/issues/108#issuecomment-7829706975)
+covers the [pinned publisher](https://github.com/vitrixLab/trade/blob/98c687bfb2ff2200516fe62b32e0bbb0663ab19d/backend/app/market_data.py#L108-L140).
+A later attempt can retain an older observation. Compare retrieval times separately
+from provider dates. A populated baseline means only a non-null field.
+A zero exit code checks structure and timestamps. Check error and empty rows,
+freshness, expected coverage and successive snapshots separately. This branch
+does not include the [16-feed candidate](https://github.com/vitrixLab/trade/pull/107).
+No reload, migration or collector is required for this check.
 
 ## Install the API
 
@@ -90,7 +119,7 @@ Only proceed for an approved deployment on a confirmed account with an available
    pa website get --domain "$trade_domain"
    ```
 
-   The launcher binds Uvicorn to the Unix socket supplied by PythonAnywhere in `DOMAIN_SOCKET`. On subsequent code updates, install any changed requirements, rerun `init` and use `pa website reload --domain "$trade_domain"`. The detailed `get` output gives the server and error log paths.
+   The launcher binds Uvicorn to the Unix socket supplied by PythonAnywhere in `DOMAIN_SOCKET`. For subsequent approved releases, verify dependencies and schema compatibility separately. Skip `init` on existing sites. After release checks pass, use `pa website reload --domain "$trade_domain"`. The detailed `get` output gives the server and error log paths.
 
 ## Collect market observations
 
@@ -151,7 +180,7 @@ The deployed app uses a Google Identity Services button on Vercel. FastAPI issue
    )
    ```
 
-   If checks fail, stop before initialization. For rollback, keep writes paused, switch the release checkout back to the recorded commit, restore the previous environment and settings, and restore the verified database backup if migration requires it. Reload the confirmed ASGI site and recheck health and authentication before resuming writes.
+   If checks fail, stop before reload. For rollback, keep writes paused, switch the release checkout back to the recorded commit, restore the previous environment and settings, and restore the verified database backup if migration requires it. Reload the confirmed ASGI site and recheck health and authentication before resuming writes.
 
 3. **Configure the backend.** Run `nano ~/trade-data/.env`. Add or update the following entries once, replacing the client ID with the one you copied. Keep the generated `SECRET_KEY`, database path, allowed hosts and market settings. The launcher reads this file from `~/trade-data`. Vercel gets the public client ID from the backend's challenge response.
 
@@ -161,11 +190,11 @@ The deployed app uses a Google Identity Services button on Vercel. FastAPI issue
    CORS_ORIGINS=["https://trade-coral-ten.vercel.app"]
    ```
 
-4. **Initialize and reload the existing ASGI app.** Run these from the PythonAnywhere Bash console. In Vercel, the production frontend defaults to this backend. If you set `BACKEND_ORIGIN` explicitly, use `https://vitrixlab.pythonanywhere.com` and redeploy Vercel after changing that setting. [PythonAnywhere ASGI reload](https://help.pythonanywhere.com/pages/ASGICommandLine/#reloading) · [Frontend configuration](../../frontend/docs/GOOGLE_SIGN_IN.md)
+4. **Reload the existing ASGI app after approval.** Run these from the PythonAnywhere Bash console. In Vercel, the production frontend defaults to this backend. If you set `BACKEND_ORIGIN` explicitly, use `https://vitrixlab.pythonanywhere.com` and redeploy Vercel after changing that setting. [PythonAnywhere ASGI reload](https://help.pythonanywhere.com/pages/ASGICommandLine/#reloading) · [Frontend configuration](../../frontend/docs/GOOGLE_SIGN_IN.md)
 
    ```bash
-   cd "$HOME/trade/backend"
-   .venv/bin/python pa_site.py init vitrixlab.pythonanywhere.com && \
+   cd "$HOME/trade/backend" &&
+   test "$(git rev-parse HEAD)" = "${RELEASE_SHA:?Confirm approved release}" && \
      pa website reload --domain vitrixlab.pythonanywhere.com
    ```
 
@@ -193,3 +222,5 @@ Visitors can open Overview, Review demo, AI research and Sign in. A verified Goo
 ### Local test account
 
 For a local preview, start the API on loopback with `ENVIRONMENT=development`, `LOCAL_TEST_ADMIN_PASSWORD=admin`, and `AUTH_FRONTEND_ORIGIN` set to the local frontend origin. Open `/login` and enter `admin` for both username and password. The first sign-in creates the **Admin test workspace** and its owner membership. Subsequent sign-ins reuse that workspace. Unset the password and restart the API to disable the local login and its sessions. Hosted deployments use Google sign-in.
+
+_AI edit by OpenAI Codex (GPT-6), 2026-12-18. PythonAnywhere staging sync, snapshot checks and existing-site update guidance. Tested with local Git and SQLite fixtures. Live deployment and rollback remain unverified._
