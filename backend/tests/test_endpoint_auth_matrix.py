@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import httpx
-from fastapi import APIRoute
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings, settings
