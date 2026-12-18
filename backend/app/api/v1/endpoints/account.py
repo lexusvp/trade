@@ -328,7 +328,7 @@ def first_workspace(db: Session, user_id: str, display_name: str, workspace_name
         db.execute(insert(members).values(workspace_id=workspace_id, user_id=user_id, role="owner", status="active"))
 
 
-@router.post("/test-admin", dependencies=[Depends(from_frontend)], include_in_schema=False)
+@router.post("/test-admin", dependencies=[Depends(from_frontend)], include_in_schema=False, openapi_extra={"x-authorization": "Hidden opt-in development login; configured password, loopback peer, and frontend Origin required"})
 def test_admin_login(body: TestAdminCredentials, request: Request, response: Response, db: Session = Depends(get_db)):
     if not test_admin_available(request):
         raise HTTPException(404, "Sign-in method unavailable.")

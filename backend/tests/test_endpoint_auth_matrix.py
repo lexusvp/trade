@@ -43,6 +43,9 @@ class EndpointAuthMatrixTests(unittest.TestCase):
         )
         self.assertFalse(hidden_login.include_in_schema)
         self.assertNotIn(hidden_login.path, paths)
+        hidden_metadata = hidden_login.openapi_extra or {}
+        self.assertIn("x-authorization", hidden_metadata)
+        self.assertIn("loopback", hidden_metadata["x-authorization"].lower())
 
     def test_bearer_openapi_security_matches_actual_researcher_dependency(self):
         schema = app.openapi()

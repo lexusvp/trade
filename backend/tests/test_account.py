@@ -164,9 +164,10 @@ class AccountTests(unittest.TestCase):
 
     def test_malformed_jwt_header_is_sanitized_401_during_key_selection(self):
         self.challenge()
-        response = self.client.post("/api/v1/auth/google", json={"credential": "not-a-jwt"})
+        response, records = self._post_credential("not-a-jwt")
         self.assertEqual(response.status_code, 401)
         self.assertNotIn("not-a-jwt", response.text)
+        self.assertNoSensitiveInLogs(records, "not-a-jwt")
         self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
 
     def test_unknown_jwks_key_id_is_sanitized_401_during_key_selection(self):
@@ -181,9 +182,12 @@ class AccountTests(unittest.TestCase):
             google_keys, "get_signing_key_from_jwt",
             side_effect=PyJWKClientError("sensitive unknown key detail"),
         ):
-            response = self.client.post("/api/v1/auth/google", json={"credential": token})
+            response, records = self._post_credential(token)
         self.assertEqual(response.status_code, 401)
         self.assertNotIn("sensitive unknown key detail", response.text)
+        self.assertNoSensitiveInLogs(records, token, nonce)
+        for record in records:
+            self.assertNotIn("sensitive unknown key detail", record.getMessage())
         self.assertEqual(self.client.get("/api/v1/auth/session").status_code, 401)
 
     def test_rejects_unverified_tokens_and_expired_sessions(self):
