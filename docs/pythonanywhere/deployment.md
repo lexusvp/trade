@@ -30,6 +30,7 @@ It needs no scripts from the PR. Run in the account that owns these directories.
   inspect_trade_root() (
     label=$1
     dir="$HOME/$label"
+    probe_git() { git --no-optional-locks -c core.fsmonitor=false "$@" 2>/dev/null; }
     if [ -L "$dir" ] || [ -L "$dir/.git" ]; then
       echo "$label: symlink; verify privately"
       exit 1
@@ -39,12 +40,18 @@ It needs no scripts from the PR. Run in the account that owns these directories.
       exit 1
     fi
     if [ ! -e "$dir/.git" ]; then
+      enclosing=$(probe_git -C "$dir" rev-parse --show-toplevel) || enclosing=
+      if [ -n "$enclosing" ]; then
+        if [ "$label" != trade/backend ] || ! [ "$enclosing" -ef "$HOME/trade" ]; then
+          echo "$label: inside unexpected enclosing Git worktree; verify privately"
+          exit 1
+        fi
+      fi
       echo "$label: no local Git metadata detected"
       [ "$label" != trade-sync ] || exit 1
       exit 0
     fi
     cd -P "$dir" 2>/dev/null || exit 1
-    probe_git() { git --no-optional-locks -c core.fsmonitor=false "$@" 2>/dev/null; }
     root=$(probe_git rev-parse --show-toplevel) || exit 1
     [ "$root" -ef . ] || exit 1
     report=$(probe_git status --porcelain=v2 --branch --untracked-files=normal --ignore-submodules=none) || exit 1
@@ -74,10 +81,13 @@ It needs no scripts from the PR. Run in the account that owns these directories.
 Share only the summary lines after reviewing them. The check examines each
 directory as a possible Git root. If only `trade` has metadata, its status covers
 the whole worktree, including tracked changes under `backend`. A nested directory
-without its own metadata can still be part of that worktree. `(initial)` means
-there is no commit yet. The two sync flags compare local names only. Neither
-flag verifies the remote URL, a reviewed revision or the running worker.
-Ignored files are outside this status check. Stop for review on missing or
+without its own metadata can still be part of that worktree. When a directory has
+no local metadata, the block also tests for an unexpected enclosing Git worktree
+outside the three managed paths and stops without printing the enclosing path.
+`(initial)` means there is no commit yet. `changes=no` covers tracked and
+untracked non-ignored paths only; ignored files are outside this status check.
+The two sync flags compare local names only. Neither flag verifies the remote URL,
+a reviewed revision or the running worker. Stop for review on missing or
 unexpected sync metadata, changes or errors. Preserve both trees.
 Do not initialize Git in the existing application directory.
 
@@ -89,6 +99,8 @@ the earlier comparison checkout and private storage intact. Do not initialize Gi
 in a manually installed site. This branch contains the full repository.
 
 After status review, use this block for [issue #55 staging sync](https://github.com/vitrixLab/trade/issues/55#pythonanywhere-bash-console-sync).
+Run the status check, this sync block and then the comparison block below in
+that order, all with the same independently reviewed full SHA.
 Obtain the full 40-character SHA from the independently reviewed PR revision
 before opening the console. A match verifies identity only. Release approval
 is a separate decision. Stop if the fetch, revision or local checks
@@ -161,12 +173,16 @@ No reload, migration or collector is required for this check.
 
 ## Compare the existing installation without deploying
 
-After reviewing and syncing the staging revision above, use this separate Bash
-block for the [operator inventory](https://github.com/vitrixLab/trade/issues/55#issuecomment-7830210375).
-Enter the same reviewed SHA. Run from the operator's own account with no Git
-directory or worktree overrides. The script reads the committed version of the
-inventory tool and compares file contents with the same Git tree. It does not
-import the application, fetch changes, print remote URLs or start a worker.
+Run the status check and then the sync block above to the same independently
+reviewed full SHA before using this separate compare block for the
+[operator inventory](https://github.com/vitrixLab/trade/issues/55#issuecomment-7830210375).
+Enter the same SHA. Run from the operator's own account with no Git directory or
+worktree overrides. The script reads the committed version of the inventory tool
+and the candidate runtime file blobs from the pinned Git tree, not from the
+`~/trade-sync` working files, and requires `~/trade-sync` HEAD to equal the pin.
+It compares those blobs byte for byte against the `~/trade` runtime files. It does
+not import the application, fetch changes, print remote URLs or start a worker.
+A match is not release approval.
 
 ```bash
 (
@@ -189,6 +205,8 @@ Tests, diagnostic tools, service files, settings and the virtual environment
 outside the app package are outside the comparison. Git status covers each
 detected repository separately and excludes ignored files. The branch and
 origin flags describe the staging target. A different live branch is possible.
+An unexpected enclosing Git worktree outside the managed paths stops the check
+with exit 2.
 
 Exit 0 means matching runtime contents only. Exit 1 from the tool indicates
 drift. Exit 2 means the tool could not complete the check. Preserve both trees

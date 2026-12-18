@@ -1,16 +1,22 @@
 import io
 from contextlib import redirect_stdout
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from pa_inventory import inspect
 
 
 class InventoryTests(unittest.TestCase):
     def setUp(self):
-        self.home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.outer = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.home = self.outer / "home"
+        self.home.mkdir()
+        self.enterContext(patch.dict(
+            os.environ, {"GIT_CEILING_DIRECTORIES": str(self.outer.parent)}))
         self.stage = self.home / "trade-sync"
         self.live = self.home / "trade"
         for root in (self.live, self.stage):
@@ -25,6 +31,23 @@ class InventoryTests(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.stage, text=True)
+
+    def _write_fixture(self, home):
+        stage = home / "trade-sync"
+        live = home / "trade"
+        for root in (live, stage):
+            (root / "backend/app").mkdir(parents=True)
+            for name in ("app/main.py", "requirements-pythonanywhere.txt", "pa_site.py"):
+                (root / "backend" / name).write_bytes(b"example")
+        subprocess.check_call(
+            ["git", "init", "-q", "-b", "fix/55-pythonanywhere-backend"], cwd=stage)
+        subprocess.check_call(["git", "add", "backend"], cwd=stage)
+        subprocess.check_call(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+             "commit", "-qm", "fixture"], cwd=stage)
+        pin = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=stage, text=True).strip()
+        return live, pin
 
     def test_matches_against_commit_even_with_dirty_staging_and_live_caches(self):
         self.git("remote", "add", "origin", "https://private-value@example.org/trade")
@@ -60,3 +83,27 @@ class InventoryTests(unittest.TestCase):
             self.skipTest("symlinks unavailable")
         with self.assertRaises(ValueError):
             inspect(self.home, self.pin)
+
+    def test_enclosing_worktree_above_home_is_rejected(self):
+        outer = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict(
+            os.environ, {"GIT_CEILING_DIRECTORIES": str(outer.parent)}))
+        subprocess.check_call(["git", "init", "-q"], cwd=outer)
+        home = outer / "home"
+        _, pin = self._write_fixture(home)
+        with self.assertRaises(ValueError):
+            inspect(home, pin)
+
+    def test_symlinked_ancestor_above_home_is_not_rejected(self):
+        outer = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict(
+            os.environ, {"GIT_CEILING_DIRECTORIES": str(outer.parent)}))
+        real = outer / "real"
+        home = real / "home"
+        _, pin = self._write_fixture(home)
+        link = outer / "link"
+        try:
+            link.symlink_to(real, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        self.assertEqual(inspect(link / "home", pin), 0)

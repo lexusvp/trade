@@ -16,6 +16,16 @@ def git(root, *args):
     )
 
 
+def enclosing_root(root):
+    if (root / ".git").exists():
+        return None
+    try:
+        top = git(root, "rev-parse", "--show-toplevel")
+    except subprocess.CalledProcessError:
+        return None
+    return Path(top.decode().strip())
+
+
 def identity(root):
     # Do not run status in an unrelated parent repository (for example, HOME).
     if not (root / ".git").exists():
@@ -51,6 +61,11 @@ def inspect(home, pin):
     print("trade-sync:", identity(stage))
     if git(stage, "rev-parse", "--verify", "HEAD").decode().strip() != pin:
         raise ValueError("unexpected staging revision")
+    if enclosing_root(live) is not None:
+        raise ValueError("unexpected enclosing Git worktree")
+    up = enclosing_root(backend)
+    if up is not None and not ((live / ".git").exists() and up.samefile(live)):
+        raise ValueError("unexpected enclosing Git worktree")
     print("trade:", identity(live))
     print("trade/backend:", identity(backend))
     # Compare Git blobs, never the possibly modified files in the staging worktree.
@@ -67,8 +82,13 @@ def inspect(home, pin):
             raise ValueError("unexpected tree entry")
         path = live / os.fsdecode(name)
         paths.add(path)
-        if any(p.is_symlink() for p in (path, *path.parents)):
-            raise ValueError("symlink in runtime path")
+        probe = path
+        while True:
+            if probe.is_symlink():
+                raise ValueError("symlink in runtime path")
+            if probe == home or probe.parent == probe:
+                break
+            probe = probe.parent
         if not path.exists():
             counts["missing"] += 1
         elif not path.is_file():
