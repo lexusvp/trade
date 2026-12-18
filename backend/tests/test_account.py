@@ -1,6 +1,5 @@
 import errno
 import io
-import json
 import logging
 import socket
 import ssl
@@ -15,7 +14,7 @@ from urllib.error import HTTPError, URLError
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from jwt.exceptions import PyJWKClientConnectionError, PyJWKSetError
+from jwt.exceptions import PyJWKClientConnectionError
 from pydantic import SecretStr
 from sqlalchemy import create_engine, update
 from sqlalchemy.orm import sessionmaker
@@ -71,6 +70,9 @@ class AccountTests(unittest.TestCase):
                 yield session
 
         origin = "https://workspace.example"
+        if google_keys.jwk_set_cache is not None:
+            google_keys.jwk_set_cache.put(None)
+        google_keys._last_successful_fetch = None
         app.dependency_overrides[get_db] = database
         self.addCleanup(app.dependency_overrides.pop, get_db)
         for key, value in [("AUTH_FRONTEND_ORIGIN", origin), ("GOOGLE_CLIENT_ID", "web-client"), ("ENVIRONMENT", "production")]:
