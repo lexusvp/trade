@@ -1,3 +1,4 @@
+import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { dashboardSample as sample } from "@/lib/dashboard-sample";
 import { requirePage } from "@/lib/server-access";
@@ -31,7 +32,7 @@ export default async function SamplePortfolioPage() {
         </dl>
       </section>
       <p>No dated price is available for MER, so the total portfolio value is unknown. {sample.nextStep}</p>
-      <a className="inline-block py-3 underline" href={sample.source.href}>View source JSON on GitHub</a>
+      <SourceLink className="inline-block py-3 underline" href={sample.source.href}>View source JSON on GitHub</SourceLink>
     </div>
     </main>
   </>;

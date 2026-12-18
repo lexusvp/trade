@@ -41,7 +41,11 @@ Vendor feeds (exchange data, broker feeds, commercial APIs, financial portals) m
 | --- | --- | --- |
 | XAU/USD | Spot USD per troy ounce. The timestamp is the provider’s last price update. | [Gold API](https://gold-api.com/faqs) |
 | EUR/USD | USD per euro. The ECB reference rate has a business date and may stay the same across weekends. | [Frankfurter ECB data](https://api.frankfurter.dev/v2/providers/ecb/rate/EUR/USD) |
-| BTC/USD and ETH/USD | USD per coin. The timestamp identifies the most recent exchange trade. The same exchange supplies closed historical OHLCV candles. | [Binance.US market data](https://github.com/binance-us/binance-us-api-docs/blob/master/rest-api.md#market-data-endpoints) |
+| BTC, ETH, SOL, XRP, DOGE, ADA, BNB, BCH, LTC, LINK, AVAX, DOT, XLM and HBAR against USD | USD per coin. The timestamp identifies the most recent exchange trade. The same exchange supplies closed historical OHLCV candles. | [Binance.US market data](https://github.com/binance-us/binance-us-api-docs/blob/master/rest-api.md#market-data-endpoints) |
+
+Market Collection requests [Binance.US 24-hour tickers](https://github.com/binance-us/binance-us-api-docs/blob/master/rest-api.md) for the supported crypto pairs in one batch. Hot ranks up to five pairs with positive USD quote volume. Gainers and Losers use the sign of the rolling 24-hour percentage. These filters exclude pairs without ticker data. The card tint, arrows and per-unit P&L compare saved prices about one minute apart. Gold and EUR/USD remain available in All.
+
+The crypto icons in `frontend/public/coins` are locally hosted PNGs from [CryptoLogos](https://cryptologos.cc/logos/). Each mark belongs to its respective project. Review [branding guidance](https://cryptologos.cc/faq) before commercial distribution.
 
 Run these commands from the repository root with Python 3.11 or later. All three providers offer these endpoints without an API key.
 

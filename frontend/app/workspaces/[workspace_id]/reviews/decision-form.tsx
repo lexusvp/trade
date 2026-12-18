@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/app/source-link";
 import { useState, type FormEvent } from "react";
 import { workspacePlans } from "@/lib/api";
 
@@ -47,9 +48,9 @@ export function EvidenceList({ evidence }: { evidence?: CitedEvidence[] }) {
               </p>
             )}
             {edition.href && (
-              <a className="inline-block min-h-11 py-3 underline" href={edition.href} rel="noreferrer noopener" target="_blank">
-                {edition.href} (opens in a new tab)
-              </a>
+              <SourceLink className="inline-block min-h-11 py-3 underline" href={edition.href}>
+                {edition.href}
+              </SourceLink>
             )}
           </li>
         ))}

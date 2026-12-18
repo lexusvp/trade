@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/app/source-link";
 import {useState} from "react";
 import {ArrowUpRight} from "lucide-react";
 import {paginate} from "../../pagination";
@@ -57,11 +58,11 @@ export function Economies() {
           <span aria-hidden="true" className={styles.bar}><span style={{width:100*r.usd[year]/ranked[0].usd[year]+"%"}}/></span>
         </summary>
         <dl>{(["2025","2024","2023"] as const).map(y=><div key={y}><dt>{y}</dt><dd>{precise.format(r.usd[y])}</dd></div>)}</dl>
-        <a href={"https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations="+r.iso2}>World Bank series ↗</a>
+        <SourceLink href={"https://data.worldbank.org/indicator/NY.GDP.MKTP.CD?locations="+r.iso2}>World Bank series ↗</SourceLink>
       </details>)}
       <Pages current={current} pages={pages} go={go}/>
       <small>World Development Indicators · Source updated {snapshot.updated}. Values rounded for display. Bars are relative to the largest economy in the selected year.</small>
-      <a href={snapshot.source}>Source data ↗</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+      <SourceLink href={snapshot.source}>Source data ↗</SourceLink> · <SourceLink href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</SourceLink>
     </section>
   </>;
 }
@@ -94,9 +95,9 @@ export function Exchanges() {
     <div className={styles.controls}><label>Find an exchange<input type="search" value={term}
       placeholder="Exchange, city or currency" onChange={e=>{setTerm(e.target.value);go(1);}}/></label></div>
     <small id="results" role="status" tabIndex={-1}>{matches.length} of {exchanges.length} exchanges</small>
-    {entries.map(([name,city,currency,url])=><a key={name} className={styles.venue} href={"https://"+url}>
+    {entries.map(([name,city,currency,url])=><SourceLink key={name} className={styles.venue} href={"https://"+url}>
       <span>{name}<small>{city} · {currency}</small></span><ArrowUpRight aria-hidden="true" size={18}/>
-    </a>)}
+    </SourceLink>)}
     <Pages current={current} pages={pages} go={go}/>
   </section>;
 }
@@ -126,9 +127,9 @@ export function DollarIndex() {
     <section className="feed-card">
       <h2>How the basket works</h2>
       <p>The calculation multiplies 50.14348112 by each rate raised to its signed weight. EUR/USD and GBP/USD use negative powers because the dollar is quoted second.</p>
-      <a href="https://www.ice.com/publicdocs/futures_us/ICE_Dollar_Index_FAQ.pdf">ICE formula and weights ↗</a>
+      <SourceLink href="https://www.ice.com/publicdocs/futures_us/ICE_Dollar_Index_FAQ.pdf">ICE formula and weights ↗</SourceLink>
       <p>ICE futures are separate contracts. The Federal Reserve publishes a different trade-weighted dollar series.</p>
-      <a href="https://www.ice.com/products/194/US-Dollar-Index-Futures">ICE dollar futures ↗</a> · <a href="https://www.federalreserve.gov/releases/h10/summary/">Federal Reserve indexes ↗</a>
+      <SourceLink href="https://www.ice.com/products/194/US-Dollar-Index-Futures">ICE dollar futures ↗</SourceLink> · <SourceLink href="https://www.federalreserve.gov/releases/h10/summary/">Federal Reserve indexes ↗</SourceLink>
     </section>
   </>;
 }

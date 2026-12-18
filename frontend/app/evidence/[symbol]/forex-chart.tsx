@@ -1,3 +1,4 @@
+import { SourceLink } from "@/app/source-link";
 import { PaperCheck } from "./paper-check";
 import styles from "./chart.module.css";
 
@@ -18,6 +19,6 @@ export function ForexChart({symbol}:{symbol:"XAUUSD"|"EURUSD"}) {
     <iframe title={symbol+" interactive candlestick chart"} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       referrerPolicy="no-referrer"
       src={"https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#"+encodeURIComponent(JSON.stringify(config))} />
-    <a id="after-chart" className={styles.note} href={source}>View {symbol} chart on TradingView</a>
+    <SourceLink id="after-chart" className={styles.note} href={source}>View {symbol} chart on TradingView</SourceLink>
   </section>;
 }

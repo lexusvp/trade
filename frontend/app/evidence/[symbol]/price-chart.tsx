@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/app/source-link";
 import { useEffect, useRef, useState } from "react";
 import { CandlestickSeries, ColorType, createChart, HistogramSeries, LineSeries, type UTCTimestamp } from "lightweight-charts";
 import { CandlestickChart, ChartLine, Scan } from "lucide-react";
@@ -159,6 +160,6 @@ export function PriceChart({symbol}:{symbol:string}) {
     </div>
     <History key={symbol+interval} symbol={symbol} interval={interval} line={line}/>
     <p className={styles.note}>Binance.US · USD · One-minute updates when enabled. The latest bar may still change.</p>
-    <a className={styles.note} href="https://www.tradingview.com/">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.</a>
+    <SourceLink className={styles.note} href="https://www.tradingview.com/">TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.</SourceLink>
   </section>;
 }

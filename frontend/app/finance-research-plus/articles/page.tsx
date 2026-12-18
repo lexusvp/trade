@@ -1,3 +1,4 @@
+import { SourceLink } from "@/app/source-link";
 import { paginate, Pagination } from "../../pagination";
 import { Landmark } from "lucide-react";
 import { Actions } from "../../news-feed";
@@ -52,7 +53,7 @@ export default async function Library({searchParams}:{searchParams:Promise<{q?:s
       <h2><Link href={library+"/"+a.id}>{a.title}</Link></h2>
       <p>{a.summary}</p>
       <small>{a.indicator} · {a.topic}</small>
-      <a href={a.url} target="_blank" rel="noopener noreferrer">Original publication ↗</a>
+      <SourceLink href={a.url}>Original publication ↗</SourceLink>
       <Actions title={a.title} url={library+"/"+a.id}/>
     </article>)}
     <Pagination path={path} current={current} pages={pages}/>

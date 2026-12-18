@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Pause, Play, RefreshCw } from "lucide-react";
@@ -45,7 +46,7 @@ function PriceCell({ instrument, feed, quote, status }: {
         <strong>{quote ? quotePrice(quote) : status === "Loading…" ? <><Skeleton variant="value" /><span className="sr-only">Loading price</span></> : status}</strong>
       </div>
       <div className="spot-time">
-        <a href={source.href}>{source.name}</a>
+        <SourceLink href={source.href}>{source.name}</SourceLink>
         {quote && <> · {feed === "lbma" ? "Feed updated " : quote.kind === "holdings price" ? "Holdings as of " : feed === "stocks" ? "Delayed " : ""}<time dateTime={quote.observedAt}>{quoteTime(quote)}</time></>}
       </div>
     </li>
@@ -173,7 +174,7 @@ export function SpotPrices() {
             <div className="spot-value"><span>Nasdaq Composite</span>
               <strong>{snapshot?.nasdaq ? points.format(snapshot.nasdaq.level) + " pts" : loading ? <><span className="skeleton skeleton-value" aria-hidden="true" /><span className="sr-only">Loading Nasdaq price</span></> : "Unavailable"}</strong>
             </div>
-            <div className="spot-time"><a href={nasdaqSource}>Nasdaq via FRED</a>
+            <div className="spot-time"><SourceLink href={nasdaqSource}>Nasdaq via FRED</SourceLink>
               {snapshot?.nasdaq && <> · Close <time dateTime={snapshot.nasdaq.date}>{dateOnly.format(new Date(snapshot.nasdaq.date))}</time></>}
             </div>
           </li>
