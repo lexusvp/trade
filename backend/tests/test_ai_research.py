@@ -439,20 +439,22 @@ class AIResearchEndpointTests(unittest.TestCase):
             side_effect=AssertionError("LLM must not be called"),
         ) as complete:
             trend = self._client().post("/api/v1/ai/signal", json={
-                "instrument_id": "XAUUSD",
+                "instrument_id": "INSTR-US-DEMO-001",
                 "strategy_family": "trend",
                 "prices": [100.0 + index for index in range(31)],
             })
             unsupported = self._client().post("/api/v1/ai/signal", json={
-                "instrument_id": "XAUUSD",
+                "instrument_id": "INSTR-US-DEMO-001",
                 "strategy_family": "breakout",
                 "prices": [100.0, 101.0],
             })
         self.assertEqual(trend.status_code, 200, trend.text)
         self.assertEqual(trend.json()["strategy_family"], "trend")
+        self.assertEqual(trend.json()["currency"], "USD")
         self.assertTrue(trend.json()["human_review_required"])
         self.assertEqual(unsupported.status_code, 200, unsupported.text)
         self.assertEqual(unsupported.json()["side"], "HOLD")
+        self.assertEqual(unsupported.json()["currency"], "USD")
         complete.assert_not_called()
         self.assertEqual(len(self._records("signal")), 2)
 

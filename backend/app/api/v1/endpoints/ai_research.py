@@ -155,6 +155,7 @@ def generate_signal(
 
     if not prices:
         signal = SignalResponse(
+            currency=request.currency,
             signal_id=signal_id,
             instrument_id=request.instrument_id,
             side=None,
@@ -169,6 +170,7 @@ def generate_signal(
             human_review_required=True,
             generated_at=now,
             strategy_family=request.strategy_family,
+            cost_model_version=DEFAULT_COST_MODEL.version,
         )
         save_record(db, signal_id, "signal", user, signal.model_dump(mode="json"))
         return signal
@@ -184,14 +186,10 @@ def generate_signal(
             request.instrument_id, prices, timestamps, DEFAULT_COST_MODEL
         )
     else:
+        # Unsupported family - return HOLD
         signal_obj = Signal(
-            request.instrument_id,
-            strategy_family,
-            "HOLD",
-            0.0,
-            prices[-1],
-            now.isoformat(),
-            DEFAULT_COST_MODEL,
+            request.instrument_id, strategy_family, "HOLD", 0.0, prices[-1],
+            now.isoformat(), DEFAULT_COST_MODEL,
             reasoning=(
                 f"Strategy family '{request.strategy_family}' not implemented. "
                 f"Supported: trend, mean_reversion. {EVIDENCE_DISCLAIMER}"
@@ -199,6 +197,7 @@ def generate_signal(
         )
 
     signal = SignalResponse(
+        currency=request.currency,
         signal_id=signal_id,
         instrument_id=signal_obj.instrument_id,
         side=signal_obj.side,
@@ -209,6 +208,7 @@ def generate_signal(
         human_review_required=True,
         generated_at=now,
         strategy_family=signal_obj.strategy_family,
+        cost_model_version=signal_obj.cost_model.version,
     )
     save_record(db, signal_id, "signal", user, signal.model_dump(mode="json"))
     return signal
