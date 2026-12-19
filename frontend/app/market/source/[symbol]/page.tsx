@@ -57,7 +57,7 @@ async function SavedObservation({ symbol }: { symbol: (typeof collectionSymbols)
   );
 }
 
-async function LatestTrade({ symbol, base }: { symbol: "BTCUSD" | "ETHUSD"; base: string }) {
+async function LatestTrade({ symbol, base }: { symbol: Parameters<typeof lastTrade>[0]; base: string }) {
   const trade = await lastTrade(symbol).catch(() => null);
   return (
     <section aria-label="Latest trade" aria-busy="false">
@@ -77,7 +77,7 @@ export default async function SourcePage({ params }: { params: Promise<{ symbol:
   const symbol = collectionSymbols.find(item => item.toLowerCase() === slug);
   if (!symbol) notFound();
   const access = await readAccess();
-  const crypto = symbol === "BTCUSD" || symbol === "ETHUSD";
+  const crypto = symbol !== "XAUUSD" && symbol !== "EURUSD";
   const base = symbol.slice(0, -3);
 
   return <>

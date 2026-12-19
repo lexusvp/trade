@@ -1,7 +1,7 @@
 import "server-only";
 import { dashboardSample } from "./dashboard-sample";
 
-const repository = "https://github.com/Hopkins-Talent-Group/trade/blob/dc294ffe157ff68ebed069924a802a59ffefb2da";
+const repository = "https://github.com/vitrixLab/trade/blob/main";
 
 export const reviewRecords = [
   {
@@ -20,21 +20,21 @@ export const reviewRecords = [
   {
     section: "Transaction plans",
     path: "/approvals",
-    edition: "plan-costs-2026-11-29",
-    date: "2026-11-29",
+    edition: "plan-costs-usd-synthetic-v1",
+    date: "2026-12-16",
     title: "Check the cost of a 100-share order",
-    summary: "The baseline strategies use a single share’s price to estimate fees for the whole order.",
+    summary: "Review the estimated spread and slippage on a simulated USD order.",
     action: "Review cost estimate",
     evidenceTitle: "Illustrative buy order",
     facts: [
-      ["Order size", "100 shares"],
-      ["Value used for fees", "Price of 1 share"],
-      ["Correct fee basis", "Price × 100 shares"],
+      ["Order size", "100 shares × USD 100.00"],
+      ["Order value", "USD 10,000.00"],
+      ["Estimated cost", "USD 7.00"],
     ],
-    nextStep: "Reconcile fees against price times quantity before comparing the strategies’ net returns.",
+    nextStep: "Check broker commissions, exchange fees and taxes separately before comparing net returns.",
     source: {
-      name: "Issue remediation plan",
-      href: repository + "/docs/ISSUE_REMEDIATION_PLAN.md#week-2--correct-costs-before-measuring-performance",
+      name: "How the estimate works",
+      href: repository + "/docs/audit/usd-currency.md",
     },
   },
   {

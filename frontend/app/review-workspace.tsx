@@ -1,5 +1,6 @@
 "use client";
 
+import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, FileText } from "lucide-react";
 import { setReviewed, useReviewMarker, useReviews } from "@/lib/review-markers";
@@ -34,9 +35,9 @@ function EvidenceNote({ record }: { record: ReviewRecord }) {
             <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
-        <a className="source-link" href={record.source.href}>
+        <SourceLink className="source-link" href={record.source.href}>
           {record.source.name} <ArrowUpRight size={15} aria-hidden="true" />
-        </a>
+        </SourceLink>
       </div>
     </aside>
   );

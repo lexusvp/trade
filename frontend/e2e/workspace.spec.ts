@@ -46,3 +46,16 @@ test("the research page renders the published observation and remembers a review
     observation: expect.objectContaining({ value: "2600.25" }),
   }));
 });
+
+test("foreign amounts cannot be presented as dollars", async ({ page }) => {
+  for (const [currency, unit] of [["EUR", "EUR per BTC"], ["USD", "EUR per BTC"]]) {
+    await page.route("**/api/market/collection", route => route.fulfill({
+      json: { currency, series: [{ symbol: "BTCUSD", unit, observation: { value: "1234.56" } }] },
+    }));
+    await page.goto("/research");
+    const panel = page.getByRole("complementary", { name: "Saved market observations" });
+    await expect(panel.getByRole("status")).toBeVisible();
+    await expect(panel).not.toContainText("$1,234.56");
+    await page.unroute("**/api/market/collection");
+  }
+});

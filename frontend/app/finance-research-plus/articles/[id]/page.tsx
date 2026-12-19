@@ -1,3 +1,4 @@
+import { SourceLink } from "@/app/source-link";
 import {notFound} from "next/navigation";
 import {articles} from "../../fixtures";
 import {library,ResearchShell} from "../../shell";
@@ -14,7 +15,7 @@ export default async function Article({params}:{params:Promise<{id:string}>}) {
       <small>{item.institution} · <time>{item.date}</time> · Historical release</small>
       <h1>{item.title}</h1>
       <p>Published by {item.author} · {item.topic}</p>
-      <a href={item.url} target="_blank" rel="noopener noreferrer">Read the original {item.id.startsWith("fomc-") ? "statement" : "publication"} ↗</a>
+      <SourceLink href={item.url}>Read the original {item.id.startsWith("fomc-") ? "statement" : "publication"} ↗</SourceLink>
       <h2>Publication summary</h2>
       <p>{item.summary}</p>
       <h2>{item.heading}</h2>

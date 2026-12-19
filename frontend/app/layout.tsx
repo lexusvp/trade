@@ -19,8 +19,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <span id="external-tab-note" hidden>Opens in a new tab</span>
         <a className="skip-link" href="#main">Skip to content</a>
+        <span id="external-tab-note" hidden>Opens in a new tab</span>
         {children}
         <footer className="mt-10 border-t border-[var(--line)] text-sm text-[var(--muted)]">
           <div className="frame flex flex-wrap items-center justify-between gap-x-6 py-5">

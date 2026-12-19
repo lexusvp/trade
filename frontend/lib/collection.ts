@@ -1,4 +1,6 @@
-export const collectionSymbols = ["XAUUSD", "EURUSD", "BTCUSD", "ETHUSD"] as const;
+import { chartPairs } from "./chart-data";
+
+export const collectionSymbols = chartPairs.map(pair => pair.symbol);
 export type CollectionSymbol = typeof collectionSymbols[number];
 
 export function sourcePath(symbol: string) {
@@ -7,6 +9,7 @@ export function sourcePath(symbol: string) {
 
 export type Series = {
   symbol: CollectionSymbol;
+  minuteBaseline?: string;
   unit: string;
   provider: string;
   kind: string;
@@ -36,6 +39,8 @@ export function publicSnapshot(raw: unknown) {
     const url = sourcePath(symbol);
     return {
       symbol, unit, provider, kind, url,
+      minuteBaseline: typeof row.minuteBaseline === "string" && Number.isFinite(Number(row.minuteBaseline))
+        && Number(row.minuteBaseline) > 0 ? row.minuteBaseline : undefined,
       observation: observation ? {
         value: observation.value, observedAt: observation.observedAt, url,
         provider: typeof observation.provider === "string" ? observation.provider : provider,
