@@ -2,11 +2,17 @@
 module.exports = {
   reactStrictMode: true,
   async rewrites() {
-    const { backendOrigin } = await import("./lib/backend-origin.mjs");
+    const { backendOrigin, aiBackendOrigin } = await import("./lib/backend-origin.mjs");
     const { origin, configured } = backendOrigin();
-    const beforeFiles = [
-      { source: "/api/v1/:path*", destination: origin + "/api/v1/:path*" },
-    ];
+    const aiOrigin = aiBackendOrigin();
+    const beforeFiles = [];
+    if (aiOrigin !== origin) {
+      beforeFiles.push({
+        source: "/api/v1/ai/:path*",
+        destination: aiOrigin + "/api/v1/ai/:path*",
+      });
+    }
+    beforeFiles.push({ source: "/api/v1/:path*", destination: origin + "/api/v1/:path*" });
     if (configured) {
       beforeFiles.push({
         source: "/api/market/collection",
