@@ -25,6 +25,18 @@ The [existing PythonAnywhere guide](deployment.md#free-account-limits) lists the
 
 The commands below use `~/trade-ai` for the checkout. The launcher stores private state in `~/trade-data` on the selected account's home directory.
 
+Record the host before provisioning:
+
+| Item | Value |
+| --- | --- |
+| Account and hostname | `vitrixlab2` / `vitrixlab2.pythonanywhere.com` |
+| Region, plan, expiry and renewal owner | Record from the account dashboard; the free plan has a one-month expiry. |
+| Git checkout | `/home/vitrixlab2/trade-ai` |
+| Git origin and branch | `https://github.com/vitrixLab/trade.git` / `qa/fe-localhost-eye-test` |
+| Deployed revision | `385391a062632c11c7bcf7520884671020263b63` (2026-12-19) |
+| Private state | `/home/vitrixlab2/trade-data` |
+| ASGI serve wrapper | `/home/vitrixlab2/trade-ai-serve.sh` |
+
 ## 1. Verify egress and create the checkout
 
 Open a Bash console on the new PythonAnywhere account:
@@ -32,13 +44,18 @@ Open a Bash console on the new PythonAnywhere account:
 ```bash
 curl -fsS -o /dev/null -w 'OpenRouter HTTP %{http_code}\n' https://openrouter.ai/api/v1/models
 trade_domain="$USER.pythonanywhere.com"  # EU accounts: "$USER.eu.pythonanywhere.com"
-git clone --branch feat/112-openrouter-ai-backend-pythonanywhere --single-branch \
+reviewed_branch=qa/fe-localhost-eye-test  # or main after promotion
+git clone --branch "$reviewed_branch" --single-branch \
   https://github.com/vitrixLab/trade.git "$HOME/trade-ai"
 cd "$HOME/trade-ai"
+git remote -v
+git status --short
 git rev-parse HEAD
 ```
 
 The OpenRouter check should return HTTP 200. Stop and report the result if it does not; the free outbound allowlist restricts destinations. Record the checked-out SHA as the first deployed revision.
+
+This checkout is the AI backend's Git tree for the second host; do not reuse the primary host's checkout. `git remote -v` must show the repository URL without embedded credentials, and `git status --short` must be empty before the revision is recorded.
 
 For later updates, fast-forward only and preserve any local edits for separate review:
 
@@ -98,14 +115,33 @@ OPENROUTER_MAX_INPUT_CHARS=120000
 
 Generate a PythonAnywhere API token under **Account → API Token**, then open a fresh Bash console so the `pa` CLI can authenticate. Check for an existing site before allocating the free slot.
 
+On the free plan, the ASGI command environment does not receive the outbound proxy variables that WSGI web apps and interactive consoles have. Without them, OpenRouter requests fail with `httpx.ConnectError: [Errno 101] Network is unreachable` and the AI endpoint returns HTTP 502. Create a serve wrapper that supplies the proxy defaults, then point the website at the wrapper:
+
 ```bash
+cat > "$HOME/trade-ai-serve.sh" <<'SH'
+#!/bin/bash
+set -euo pipefail
+export HOME="${HOME:-/home/$(id -un)}"
+export http_proxy="${http_proxy:-http://proxy.server:3128}"
+export https_proxy="${https_proxy:-http://proxy.server:3128}"
+export HTTP_PROXY="${HTTP_PROXY:-$http_proxy}"
+export HTTPS_PROXY="${HTTPS_PROXY:-$https_proxy}"
+export no_proxy="${no_proxy:-localhost,127.0.0.1,localaddress,.localdomain.com,/var/run/docker.sock}"
+export NO_PROXY="${NO_PROXY:-$no_proxy}"
+exec "$HOME/trade-ai/backend/.venv/bin/python" "$HOME/trade-ai/backend/pa_site.py" serve
+SH
+chmod 700 "$HOME/trade-ai-serve.sh"
+bash -n "$HOME/trade-ai-serve.sh"
+
 trade_domain="$USER.pythonanywhere.com"  # EU accounts: "$USER.eu.pythonanywhere.com"
 command -v pa || python3.11 -m pip install --user --no-cache-dir pythonanywhere
 pa website get
 pa website create --domain "$trade_domain" \
-  --command "$HOME/trade-ai/backend/.venv/bin/python $HOME/trade-ai/backend/pa_site.py serve"
+  --command "/bin/bash $HOME/trade-ai-serve.sh"
 pa website get --domain "$trade_domain"
 ```
+
+The wrapper keeps any proxy values supplied by the environment and only fills in defaults; these are the values observed on the US free account. A successful `curl` from an interactive console does not prove the ASGI command has egress. Keep `$HOME/trade-ai-serve.sh` outside the Git checkout so updates do not overwrite it.
 
 The detailed `pa website get` output identifies the server and error log paths. The launcher binds Uvicorn to PythonAnywhere's `DOMAIN_SOCKET` with one worker.
 
@@ -158,7 +194,7 @@ curl -fsS -X POST "https://$trade_domain/api/v1/ai/summarize" \
 unset TOKEN
 ```
 
-Expect HTTP 200 with `summary`, `key_points`, `evidence_classification: "HYPOTHESIS"`, `model_used`, the research-only and human-review flags, and `generated_at`. The response also carries the research disclaimer. If it returns 503, check `AI_PROVIDER`, `OPENROUTER_API_KEY` and `AI_MODEL` in `~/trade-data/.env` and reload. If it returns 502, check OpenRouter key validity, credits, model ID and the account's outbound access.
+Expect HTTP 200 with `summary`, `key_points`, `evidence_classification: "HYPOTHESIS"`, `model_used`, the research-only and human-review flags, and `generated_at`. The response also carries the research disclaimer. If it returns 503, check `AI_PROVIDER`, `OPENROUTER_API_KEY` and `AI_MODEL` in `~/trade-data/.env` and reload. If it returns 502, check OpenRouter key validity, credits, model ID, the account's outbound access, and confirm the web app command uses the proxy-aware `$HOME/trade-ai-serve.sh` wrapper from section 5.
 
 Also confirm the frontend proxy path with a signed-in preview session or an equivalent bearer request through the Vercel deployment. Record the deployed SHA, verification date, statuses and any sanitized errors; never record keys, tokens or full private payloads.
 
