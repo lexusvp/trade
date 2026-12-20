@@ -116,6 +116,7 @@ OPENROUTER_MAX_INPUT_CHARS=120000
 - `AI_MODEL` must be a valid OpenRouter model ID. `OPENROUTER_SITE_URL` and `OPENROUTER_APP_TITLE` are optional attribution headers sent to OpenRouter.
 - Keep `CORS_ORIGINS=[]` when Vercel proxies `/api/v1/ai/*` same-origin. If the browser calls this host directly, add the exact frontend origin to `CORS_ORIGINS` and review cookie/session behavior before enabling it.
 - The AI endpoints use the researcher bearer credential verified by `require_researcher`. Google sign-in variables are only needed if this server also serves browser sessions; `/api/v1/auth/*` remains on the primary backend in the proxied layout.
+- Require a nonblank JWT `sub` for each researcher. [The provider limiter](https://github.com/vitrixLab/trade/blob/3da360f34ae5301162feb9075c6bb6fccdedd283/backend/app/ai/openrouter.py#L42) counts every outbound attempt, including retries, across research, summary and chat. Each worker permits 10 attempts per subject and 120 total per rolling minute. Excess requests receive HTTP 429. Counters reset on restart and are independent across workers.
 - Configure a spend cap in the OpenRouter key settings. The API fails closed with HTTP 503 until `AI_PROVIDER`, `OPENROUTER_API_KEY` and `AI_MODEL` are all configured.
 
 ## 5. Create the ASGI web app
@@ -275,4 +276,4 @@ A failure stops subsequent commands. Changes already made to the checkout, envir
 - Research inputs are sent to OpenRouter to produce a response. Do not send secrets, credentials or personal data to the AI endpoints.
 - The [canonical linking and indexing protocol](https://github.com/vitrixLab/trade/issues/29#issuecomment-7771058121) and [Git deployment](https://github.com/vitrixLab/trade/issues/108) and [ZIP removal](https://github.com/vitrixLab/trade/issues/111) govern deployment maintenance and removal of obsolete ZIP instructions.
 
-_AI disclosure · OpenAI Codex · GPT-6 · Deployment runbook review and local QA · 2026-12-20 · No live host verification or deployment._
+_AI disclosure · OpenAI Codex · GPT-6 · Stack review remediation and local QA · 2026-12-20 · No live host verification or deployment._
