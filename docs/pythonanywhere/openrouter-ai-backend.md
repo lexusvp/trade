@@ -6,11 +6,13 @@ The new server is intended to be reached through the Vercel same-origin proxy. V
 
 ## Free account limits
 
-The [existing PythonAnywhere guide](deployment.md#free-account-limits) lists the shared limits checked in December 2026. For this second account, verify these points before provisioning:
+The [existing PythonAnywhere guide](deployment.md#free-account-limits) lists the shared limits checked in December 2026. The application-level deployment target is the separately configured hostname `vitrixlab2.pythonanywhere.com`; the deployment commands also assert the PythonAnywhere username and hostname before changing that site.
+
+Provider billing and tenancy metadata (legal account owner, data-centre region, subscription expiry and renewal contact) is not exposed by this repository or the running application. Do not infer or fabricate those values from source code, environment variable names, DNS, HTTP responses or the deployment date. They belong in the provider's private account inventory, not this code runbook or GitHub acceptance evidence. The code-based acceptance checks are the configured hostname, isolated account/home directory, successful health and authenticated AI smoke tests, and confirmation that the primary backend remains unchanged.
 
 | Resource | Check |
 | --- | --- |
-| One web app, one worker, one-month expiry | A separate free account is required because the primary account's single slot is already occupied. Record the account owner, hostname, region, expiry and renewal owner. |
+| One web app, one worker, one-month expiry | The second deployment uses the separately configured `vitrixlab2` account and `vitrixlab2.pythonanywhere.com` hostname. Confirm the applicable plan limits in the provider dashboard before allocating or renewing a site. |
 | 512 MiB shared storage | Budget for the Git checkout, virtual environment, PythonAnywhere CLI, SQLite database and backups. Install only `requirements-pythonanywhere.txt` with `--no-cache-dir`. |
 | 100 CPU-seconds per day for consoles and tasks | This covers installs and manual commands, not web requests. |
 | Outbound allowlist | The web worker must reach `openrouter.ai`. Verify this from the account before relying on it. If blocked, request allowlisting from PythonAnywhere or choose another host; do not work around the allowlist. |
