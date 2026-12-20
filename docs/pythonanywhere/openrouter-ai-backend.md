@@ -54,7 +54,7 @@ set -euo pipefail
 test "$(id -un)" = vitrixlab2
 test "$trade_domain" = vitrixlab2.pythonanywhere.com
 case "$reviewed_branch" in
-  qa/fe-localhost-eye-test|qa/fe-localhost-eye-test-v2|main) ;;
+  qa/fe-localhost-eye-test-v2|main) ;;
   *) exit 1 ;;
 esac
 [[ "$approved_sha" =~ ^[0-9a-f]{40}$ ]]
@@ -68,6 +68,7 @@ test "$(git remote get-url origin)" = https://github.com/vitrixLab/trade.git
 changes=$(git status --porcelain)
 test -z "$changes"
 test "$(git rev-parse HEAD)" = "$approved_sha"
+git merge-base --is-ancestor e1cc9e91774120c138e28d0e14d0186761bbf857 "$approved_sha" || exit 1
 )
 ```
 
@@ -230,7 +231,7 @@ set -euo pipefail
 test "$(id -un)" = vitrixlab2
 test "$trade_domain" = vitrixlab2.pythonanywhere.com
 case "$reviewed_branch" in
-  qa/fe-localhost-eye-test|qa/fe-localhost-eye-test-v2|main) ;;
+  qa/fe-localhost-eye-test-v2|main) ;;
   *) exit 1 ;;
 esac
 [[ "$approved_sha" =~ ^[0-9a-f]{40}$ ]]
@@ -241,6 +242,7 @@ changes=$(git status --porcelain)
 test -z "$changes"
 git fetch origin "refs/heads/$reviewed_branch:refs/remotes/origin/$reviewed_branch" || exit 1
 test "$(git rev-parse "origin/$reviewed_branch")" = "$approved_sha" || exit 1
+git merge-base --is-ancestor e1cc9e91774120c138e28d0e14d0186761bbf857 "$approved_sha" || exit 1
 git merge-base --is-ancestor HEAD "$approved_sha" || exit 1
 data="$HOME/trade-data"
 test -z "${DATABASE_URL+x}"
