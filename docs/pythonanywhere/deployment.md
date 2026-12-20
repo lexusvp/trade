@@ -109,6 +109,7 @@ fail. Preserve existing files for inspection. Do not paste credentials into comm
 ```bash
 (
   set -euo pipefail
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
   umask 077
   dir="$HOME/trade-sync"
   branch=fix/55-pythonanywhere-backend
@@ -187,6 +188,7 @@ A match is not release approval.
 ```bash
 (
   set -euo pipefail
+  unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
   dir="$HOME/trade-sync"
   test -d "$dir/.git" && test ! -L "$dir" && test ! -L "$dir/.git" || exit 1
   cd "$dir"
@@ -200,7 +202,7 @@ A match is not release approval.
 The [Git comparison](../../backend/pa_inventory.py) covers `backend/app`,
 `backend/pa_site.py` and `backend/requirements-pythonanywhere.txt`.
 The comparison checks these runtime files byte for byte. It counts extra app
-entries without reading their contents for comparison and skips Python caches.
+entries without reading their contents for comparison and skips only `__pycache__` directories. Standalone bytecode counts as extra.
 Tests, diagnostic tools, service files, settings and the virtual environment
 outside the app package are outside the comparison. Git status covers each
 detected repository separately and excludes ignored files. The branch and
@@ -223,6 +225,7 @@ Only proceed for an approved deployment on a confirmed account with an available
    ```bash
    (
      set -eu
+     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
      : "${RELEASE_SHA:?Set the approved main commit first}"
      test ! -e "$HOME/trade"
      git clone --single-branch --branch main https://github.com/vitrixLab/trade.git "$HOME/trade"
@@ -257,7 +260,7 @@ Only proceed for an approved deployment on a confirmed account with an available
    pa website get --domain "$trade_domain"
    ```
 
-   The launcher binds Uvicorn to the Unix socket supplied by PythonAnywhere in `DOMAIN_SOCKET`. For subsequent approved releases, verify dependencies and schema compatibility separately. Skip `init` on existing sites. After release checks pass, use `pa website reload --domain "$trade_domain"`. The detailed `get` output gives the server and error log paths.
+   The launcher binds Uvicorn to the Unix socket supplied by PythonAnywhere in `DOMAIN_SOCKET`. For subsequent approved releases, verify dependencies and schema compatibility separately. For an existing SQLite installation, follow the [backup and migration sequence](#enable-google-sign-in-and-onboarding) below before reloading. Use the registered domain. The worker does not migrate the schema at startup. The detailed `get` output gives the server and error log paths.
 
 ## Collect market observations
 
@@ -290,15 +293,17 @@ The deployed app uses a Google Identity Services button on Vercel. FastAPI issue
 
 1. **Create the Google web client.** Open Google Auth Platform. Set the app name and support email under **Branding** and choose **External** under **Audience** for personal Gmail accounts. You can add your Gmail address under **Test users** during rollout. Under **Clients**, create or select a **Web application** and add exactly `https://trade-coral-ten.vercel.app` under **Authorized JavaScript origins**. Leave **Authorized redirect URIs** empty for this flow. Copy the public **Client ID** ending in `.apps.googleusercontent.com`. The browser callback uses the client ID alone. [Google client setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
 
-2. **Verify the release checkout.** Confirm the registered ASGI command uses `~/trade/backend/pa_site.py serve`. Stop if the location is unmanaged, dirty or points to another repository. Preserve any older installation for a separately approved migration. Record the running revision, virtual environment and effective database. Back up settings and the actual SQLite file privately and verify restore on a copy. Set `RELEASE_SHA` to the full approved main commit and `SQLITE_FILE` to the confirmed database path. Stop writes before updating.
+2. **Verify the release checkout.** Confirm the registered ASGI command uses `~/trade/backend/pa_site.py serve`. Stop if the location is unmanaged, dirty or points to another repository. Preserve any older installation for a separately approved migration. Record the running revision, virtual environment and effective database. Back up settings and the actual SQLite file privately and verify restore on a copy. Set `RELEASE_SHA` to the full approved main commit and `SQLITE_FILE` to the confirmed absolute database path. Stop writes before updating.
 
    ```bash
    (
      set -eu
+     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
      umask 077
      : "${RELEASE_SHA:?Set approved main commit}" "${SQLITE_FILE:?Set verified SQLite path}"
      cd "$HOME/trade"
      test -d .git
+     test -f "$SQLITE_FILE"
      test "$(git remote get-url origin)" = https://github.com/vitrixLab/trade.git
      edits=$(git status --porcelain)
      test -z "$edits"
@@ -328,12 +333,24 @@ The deployed app uses a Google Identity Services button on Vercel. FastAPI issue
    CORS_ORIGINS=["https://trade-coral-ten.vercel.app"]
    ```
 
-4. **Reload the existing ASGI app after approval.** Run these from the PythonAnywhere Bash console. In Vercel, the production frontend defaults to this backend. If you set `BACKEND_ORIGIN` explicitly, use `https://vitrixlab.pythonanywhere.com` and redeploy Vercel after changing that setting. [PythonAnywhere ASGI reload](https://help.pythonanywhere.com/pages/ASGICommandLine/#reloading) · [Frontend configuration](../../frontend/docs/GOOGLE_SIGN_IN.md)
+4. **Migrate the confirmed SQLite database and reload after approval.** Run these from the PythonAnywhere Bash console. In Vercel, the production frontend defaults to this backend. If you set `BACKEND_ORIGIN` explicitly, use `https://vitrixlab.pythonanywhere.com` and redeploy Vercel after changing that setting. [PythonAnywhere ASGI reload](https://help.pythonanywhere.com/pages/ASGICommandLine/#reloading) · [Frontend configuration](../../frontend/docs/GOOGLE_SIGN_IN.md)
+
+   Keep writes paused. Proceed only after step 2 succeeded, the backup is verified
+   and the migration has passed a rehearsal on a disposable copy. Confirm the
+   worker and console settings still target the same absolute SQLite path.
+   The migration command checks the existing file and calls the transactional
+   schema initializer without generating settings or collecting market data.
+   On failure, stop and follow step 2 rollback guidance. Never run this during staging.
 
    ```bash
-   cd "$HOME/trade/backend" &&
-   test "$(git rev-parse HEAD)" = "${RELEASE_SHA:?Confirm approved release}" && \
+   (
+     set -eu
+     unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+     cd "$HOME/trade/backend"
+     test "$(git rev-parse HEAD)" = "${RELEASE_SHA:?Confirm approved release}"
+     .venv/bin/python pa_site.py migrate --sqlite-file "${SQLITE_FILE:?Confirm backed-up database}"
      pa website reload --domain vitrixlab.pythonanywhere.com
+   )
    ```
 
 5. **Verify configuration, then sign in.** Both methods requests should return `{"google":true,"test_admin":false}`. The challenge through Vercel should return HTTP 200. Open the login page, choose your Gmail account, complete the display name and workspace name, then sign out and sign back in. The same workspace should reopen. [Production login](https://trade-coral-ten.vercel.app/login)

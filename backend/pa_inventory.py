@@ -112,8 +112,8 @@ def inspect(home, pin):
                     dirs.remove(name)
                     if name != "__pycache__":
                         counts["extra"] += 1
-            counts["extra"] += sum(Path(base) / name not in paths for name in files
-                                   if not name.endswith((".pyc", ".pyo")))
+            # Bytecode beside a package can be importable without its source.
+            counts["extra"] += sum(Path(base) / name not in paths for name in files)
     print("Runtime files:", len(paths), "matching:", counts["matching"],
           "different:", counts["different"], "missing:", counts["missing"],
           "extra app entries:", counts["extra"])

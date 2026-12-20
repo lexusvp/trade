@@ -49,6 +49,15 @@ class InventoryTests(unittest.TestCase):
             ["git", "rev-parse", "HEAD"], cwd=stage, text=True).strip()
         return live, pin
 
+    def test_bytecode_outside_cache_is_extra(self):
+        app = self.live / "backend/app"
+        (app / "package").mkdir()
+        (app / "standalone.pyc").touch()
+        (app / "package/__init__.pyc").touch()
+        (app / "package/legacy.pyo").touch()
+        self.assertEqual(inspect(self.home, self.pin), 1)
+        self.assertIn("extra app entries: 3", self.output.getvalue())
+
     def test_matches_against_commit_even_with_dirty_staging_and_live_caches(self):
         self.git("remote", "add", "origin", "https://private-value@example.org/trade")
         (self.stage / "backend/app/main.py").write_text("changed")
