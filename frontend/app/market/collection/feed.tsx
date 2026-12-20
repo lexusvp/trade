@@ -61,7 +61,7 @@ function Post({ row, saved, toggle, activity, hot }: {
   }
 
   return <article id={symbol} aria-labelledby={symbol + "-title"} data-movement={movement}
-    className={movement ? `${styles.card} trade-scallops` : styles.card}>
+    className={`${styles.card} trade-scallops`}>
     <div className={styles.byline}>
       <PairLogo symbol={symbol}/>
       <div>

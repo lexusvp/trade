@@ -23,7 +23,10 @@
 .toolbar h2 { font-weight: 700; font-size: 20px; }
 .toolbar button { padding-inline: 14px; background: white; border: 1px solid #dce2df; }
 .card {
-  background-color: white;
+  --card-surface: #f7fcf8;
+  --scallop: #d9ecdf;
+  --scallop-wash: linear-gradient(110deg, #ffffffed 5%, #ffffffad 58%, #ffffff30);
+  background-color: var(--card-surface);
   border: 1px solid #dee3e4;
   border-radius: 18px;
   box-shadow: 0 2px 4px #1c30400a;
@@ -55,7 +58,7 @@
 }
 .pnl small { display: block; text-align: end; font-size: 12px; font-weight: 500; }
 @media (forced-colors: active) {
-  .card[data-movement] { background-image: none; }
+  .card { background-image: none; }
 }
 .card:target { outline: 2px solid var(--green); }
 .byline { padding: 19px 22px; }
