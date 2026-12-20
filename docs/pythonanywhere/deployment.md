@@ -35,7 +35,11 @@ It needs no scripts from the PR. Run in the account that owns these directories.
       echo "$label: symlink; verify privately"
       exit 1
     fi
-    if [ ! -d "$dir" ]; then
+    if [[ "$label" == trade-sync && ! -e "$dir" && -x "$HOME" && -w "$HOME" ]]; then
+      echo "trade-sync: absent; ready for initial clone"
+      exit 0
+    fi
+    if [[ ! -d "$dir" || ! -x "$dir" || ! -r "$dir" ]]; then
       echo "$label: missing or inaccessible"
       exit 1
     fi
@@ -87,8 +91,10 @@ outside the three managed paths and stops without printing the enclosing path.
 `(initial)` means there is no commit yet. `changes=no` covers tracked and
 untracked non-ignored paths only; ignored files are outside this status check.
 The two sync flags compare local names only. Neither flag verifies the remote URL,
-a reviewed revision or the running worker. Stop for review on missing or
-unexpected sync metadata, changes or errors. Preserve both trees.
+a reviewed revision or the running worker. On first use, `trade-sync: absent;
+ready for initial clone` permits the pinned clone below after reviewing the live
+paths. This status check creates nothing. For an existing checkout, stop on
+missing or unexpected sync metadata, changes or errors. Preserve both trees.
 Do not initialize Git in the existing application directory.
 
 ## Sync backend development with Git
