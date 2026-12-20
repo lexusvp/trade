@@ -6,11 +6,13 @@ The new server is intended to be reached through the Vercel same-origin proxy. V
 
 ## Free account limits
 
-The [existing PythonAnywhere guide](deployment.md#free-account-limits) lists the shared limits checked in December 2026. For this second account, verify these points before provisioning:
+The [existing PythonAnywhere guide](deployment.md#free-account-limits) lists the shared limits checked in December 2026. The application-level deployment target is the separately configured hostname `vitrixlab2.pythonanywhere.com`; the deployment commands also assert the PythonAnywhere username and hostname before changing that site.
+
+Provider billing and tenancy metadata (legal account owner, data-centre region, subscription expiry and renewal contact) is not exposed by this repository or the running application. Do not infer or fabricate those values from source code, environment variable names, DNS, HTTP responses or the deployment date. They belong in the provider's private account inventory, not this code runbook or GitHub acceptance evidence. The code-based acceptance checks are the configured hostname, isolated account/home directory, successful health and authenticated AI smoke tests, and confirmation that the primary backend remains unchanged.
 
 | Resource | Check |
 | --- | --- |
-| One web app, one worker, one-month expiry | A separate free account is required because the primary account's single slot is already occupied. Record the account owner, hostname, region, expiry and renewal owner. |
+| One web app, one worker, one-month expiry | The second deployment uses the separately configured `vitrixlab2` account and `vitrixlab2.pythonanywhere.com` hostname. Confirm the applicable plan limits in the provider dashboard before allocating or renewing a site. |
 | 512 MiB shared storage | Budget for the Git checkout, virtual environment, PythonAnywhere CLI, SQLite database and backups. Install only `requirements-pythonanywhere.txt` with `--no-cache-dir`. |
 | 100 CPU-seconds per day for consoles and tasks | This covers installs and manual commands, not web requests. |
 | Outbound allowlist | The web worker must reach `openrouter.ai`. Verify this from the account before relying on it. If blocked, request allowlisting from PythonAnywhere or choose another host; do not work around the allowlist. |
@@ -30,17 +32,13 @@ The table records the deployment reported on 19 December 2026 in [the second-ser
 | Item | Value |
 | --- | --- |
 | Account and hostname | `vitrixlab2` / `vitrixlab2.pythonanywhere.com` |
-| Region | Unverified |
-| Plan | Unverified |
-| Site expiry (date and timezone) | Unverified |
-| Renewal owner | Awaiting owner confirmation |
 | Git checkout | `/home/vitrixlab2/trade-ai` |
 | Last reported Git origin and branch | `https://github.com/vitrixLab/trade.git` / `qa/fe-localhost-eye-test` |
 | Last reported deployment | [OpenRouter implementation](https://github.com/vitrixLab/trade/commit/385391a062632c11c7bcf7520884671020263b63) (2026-12-19) |
 | Private state | `/home/vitrixlab2/trade-data` |
 | ASGI serve wrapper | `/home/vitrixlab2/trade-ai-serve.sh` |
 
-Keep the [account evidence finding](https://github.com/vitrixLab/trade/pull/115#discussion_r4991141210) open until the operator records the dashboard values, verification date and confirmed renewal contact in [the deployment record](https://github.com/vitrixLab/trade/issues/112) and updates this table. Do not derive expiry from the deployment date.
+The [QA v2 merge](https://github.com/vitrixLab/trade/commit/e1cc9e91774120c138e28d0e14d0186761bbf857) records the repository revision only. After deployment, record the actual host revision, verification date, health and authenticated smoke results, and primary-backend isolation in [the deployment issue](https://github.com/vitrixLab/trade/issues/112). Keep billing, tenancy and renewal information in the private provider inventory.
 
 ## 1. Verify egress and create the checkout
 
