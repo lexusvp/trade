@@ -8,7 +8,7 @@
 **Baseline:** AAP V1.2.1 (historical: V1.2, V1.1, V1.0)  
 **Review input:** Review records in §16.6 (attribution unverified; provenance entries incomplete)
 
-**Working revision:** V1.2.2 draft 9 (17 December 2026 UTC). See §16.5 for the change history.
+**Working revision:** V1.2.2 draft 10 (20 December 2026 UTC). See §16.5 for the change history.
 
 V1.2.2 preserves V1.2.1's architecture and corrects the V1.2.1 consistency findings: `revision` requirements reconciled across §§7.1 and 11.1; `artifact_ref` and `applicable_revision` added to the evidence object; §16.6 records relabeled as incomplete provenance entries; §7.2 supersession extended to §7.1.1; source-authority representation defined; VAL-09 mandatory provenance subset made testable; VAL-16 negative tests expanded to cover malformed reference objects; each negative condition given its own test ID; and the `criterion_ref` condition repeated in all §11.1 columns. This specification is self-contained.
 
@@ -429,7 +429,7 @@ SKIP and DEFERRED describe a subsequent action that the owner declines or postpo
 | VAL-13 | Relationship integrity | Relationship targets exist or are explicitly unresolved | Relationship validation output |
 | VAL-14 | Supersession integrity | SUPERSEDED artifacts identify successors; successors preserve predecessor references | Lifecycle records |
 | VAL-15 | History preservation | Material changes and decisions remain traceable; prior versions recorded | Revision history or audit log |
-| VAL-16 | Conformance consistency | Required fields and checks for the declared level are satisfied. L3 requires nonempty, well-formed `validation_refs` and a valid `conformance_assessment_ref`. Verify every assessment reference and its target against the annotation’s level, namespace, ID and revision (§7.1.1). Require PASS in both the reference and the underlying assessment. Fail VAL-16 for a mismatch, a missing or invalid result in an available record, or an explicit FAIL. Otherwise, matching BLOCKED results or unavailable assessment evidence block verification. Only a passing VAL-16 permits a conformance claim. | Conformance assessment and annotated artifact |
+| VAL-16 | Conformance consistency | Required fields and checks for the declared level are satisfied. L3 requires nonempty, well-formed `validation_refs` and a valid `conformance_assessment_ref`. At L3, check every validation result under §9.1. Any FAIL makes VAL-16 fail. Otherwise any BLOCKED blocks VAL-16, even with a PASS gate, decision and assessment. Justified NOT_APPLICABLE exclusions do not count as passes. Verify every assessment reference and its target against the annotation’s level, namespace, ID and revision (§7.1.1). Require PASS in both the reference and the underlying assessment. Fail VAL-16 for a mismatch, a missing or invalid result in an available record, or an explicit FAIL. Matching BLOCKED assessment results or unavailable assessment evidence block verification. Across all checks, failure takes precedence over blocking. Only a passing VAL-16 permits a conformance claim. | Conformance assessment and annotated artifact |
 | VAL-17 | Human authorization | Approval claims identify an authorized approving actor and decision record | Approval evidence |
 
 A check passes only when its stated condition is demonstrated. Missing evidence is not a pass. Where a check cannot be completed because a prerequisite is unavailable, it MUST be marked BLOCKED rather than assumed successful. Validation output SHOULD record check ID, result, evaluator, execution date, scope, evidence, and limitations.
@@ -453,8 +453,10 @@ Each distinct failure mode has an identifiable test case. A conforming validator
 - VAL-13: relationship target absent and not marked unresolved (TC-13N)
 - VAL-14: SUPERSEDED artifact without `superseded_by` (TC-14N)
 - VAL-15: missing or unrecoverable history for a material change or decision (TC-15N)
-- VAL-16: missing L3 `validation_refs` (TC-16N1), missing L3 assessment (TC-16N2), SKIP recorded as PASS (TC-16N3), validation item missing a required member (TC-16N4), assessment missing a required member (TC-16N5), declared level unmet by other fields (TC-16N6), invalid validation `result` (TC-16N7), invalid `assessed_level` token (TC-16N8), L3 with a valid L2 assessment (TC-16N9), SKIP as gate result (TC-16N10), DEFERRED as gate result (TC-16N11), empty L3 validation list (TC-16N12), different assessed namespace (TC-16N13), different assessed artifact ID (TC-16N14), stale assessed revision (TC-16N15), matching reference metadata pointing to an assessment for a different artifact (TC-16N16), matching reference metadata pointing to an assessment for a different revision (TC-16N17), matching FAIL assessment results (TC-16N18), reference stating PASS for a FAIL assessment (TC-16N19), accessible assessment lacking a result (TC-16N20), invalid reference result token (TC-16N21)
+- VAL-16: missing L3 `validation_refs` (TC-16N1), missing L3 assessment (TC-16N2), SKIP recorded as PASS (TC-16N3), validation item missing a required member (TC-16N4), assessment missing a required member (TC-16N5), declared level unmet by other fields (TC-16N6), invalid validation `result` (TC-16N7), invalid `assessed_level` token (TC-16N8), L3 with a valid L2 assessment (TC-16N9), SKIP as gate result (TC-16N10), DEFERRED as gate result (TC-16N11), empty L3 validation list (TC-16N12), different assessed namespace (TC-16N13), different assessed artifact ID (TC-16N14), stale assessed revision (TC-16N15), matching reference metadata pointing to an assessment for a different artifact (TC-16N16), matching reference metadata pointing to an assessment for a different revision (TC-16N17), matching FAIL assessment results (TC-16N18), reference stating PASS for a FAIL assessment (TC-16N19), accessible assessment lacking a result (TC-16N20), invalid reference result token (TC-16N21), failed L3 validation (TC-16N22), blocked L3 validation (TC-16N23).
 - VAL-17: approval claim without approver record (TC-17N)
+
+For TC-16N22 and TC-16N23 keep the §7.3 gate, decision and assessment at PASS. Supply a well-formed validation reference matching a FAIL or BLOCKED run, respectively. Expect VAL-16 to return FAIL or BLOCKED, respectively, and deny conformance in both cases. Repeat with a separate PASS run in either order. With both FAIL and BLOCKED, expect FAIL in either order.
 
 ### 10.2 Normative test-case mapping
 
@@ -493,7 +495,7 @@ For TC-16N18 through TC-16N21 keep the §7.3 gate and decision at PASS and vary 
 | VAL-13 | TC-13P existing target accepted | TC-13N |
 | VAL-14 | TC-14P supersession with successor accepted | TC-14N |
 | VAL-15 | TC-15P history traceable accepted | TC-15N |
-| VAL-16 | TC-16P accept L3 with valid validation records and a verified PASS from an L3 assessment covering the same namespace, artifact ID and revision | TC-16N1, TC-16N2, TC-16N3, TC-16N4, TC-16N5, TC-16N6, TC-16N7, TC-16N8, TC-16N9, TC-16N10, TC-16N11, TC-16N12, TC-16N13, TC-16N14, TC-16N15, TC-16N16, TC-16N17, TC-16N18, TC-16N19, TC-16N20, TC-16N21 |
+| VAL-16 | TC-16P accept L3 with passing validation records and a verified PASS from an L3 assessment covering the same namespace, artifact ID and revision | TC-16N1, TC-16N2, TC-16N3, TC-16N4, TC-16N5, TC-16N6, TC-16N7, TC-16N8, TC-16N9, TC-16N10, TC-16N11, TC-16N12, TC-16N13, TC-16N14, TC-16N15, TC-16N16, TC-16N17, TC-16N18, TC-16N19, TC-16N20, TC-16N21, TC-16N22, TC-16N23 |
 | VAL-17 | TC-17P authorized approval accepted | TC-17N |
 
 ## 11. Conformance Levels
@@ -531,7 +533,7 @@ For TC-16N18 through TC-16N21 keep the §7.3 gate and decision at PASS and vary 
 
 **L3 — Governed:** all L2 requirements, plus the fields marked MUST in the L3 column — including `owner`, `decision_owner` where decisions exist, `validation_refs`, and `conformance_assessment_ref` pointing to actual validation and conformance assessment records — and conflict-resolution procedures, supersession management, and human authorization evidence where approval is claimed.
 
-An implementation MUST declare its conformance level and MUST NOT claim a higher level unless all mandatory requirements are met. **Declaring L3 without linked validation and conformance records is a VAL-16 failure.** Conformance to AAP does not establish legal, regulatory, security, or organizational certification. L3 requires a verified PASS from the linked assessment under VAL-16.
+An implementation MUST declare its conformance level and MUST NOT claim a higher level unless all mandatory requirements are met. **Declaring L3 without linked validation and conformance records is a VAL-16 failure.** Conformance to AAP does not establish legal, regulatory, security, or organizational certification. L3 requires a verified PASS from the linked assessment under VAL-16. Any FAIL or BLOCKED result in `validation_refs` prevents conformance.
 
 ## 12. Deprecation, Supersession, and Change Management
 
@@ -584,6 +586,8 @@ Draft 7 extends the [draft 6](https://github.com/vitrixLab/trade/blob/fb0ce0a748
 Draft 8 clarifies the [draft 7](https://github.com/vitrixLab/trade/blob/bb3b9eaa83c284f9ece3082aa89ae7e3616b8d55/docs/AAP_V1.2.2.md) evidence requirement for VERIFIED claims at L1 following [review 6383770964](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383770964).
 
 Draft 9 clarifies the [draft 8](https://github.com/vitrixLab/trade/blob/d9c7ebf9b3c715240a223ecd7dfb06d2776dfd9b/docs/AAP_V1.2.2.md) restrictions on P5 evidence following [review 6383894618](https://github.com/vitrixLab/trade/pull/87#pullrequestreview-6383894618).
+
+Draft 10 updates [draft 9](https://github.com/vitrixLab/trade/blob/9db04f9cc6e5039b7affa0dcff52d57a3f7fa2c4/docs/AAP_V1.2.2.md?plain=1#L432) to prevent failed or blocked validation runs from supporting governed conformance, following the [validation reference finding](https://github.com/vitrixLab/trade/pull/87#discussion_r4956521075).
 
 | V1.2.1 review finding | V1.2.2 disposition |
 |---|---|
@@ -661,3 +665,5 @@ For [Gate 11 ? review provenance](https://github.com/vitrixLab/trade/blob/e58575
 **Milestone distinction retained:** complete specification (V1.2.2) ≠ published schema ≠ passing validator suite ≠ independently assessed conformance.
 
 _AI transparency ? OpenAI Codex ? GPT-6 ? 17 December 2026 UTC ? Linked the retrieval report to ?16.6 and Gate 11. Checked the four inventory rows and archive links. Historical authorship, independence and approval remain unverified._
+
+_AI assistance | OpenAI Codex, GPT-6 | 20 December 2026 | Draft 10 validation rules and test mappings checked statically. No executable validator run or approval._
