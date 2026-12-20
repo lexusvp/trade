@@ -25,26 +25,28 @@ The [existing PythonAnywhere guide](deployment.md#free-account-limits) lists the
 
 The commands below use `~/trade-ai` for the checkout. The launcher stores private state in `~/trade-data` on the selected account's home directory.
 
-Record the host before provisioning:
+The table records the deployment reported on 19 December 2026 in [the second-server deployment issue](https://github.com/vitrixLab/trade/issues/112). Verify the active checkout and account dashboard before an update.
 
 | Item | Value |
 | --- | --- |
 | Account and hostname | `vitrixlab2` / `vitrixlab2.pythonanywhere.com` |
 | Region, plan, expiry and renewal owner | Record from the account dashboard; the free plan has a one-month expiry. |
 | Git checkout | `/home/vitrixlab2/trade-ai` |
-| Git origin and branch | `https://github.com/vitrixLab/trade.git` / `qa/fe-localhost-eye-test` |
-| Deployed revision | `385391a062632c11c7bcf7520884671020263b63` (2026-12-19) |
+| Last reported Git origin and branch | `https://github.com/vitrixLab/trade.git` / `qa/fe-localhost-eye-test` |
+| Last reported deployment | [OpenRouter implementation](https://github.com/vitrixLab/trade/commit/385391a062632c11c7bcf7520884671020263b63) (2026-12-19) |
 | Private state | `/home/vitrixlab2/trade-data` |
 | ASGI serve wrapper | `/home/vitrixlab2/trade-ai-serve.sh` |
 
 ## 1. Verify egress and create the checkout
+
+The recorded host used `qa/fe-localhost-eye-test`. For a new checkout, select `qa/fe-localhost-eye-test-v2` only after the [reconciled implementation](https://github.com/vitrixLab/trade/commit/f23e50d18cfa0f6a981b06b21bfce72b4f9f7b0b) and [runbook follow-up](https://github.com/vitrixLab/trade/pull/115) have landed there. Use `main` only after a separate promotion. Verify the approved release SHA on the selected branch. Neither review branch is a deployment target.
 
 Open a Bash console on the new PythonAnywhere account:
 
 ```bash
 curl -fsS -o /dev/null -w 'OpenRouter HTTP %{http_code}\n' https://openrouter.ai/api/v1/models
 trade_domain="$USER.pythonanywhere.com"  # EU accounts: "$USER.eu.pythonanywhere.com"
-reviewed_branch=qa/fe-localhost-eye-test  # or main after promotion
+reviewed_branch=qa/fe-localhost-eye-test  # last reported branch, change only after approved promotion
 git clone --branch "$reviewed_branch" --single-branch \
   https://github.com/vitrixLab/trade.git "$HOME/trade-ai"
 cd "$HOME/trade-ai"
@@ -57,14 +59,7 @@ The OpenRouter check should return HTTP 200. Stop and report the result if it do
 
 This checkout is the AI backend's Git tree for the second host; do not reuse the primary host's checkout. `git remote -v` must show the repository URL without embedded credentials, and `git status --short` must be empty before the revision is recorded.
 
-For later updates, fast-forward only and preserve any local edits for separate review:
-
-```bash
-cd "$HOME/trade-ai"
-git fetch origin
-git merge --ff-only origin/<reviewed-branch-or-main>
-git rev-parse HEAD
-```
+The clone tracks a single branch. For an approved promotion, fetch the new branch explicitly and check that the approved revision contains the running revision. If the histories diverge, preserve the existing checkout and validate a separate fresh checkout before cutover. Never reset the running host to reconcile branches. Use the backup and update procedure in [section 8](#8-updates-and-rollback).
 
 Do not update a host with local edits, divergent history or a different remote. Record the previous runnable SHA before changing anything.
 
@@ -211,9 +206,20 @@ sqlite3 -readonly "$HOME/trade-data/research.sqlite" ".backup '$backup_dir/resea
 If `DATABASE_URL` points to a different SQLite file, use that path. Then:
 
 ```bash
-cd "$HOME/trade-ai"
-git fetch origin
-git merge --ff-only origin/<reviewed-branch-or-main>
+cd "$HOME/trade-ai" || exit 1
+# Set reviewed_branch and approved_sha from the reviewed release record.
+: "${reviewed_branch:?select the approved branch}" "${approved_sha:?set the full reviewed commit SHA}"
+changes=$(git status --porcelain) || exit 1
+test -z "$changes" || exit 1
+git rev-parse HEAD
+git fetch origin "refs/heads/$reviewed_branch:refs/remotes/origin/$reviewed_branch" || exit 1
+test "$(git rev-parse "origin/$reviewed_branch")" = "$approved_sha" || exit 1
+git merge-base --is-ancestor HEAD "$approved_sha" || exit 1
+if [ "$(git branch --show-current)" != "$reviewed_branch" ]; then
+  git switch --no-track -c "$reviewed_branch" "$approved_sha" || exit 1
+fi
+git merge --ff-only "$approved_sha" || exit 1
+test "$(git rev-parse HEAD)" = "$approved_sha" || exit 1
 cd backend
 .venv/bin/python -m pip install --no-cache-dir -r requirements-pythonanywhere.txt
 .venv/bin/python -m pip check
@@ -229,4 +235,6 @@ Run the verification checks in section 7 after every update. To roll back, check
 - `/api/v1/ai/signal` never calls OpenRouter and remains deterministic.
 - AI outputs are research artifacts: evidence classification, disclaimers and human-review flags are preserved, and no endpoint places or authorizes orders.
 - Research inputs are sent to OpenRouter to produce a response. Do not send secrets, credentials or personal data to the AI endpoints.
-- The [canonical linking and indexing protocol](https://github.com/vitrixLab/trade/issues/29#issuecomment-7771058121) and tracking issues #108 and #111 govern deployment maintenance and removal of obsolete ZIP instructions.
+- The [canonical linking and indexing protocol](https://github.com/vitrixLab/trade/issues/29#issuecomment-7771058121) and [Git deployment](https://github.com/vitrixLab/trade/issues/108) and [ZIP removal](https://github.com/vitrixLab/trade/issues/111) govern deployment maintenance and removal of obsolete ZIP instructions.
+
+_AI disclosure · OpenAI Codex · GPT-6 · Branch reconciliation and runbook clarification · 2026-12-20 · No live host verification or deployment._
