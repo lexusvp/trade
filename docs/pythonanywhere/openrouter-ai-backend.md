@@ -44,7 +44,7 @@ Keep the [account evidence finding](https://github.com/vitrixLab/trade/pull/115#
 
 ## 1. Verify egress and create the checkout
 
-The recorded host used `qa/fe-localhost-eye-test`. For a new checkout, select `qa/fe-localhost-eye-test-v2` only after the [reconciled implementation](https://github.com/vitrixLab/trade/commit/f23e50d18cfa0f6a981b06b21bfce72b4f9f7b0b) and [runbook follow-up](https://github.com/vitrixLab/trade/pull/115) have landed there. Use `main` only after a separate promotion. Verify the approved release SHA on the selected branch. Neither review branch is a deployment target.
+The [reported second host](https://github.com/vitrixLab/trade/issues/112), `vitrixlab2.pythonanywhere.com`, used `qa/fe-localhost-eye-test`. For a new checkout, select `qa/fe-localhost-eye-test-v2` only after the [reconciled implementation](https://github.com/vitrixLab/trade/commit/f23e50d18cfa0f6a981b06b21bfce72b4f9f7b0b) and [runbook follow-up](https://github.com/vitrixLab/trade/pull/115) have landed there. Use `main` only after a separate promotion. Verify the approved release SHA on the selected branch. Neither review branch is a deployment target.
 
 In Bash, set `trade_domain` from the verified dashboard and `reviewed_branch` and `approved_sha` from the approved release record. Repeat this after opening a new console. These commands target only the recorded second account and hostname. Stop on any failed block. Report a non-200 egress result before proceeding.
 
