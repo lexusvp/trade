@@ -19,7 +19,7 @@ const shortcuts = [
 
 type Workspace = { workspace_id: string; name: string; role: string };
 type Account = { email: string; display_name: string | null; workspaces: Workspace[] };
-type View = { kind: "loading" | "unavailable" } | { kind: "guest"; google: boolean; testAdmin: boolean }
+type View = { kind: "loading" | "unavailable" } | { kind: "guest"; google: boolean; testAdmin: boolean; beta: boolean }
   | { kind: "member"; account: Account };
 
 export function AccountPanel({ page, next }: { page: "login" | "account"; next: string }) {
@@ -45,7 +45,7 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
           if (!methods.ok && methods.status !== 404) throw new Error();
           const options = methods.ok ? await methods.json() : { google: true };
           if (!controller.signal.aborted) setView({ kind: "guest", google: options.google === true,
-            testAdmin: options.test_admin === true });
+            testAdmin: options.test_admin === true, beta: options.beta === true });
           return;
         }
         if (!response.ok) throw new Error();
@@ -139,7 +139,16 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
         <p>Choose your Google account. On your first visit, you’ll name your workspace.</p>
         <GoogleSignIn key={attempt} onCredential={signIn} />
       </section></>}
-      {!view.google && !view.testAdmin && <p className="intro">Sign-in is not configured for this site yet.</p>}
+      {view.beta && <form className="account-card account-form" aria-label="Closed beta" onSubmit={event => {
+        event.preventDefault();
+        void submit("beta", { code: new FormData(event.currentTarget).get("code") });
+      }}>
+        <h2>Closed beta</h2>
+        <label htmlFor="beta-code">Invite code</label>
+        <input id="beta-code" name="code" type="password" autoComplete="off" disabled={busy} required />
+        <button className="primary-action" disabled={busy}>Open test workspace</button>
+      </form>}
+      {!view.google && !view.testAdmin && !view.beta && <p className="intro">Sign-in is not configured for this site yet.</p>}
       {busy && <p role="status">Signing you in…</p>}
     </>}
     {account && <>

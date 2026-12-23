@@ -1,6 +1,18 @@
 import { sign } from "node:crypto";
 import { test, expect } from "@playwright/test";
 
+test("closed beta remains available when Google cannot load", async ({ page }) => {
+  await page.route("**/api/v1/auth/methods", route => route.fulfill({ json: { google: true, beta: true } }));
+  await page.route("**/api/v1/auth/google/challenge", route => route.fulfill({ json: { client_id: "fixture", nonce: "test" } }));
+  await page.route("https://accounts.google.com/gsi/client", route => route.abort());
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Continue with Google" })).toBeVisible();
+  await expect(page.getByText(/Google sign-in button could not load/)).toBeVisible();
+  await expect(page.getByLabel("Invite code")).toBeEditable();
+  await expect(page.getByRole("button", { name: "Open test workspace" })).toBeEnabled();
+  await expect(page.getByRole("form", {name: "Local test account"})).toHaveCount(0);
+});
+
 test("a Google user creates one workspace, signs out, and returns to it", async ({ page }) => {
   await page.exposeFunction("signedGoogleFixture", (clientId: string, nonce: string) => {
     const now = Math.floor(Date.now() / 1000);
