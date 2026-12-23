@@ -7,6 +7,7 @@ import { setReviewed, useReviewMarker, useReviews } from "@/lib/review-markers";
 import type { ReviewRecord } from "@/lib/review-records";
 import { demoPlans } from "@/lib/demo-plans";
 import { NewsFeed } from "./news-feed";
+import { PaperResearch } from "./paper-research";
 import { SpotPrices } from "./spot-prices";
 import { MarketCollection } from "./market-collection";
 import { EvidenceCard } from "./workspace/evidence";
@@ -121,7 +122,7 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
   );
 }
 
-export function ReviewDetail({ record }: { record: ReviewRecord }) {
+export function ReviewDetail({ record, paperPilot }: { record: ReviewRecord; paperPilot?: boolean }) {
   const marker = useReviewMarker(record.edition);
   const reviewed = marker?.reviewed ?? false;
   return (
@@ -134,6 +135,7 @@ export function ReviewDetail({ record }: { record: ReviewRecord }) {
             <h1 id="detail-title">{record.title}</h1>
           </div></div>
           <article className="feed-stream" aria-labelledby="detail-title">
+          {paperPilot && <PaperResearch />}
           <div className="feed-card">
             <p className="intro">{record.summary}</p>
             <p className="next-step">{record.nextStep}</p>
