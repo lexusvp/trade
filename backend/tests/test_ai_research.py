@@ -278,6 +278,7 @@ class AIResearchEndpointTests(unittest.TestCase):
             generate.assert_not_called()
             first = client.post(path)
             self.assertEqual(first.status_code, 200, first.text)
+            self.assertEqual(generate.call_args.kwargs["subject"], "researcher-1")
             self.assertFalse(first.json()["cached"])
             sample = first.json()["sample"]
             self.assertIn("SIMULATION", sample["input"]["market_context"])

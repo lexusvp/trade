@@ -177,7 +177,7 @@ def run_mock_trade(
             raise HTTPException(404, "No matching sample.")
 
     # Release the read transaction before waiting for the provider.
-    completion = _complete(messages)
+    completion = _complete(user, messages)
     memo = _validated_output(completion, MemoOutput)
     sample_id = "PAPER-" + uuid.uuid4().hex
     sample = {
