@@ -1,3 +1,4 @@
+import { RelatedRail } from "@/app/related-rail";
 import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { EditorialImage } from "@/app/editorial-image";
@@ -34,6 +35,7 @@ export default async function Blog({searchParams}:{searchParams:Promise<{page?:s
         </article>)}
         <Pagination path="/blog" current={current} pages={pages}/>
       </div>
+      <RelatedRail topic="research" exclude={entries.map(entry => entry.slug)}/>
     </main>
   </>;
 }

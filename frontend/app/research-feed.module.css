@@ -1,6 +1,6 @@
 main.layout {
-  display:grid; grid-template-columns:minmax(195px,240px) minmax(0,760px) minmax(240px,280px);
-  width:100%; max-width:1376px; padding:24px 24px 56px; gap:24px; color:#122140;
+  display:grid; grid-template-columns:200px minmax(0,1fr) 230px;
+  padding-block:24px 56px; gap:20px; color:#122140;
 }
 .layout .nav { display:grid; gap:4px; align-content:start; }
 .nav a,.side h2,.market h2,.pair,.more { display:flex; align-items:center; gap:10px; }
@@ -39,15 +39,15 @@ main.layout {
 .quote small { display:block; font-size:12px; color:#47556a; margin-top:10px; }
 .quote small a { text-decoration:underline; text-underline-offset:3px; }
 @media(max-width:1200px) {
-  main.layout { grid-template-columns:minmax(0,760px) 260px; max-width:1092px; }
+  main.layout { grid-template-columns:minmax(0,1fr) 230px; }
   .layout .nav { display:none; }
 }
 @media(max-width:970px) {
-  main.layout { grid-template-columns:minmax(0,1fr); max-width:800px; }
+  main.layout { grid-template-columns:minmax(0,1fr); }
   .side { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:640px) {
-  main.layout { padding:14px 12px 36px; gap:16px; }
+  main.layout { padding-block:14px 36px; gap:16px; }
   .layout .stream>section { padding:16px; }
   .market { padding-inline:14px; }
   .grid,.side { grid-template-columns:minmax(0,1fr); }

@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --site-width: min(1120px, 89%);
   color-scheme: light;
   --paper: #faf9f5;
   --ink: #272e28;
@@ -21,7 +22,7 @@ body {
 }
 
 .frame {
-  width: min(1120px, 89%);
+  width: var(--site-width);
   margin-inline: auto;
 }
 :focus-visible {
@@ -525,8 +526,8 @@ h1 em {
 }
 
 @media (max-width: 500px) {
-  .frame {
-    width: calc(100% - 36px);
+  :root {
+    --site-width: calc(100% - 36px);
   }
   .masthead-inner {
     display: block;

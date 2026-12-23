@@ -1,3 +1,4 @@
+import { RelatedRail } from "@/app/related-rail";
 import Link from "next/link";
 import { readAccess } from "@/lib/server-access";
 import { community } from "@/lib/community";
@@ -31,6 +32,7 @@ export default async function Community({searchParams}:{searchParams:Promise<{pa
           <Pagination path="/blog/community" pages={data.pages} current={data.current}/>
         </>}
       </div>
+      <RelatedRail topic="research"/>
     </main>
   </>;
 }

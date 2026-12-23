@@ -1,7 +1,7 @@
 main.layout {
-  width:100%; max-width:1376px; padding:24px 24px 60px; gap:24px;
-  grid-template-columns:230px minmax(0,1fr); color:#122140;
+  grid-template-columns:200px minmax(0,1fr); column-gap:20px;
 }
+main.layout { padding:24px 0 60px; color:#122140; }
 .label { color:#215640; font-size:14px; font-weight:650; }
 .layout > header h1 { font:42px/1.05 var(--display); color:#062f20; margin:10px 0; }
 .hint { font-size:14px; color:#52605c; }
@@ -10,7 +10,7 @@ main.layout {
 .layout > header nav a { background:transparent; padding:0 12px; }
 .layout > header nav a:first-child,.layout > header nav a:hover,.actions>*:hover { background:#e1eee6; }
 .layout nav svg,.actions svg { width:18px; height:18px; }
-.stream { --queue:280px; min-width:0; }
+.stream { --queue:230px; min-width:0; }
 .post,.stream :global(.queue-toolbar),.stream :global(.queue-list),.stream :global(.plan-form),.stream :global(.plan-history) {
   background:white; border:1px solid var(--feed-border); border-radius:18px; padding:20px; box-shadow:var(--feed-shadow);
 }
@@ -53,10 +53,6 @@ main.layout {
 .stream :global(.plan-form) button { margin-top:14px; min-height:44px; }
 .stream :global(.pilot-terms) { max-width:calc(100% - var(--queue) - 22px); }
 @media(max-width:1200px) {
-  main.layout { grid-template-columns:200px minmax(0,1fr); gap:16px; }
-  .stream { --queue:236px; }
-}
-@media(max-width:1050px) {
   .stream :global(.queue-body) { grid-template-columns:minmax(0,1fr); gap:14px; }
   .stream :global(.queue-list),.layout .stream :global(.plan-detail) { grid-column:1; grid-row:auto; position:static; }
   .stream :global(.queue-list) ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:6px; }
@@ -64,7 +60,7 @@ main.layout {
   .stream :global(.pilot-terms) { max-width:none; }
 }
 @media(max-width:760px) {
-  main.layout { grid-template-columns:minmax(0,1fr); padding:16px 12px 48px; }
+  main.layout { grid-template-columns:minmax(0,1fr); padding:16px 0 48px; }
   .layout > header h1 { font-size:36px; margin:6px 0; }
   .layout > header nav { margin-top:10px; display:flex; flex-wrap:wrap; }
   .layout > header nav a { padding:0 8px; font-size:13px; gap:5px; }

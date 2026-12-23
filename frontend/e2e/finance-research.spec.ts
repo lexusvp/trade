@@ -113,11 +113,12 @@ test("stock data precedes the directory and survives a failed refresh",async ({p
     }});
   });
   await page.goto(root+"/global-markets?view=exchanges");
-  await expect(page.locator("main h2").first()).toHaveText("US stock indices");
+  const headings = page.locator("main .feed-stream h2");
+  await expect(headings.first()).toHaveText("US stock indices");
   await expect(page.getByText("41,000.00 pts")).toBeVisible();
   await expect(page.getByText("5,300.00 pts")).toBeVisible();
   await expect(page.getByRole("link",{name:/NASDAQ-100/})).toHaveAttribute("href","https://fred.stlouisfed.org/series/NASDAQ100");
-  await expect(page.locator("main h2").last()).toHaveText("Stock exchange directory");
+  await expect(headings.last()).toHaveText("Stock exchange directory");
   await expect(page.getByText("12,000.25 pts")).toBeVisible();
   await expect(page.getByText("$110.12")).toBeVisible();
   await page.getByRole("button",{name:"Refresh"}).click();

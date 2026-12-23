@@ -1,3 +1,4 @@
+import { RelatedRail } from "@/app/related-rail";
 import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -86,6 +87,7 @@ export default async function EvidencePage({ params }: Props) {
         })}</ul>
       </section>)}
     </div>
+      <RelatedRail topic="charts"/>
     </main>
   </>;
 }

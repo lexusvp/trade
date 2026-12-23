@@ -1,5 +1,6 @@
 "use client";
 
+import { RelatedRail } from "@/app/related-rail";
 import { SourceLink } from "@/app/source-link";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -249,5 +250,6 @@ export function CollectionFeed() {
         <button disabled={current === pages} onClick={() => navigate(current+1)}>Next</button>
       </nav>}
     </section>
+    <RelatedRail topic="markets"/>
   </div>;
 }

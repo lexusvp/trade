@@ -70,7 +70,7 @@ function PageBody({ kind, noticeTitle }: { kind: PageKind; noticeTitle?: string 
     <div className="feed-stream"><h2 className="text-xl font-semibold">Price history</h2><Panel className="mt-4"><Skeleton variant="block" height={280} width="100%" /><div className="flex gap-2"><Skeleton width={74} /><Skeleton width={74} /><Skeleton width={74} /></div></Panel><Panel><h2 className="text-lg font-semibold">Observation details</h2><Lines count={4} /></Panel></div>
   </main>;
 
-  if (kind === "collection") return <main className="min-h-screen bg-[#f1f3f5] px-3 py-5 sm:px-6 sm:py-9" id="main" aria-busy="true">
+  if (kind === "collection") return <main className="min-h-screen bg-[#f1f3f5] py-5 sm:py-6" id="main" aria-busy="true">
     <div className="feed-layout">
       <div className="feed-rail">
         <PageTitle eyebrow="Research" title="Market data collection" description="Bookmarks follow instruments on this browser." />

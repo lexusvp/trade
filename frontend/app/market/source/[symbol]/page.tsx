@@ -1,3 +1,4 @@
+import { RelatedRail } from "@/app/related-rail";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -98,6 +99,7 @@ export default async function SourcePage({ params }: { params: Promise<{ symbol:
           <LatestTrade symbol={symbol} base={base} />
         </Suspense>}
       </div>
+      <RelatedRail topic="markets"/>
     </main>
   </>;
 }

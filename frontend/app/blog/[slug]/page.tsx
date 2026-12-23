@@ -1,3 +1,4 @@
+import { RelatedRail } from "@/app/related-rail";
 import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { EditorialImage } from "@/app/editorial-image";
@@ -41,6 +42,7 @@ export default async function Post(props:Props) {
         </article>
         <NewsFeed limit={2}/>
       </div>
+      <RelatedRail topic="research" exclude={[post.slug]}/>
     </main>
   </>;
 }

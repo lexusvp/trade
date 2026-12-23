@@ -1,5 +1,6 @@
 "use client";
 
+import { RelatedRail } from "@/app/related-rail";
 import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, FileText } from "lucide-react";
@@ -10,6 +11,7 @@ import { NewsFeed } from "./news-feed";
 import { PaperResearch } from "./paper-research";
 import { ChartCandlestick, ClipboardCheck, SlidersHorizontal, Sparkles, TrendingUp } from "lucide-react";
 import research from "./research-feed.module.css";
+import order from "./order-review.module.css";
 import { SpotPrices } from "./spot-prices";
 import { MarketCollection } from "./market-collection";
 import { EvidenceCard } from "./workspace/evidence";
@@ -119,6 +121,7 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
             ))}
           </ul>
         </section>
+        <RelatedRail topic="research"/>
       </main>
     </>
   );
@@ -170,27 +173,33 @@ export function ReviewDetail({ record, paperPilot, signedIn }: {
       </aside>
     </main>
   );
-  return (
-    <>
-      <main className="feed-layout detail-page" id="main">
-        <div className="feed-rail">
-        <Link className="back-link" href="/"><ArrowLeft size={15} aria-hidden="true" /> Back to overview</Link>
-          <div className="brief-copy">
-            <div className="eyebrow">{record.section}<span aria-hidden="true">/</span><RecordDate record={record} /></div>
-            <h1 id="detail-title">{record.title}</h1>
-          </div></div>
-          <article className="feed-stream" aria-labelledby="detail-title">
-          <div className="feed-card">
-            <p className="intro">{record.summary}</p>
-            <p className="next-step">{record.nextStep}</p>
-            {record.path === "/approvals" && (
-              <p className="team-queue-link"><Link href="/workspace?status=pending">Open the team review demo <ArrowRight size={15} aria-hidden="true" /></Link></p>
-            )}
-            {controls}
-          </div>
-          <EvidenceNote record={record} />
-        </article>
-      </main>
-    </>
-  );
+  return <main className={`feed-layout ${order.page}`} id="main">
+    <nav className={`feed-rail ${order.nav}`} aria-label="Plan navigation">
+      <Link href="/"><ArrowLeft/>Back to overview</Link>
+      <Link href="/dashboard"><ChartCandlestick/>Portfolio</Link>
+      <Link href="/approvals" aria-current="page"><ClipboardCheck/>Transaction plans</Link>
+      <Link href="/research"><Sparkles/>AI research</Link>
+    </nav>
+    <article className={`feed-stream ${order.stream}`} aria-labelledby="detail-title">
+      <div className="feed-card">
+        <header><span><ClipboardCheck/></span><div><strong>{record.section}</strong><RecordDate record={record}/></div>
+          <small>Simulation</small></header>
+        <h1 id="detail-title">{record.title}</h1>
+        <p>{record.summary}</p>
+        <aside aria-label="Supporting evidence" className={`trade-scallops ${order.ticket}`}>
+          <h2>{record.evidenceTitle}</h2>
+          <dl>{record.facts.map(([name,value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+        </aside>
+        <SourceLink href={record.source.href}>{record.source.name}<ArrowUpRight/></SourceLink>
+      </div>
+      <section>
+        <h2>Personal review</h2>
+        <p>{record.nextStep}</p>
+        <div className={order.marker}>{controls}</div>
+        <p>Review only. No approval or order is sent.</p>
+      </section>
+      <Link className={order.demo} href="/workspace?status=pending">Open the team review demo <ArrowRight/></Link>
+    </article>
+    <RelatedRail topic="portfolio"/>
+  </main>;
 }

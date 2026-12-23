@@ -6,6 +6,7 @@ import { ArrowRight, Braces, ChartPie, ClipboardList, FlaskConical, LayoutGrid, 
 import { GoogleSignIn } from "./google-sign-in";
 import { withDestination } from "@/lib/access";
 import { notifyAccessChange } from "../session-refresh";
+import styles from "./profile.module.css";
 
 const shortcuts = [
   { href: "/dashboard", label: "Portfolio", icon: ChartPie },
@@ -107,11 +108,17 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
   const account = view.kind === "member" ? view.account : null;
   const signOut = <button type="button" className="quiet-link" disabled={busy} onClick={() => void submit("logout")}>Sign out</button>;
   return <>
-    <div className="feed-rail">
-    <div className="eyebrow"><span className="short-rule" /> Your account</div>
-    <h1>{account ? account.display_name ? "Your workspace" : "Set up your workspace" : "Sign in to Trade Analysis"}</h1>
+    <div className={`feed-rail ${styles.rail}`}>
+      {account?.display_name ? <nav aria-label="Quick links">
+        {shortcuts.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href}><Icon size={18} aria-hidden/>{label}</Link>
+        ))}
+      </nav> : <>
+        <div className="eyebrow">Your account</div>
+        <h1>{account ? "Set up your workspace" : page === "login" ? "Sign in to Trade Analysis" : "Account"}</h1>
+      </>}
     </div>
-      <div className="feed-stream">
+      <div className={`feed-stream ${styles.profile}`}>
     {view.kind === "loading" && <p role="status">Checking your session…</p>}
     {view.kind === "unavailable" && <div className="account-feedback">
       <p role="alert">The account service is unavailable. Please try again.</p>
@@ -136,42 +143,30 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
       {busy && <p role="status">Signing you in…</p>}
     </>}
     {account && <>
-      <p className="intro">Signed in as <strong>{account.email}</strong></p>
+      <header className={`feed-card ${styles.identity}`}>
+        <span aria-hidden>{Array.from(account.display_name || account.email)[0]?.toUpperCase()}</span>
+        <div>{account.display_name && <h2>Welcome, {account.display_name}</h2>}
+          <p>Signed in as <strong>{account.email}</strong></p>
+        </div>
+        {account.display_name && signOut}
+      </header>
       {account.display_name === null ? <form className="account-card account-form" onSubmit={complete}>
         <label htmlFor="display-name">Your name</label>
         <input id="display-name" name="display_name" autoComplete="name" maxLength={80} required pattern=".*\S.*" disabled={busy} />
         <label htmlFor="workspace-name">Workspace name</label>
         <input id="workspace-name" name="workspace_name" placeholder="e.g. Magnolia Research" maxLength={80} required pattern=".*\S.*" disabled={busy} />
         <button className="primary-action" disabled={busy}>Create workspace <ArrowRight size={16} aria-hidden="true" /></button>
-      </form> : <div className="account-sections">
-        <nav className="account-card account-shortcuts" aria-labelledby="quick-links-title">
-          <h2 id="quick-links-title">Quick links</h2>
-          <ul>
-            {shortcuts.map(({ href, label, icon: Icon }) => (
-              <li key={href}>
-                <Link href={href}>
-                  <Icon size={19} aria-hidden="true" />
-                  {label}
-                  <ArrowRight size={17} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="account-card">
-          <h2>Welcome, {account.display_name}</h2>
-          {account.workspaces.map(w => <div key={w.workspace_id}>
-            <div className="account-membership">
-            <LockKeyhole size={18} aria-hidden="true" /><strong>{w.name}</strong><span>{w.role}</span>
-            </div>
-            <Link className="quiet-link inline-flex min-h-11 items-center" prefetch={false}
+      </form> : <section className={styles.memberships}>
+          <h1>Your workspace{account.workspaces.length > 1 ? "s" : ""}</h1>
+          {account.workspaces.map(w => <div key={w.workspace_id} className={styles.membership}>
+            <span><LockKeyhole size={20} aria-hidden="true" /></span>
+            <div><strong>{w.name}</strong><small>{w.role}</small></div>
+            <Link prefetch={false}
               href={"/workspaces/" + encodeURIComponent(w.workspace_id) + "/reviews"}
-              aria-label={"Review plans for " + w.name}>Review plans</Link>
+              aria-label={"Review plans for " + w.name}>Review plans <ArrowRight size={16} aria-hidden/></Link>
           </div>)}
           {account.workspaces.length === 0 && <p>You have no active workspace memberships.</p>}
-          {signOut}
-        </div>
-      </div>}
+      </section>}
       {account.display_name === null && signOut}
       {busy && <p role="status">Updating your account…</p>}
     </>}
