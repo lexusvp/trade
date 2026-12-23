@@ -203,6 +203,19 @@ Run the verification checks in section 7 after every update. To roll back, check
 
 ## Operational notes
 
+### Paper trade analysis on PythonAnywhere 2
+
+From `~/trade-ai/backend`, run `.venv/bin/python -I -B pa_mock_trade.py` for a
+free offline BTC/USD simulation. The example assumes exact fills and 10 basis
+points per side. P&L is rounded once to cents after both fees. Stop and target
+are alternative hypothetical fills, not predictions.
+
+Append `--generate` for one potentially billable OpenRouter request with the
+model and key in `~/trade-data/.env`. The runner uses the backend research
+prompt and memo validator. It sends synthetic data only and prints the result
+without saving a record or placing orders. This checks the provider path
+directly. The hosted API, browser login and Vercel proxy are separate checks.
+
 - Async Celery tasks `ai.generate_research_memo` and `ai.generate_signal` remain unimplemented and fail explicitly. The PythonAnywhere profile has no Redis or Celery; use the synchronous `/api/v1/ai/research` and deterministic `/api/v1/ai/signal` endpoints.
 - `/api/v1/ai/signal` never calls OpenRouter and remains deterministic.
 - AI outputs are research artifacts: evidence classification, disclaimers and human-review flags are preserved, and no endpoint places or authorizes orders.
