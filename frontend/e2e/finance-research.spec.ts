@@ -39,10 +39,20 @@ test("research visibility, history, article separation and deep links",async ({p
   await expect(cards.first()).toHaveCSS("background-image","none");
   await page.emulateMedia({forcedColors:"none"});
   await expect(page.getByText("Revised · v2")).toBeVisible();
+  const history = page.getByRole("region", {name:"Simulated observation history"});
+  await expect(history.getByRole("table")).toHaveCount(3);
+  await expect(history.getByRole("table",{name:"US model bank"}).locator("tbody tr").first().locator("[data-direction]")).toHaveCount(1);
+  const viewport = page.viewportSize()!;
+  for (const width of [320,390,768,1440]) {
+    await page.setViewportSize({width,height:800});
+    expect(await history.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize(viewport);
   await page.getByText("Filters and date",{exact:false}).click();
   await page.getByLabel("As of").fill("2025-04-12");
   await expect(page.getByText("Revised · v2")).toHaveCount(0);
   await page.getByLabel("Country").selectOption("Canada");
+  await expect(history.getByRole("table")).toHaveCount(1);
   await expect(page.locator("tbody tr")).toHaveCount(4);
   await expect(page.locator("tbody")).toContainText("Unknown");
   await page.getByRole("button",{name:"Reset"}).click();
