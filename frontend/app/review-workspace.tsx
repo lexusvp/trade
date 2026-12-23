@@ -8,6 +8,8 @@ import type { ReviewRecord } from "@/lib/review-records";
 import { demoPlans } from "@/lib/demo-plans";
 import { NewsFeed } from "./news-feed";
 import { PaperResearch } from "./paper-research";
+import { ChartCandlestick, ClipboardCheck, SlidersHorizontal, Sparkles, TrendingUp } from "lucide-react";
+import research from "./research-feed.module.css";
 import { SpotPrices } from "./spot-prices";
 import { MarketCollection } from "./market-collection";
 import { EvidenceCard } from "./workspace/evidence";
@@ -122,9 +124,52 @@ export function ReviewHome({ records }: { records: ReviewRecord[] }) {
   );
 }
 
-export function ReviewDetail({ record, paperPilot }: { record: ReviewRecord; paperPilot?: boolean }) {
+export function ReviewDetail({ record, paperPilot, signedIn }: {
+  record: ReviewRecord; paperPilot?: boolean; signedIn?: boolean;
+}) {
   const marker = useReviewMarker(record.edition);
   const reviewed = marker?.reviewed ?? false;
+  const controls = <>
+    <button type="button" className="primary-action" disabled={!marker} aria-pressed={reviewed} aria-describedby="review-scope"
+      onClick={() => setReviewed(record.edition, !reviewed)}>
+      <Check size={16} aria-hidden="true" /> {reviewed ? "Reviewed" : "Mark as reviewed"}
+    </button>
+    <p id="review-scope" className="storage-note" role="status">
+      {marker?.temporary ? "Storage unavailable. Review status lasts only in this tab." : "Saved in this browser."}
+    </p>
+  </>;
+  if (record.path === "/research") return (
+    <main id="main" className={`feed-layout ${research.layout}`}>
+      <nav className={`feed-rail ${research.nav}`} aria-label="Research navigation">
+        <Link href="/"><ArrowLeft/>Overview</Link>
+        <Link href="/research" aria-current="page"><Sparkles/>AI research</Link>
+        <Link href="/market/collection"><ChartCandlestick/>Market collection</Link>
+        <Link href="/evidence/btcusd"><TrendingUp/>BTC/USD chart</Link>
+      </nav>
+      <div className={`feed-stream ${research.stream}`}>
+        <h1 className="sr-only">AI research</h1>
+        <PaperResearch enabled={!!paperPilot} signedIn={!!signedIn} />
+        <MarketCollection dashboard/>
+      </div>
+      <aside className={research.side} aria-label="Research details">
+        <section>
+          <h2><SlidersHorizontal/>Simulation inputs</h2>
+          <dl>
+            <div><dt>Position</dt><dd>Long · 0.01 BTC</dd></div>
+            <div><dt>Entry price</dt><dd>$45,000</dd></div>
+            <div><dt>Resistance</dt><dd>$45,150</dd></div>
+            <div><dt>Stop</dt><dd>$44,500</dd></div>
+            <div><dt>Fee per fill</dt><dd>0.10%</dd></div>
+          </dl>
+        </section>
+        <section>
+          <h2><ClipboardCheck/>Market data review</h2>
+          <details><summary>Source notes</summary><p>{record.nextStep}</p></details>
+          {controls}
+        </section>
+      </aside>
+    </main>
+  );
   return (
     <>
       <main className="feed-layout detail-page" id="main">
@@ -135,20 +180,13 @@ export function ReviewDetail({ record, paperPilot }: { record: ReviewRecord; pap
             <h1 id="detail-title">{record.title}</h1>
           </div></div>
           <article className="feed-stream" aria-labelledby="detail-title">
-          {paperPilot && <PaperResearch />}
           <div className="feed-card">
             <p className="intro">{record.summary}</p>
             <p className="next-step">{record.nextStep}</p>
             {record.path === "/approvals" && (
               <p className="team-queue-link"><Link href="/workspace?status=pending">Open the team review demo <ArrowRight size={15} aria-hidden="true" /></Link></p>
             )}
-            <button type="button" className="primary-action" disabled={!marker} aria-pressed={reviewed} aria-describedby="review-scope"
-              onClick={() => setReviewed(record.edition, !reviewed)}>
-              <Check size={16} aria-hidden="true" /> {reviewed ? "Reviewed" : "Mark as reviewed"}
-            </button>
-            <p id="review-scope" className="storage-note" role="status">
-              {marker?.temporary ? "Storage unavailable. Review status lasts only in this tab." : "Review status is personal to this browser."}
-            </p>
+            {controls}
           </div>
           <EvidenceNote record={record} />
         </article>
