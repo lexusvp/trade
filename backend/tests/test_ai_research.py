@@ -265,6 +265,77 @@ class AIResearchEndpointTests(unittest.TestCase):
                 payload={"message": message, "reply": {"response": reply}},
             ))
 
+    def test_mock_trade_cache_history_and_owner_boundary(self):
+        path = "/api/v1/ai/mock-trades"
+        client = self._client()
+        completion = _completion(dict(
+            title="Synthetic memo", executive_summary="Sample", bull_case="Reclaim",
+            base_case="Range", bear_case="Breakdown", invalidation_conditions=["Lost support"],
+            confidence="low"), usage={"total_tokens": 110})
+        with patch.object(openrouter, "complete_chat", return_value=completion) as generate:
+            self.assertEqual(client.post(path + "?cache_only=true").status_code, 404)
+            self.assertEqual(client.post(path + "?cache_only=true&refresh=true").status_code, 422)
+            generate.assert_not_called()
+            first = client.post(path)
+            self.assertEqual(first.status_code, 200, first.text)
+            self.assertFalse(first.json()["cached"])
+            sample = first.json()["sample"]
+            self.assertIn("SIMULATION", sample["input"]["market_context"])
+            self.assertEqual(sample["output"]["bull_case"], "Reclaim")
+            self.assertEqual(sample["generation"]["usage"], {"total_tokens": 110})
+            self.engine.dispose()
+            self.assertEqual(client.post(path).json(), {"cached": True, "sample": sample})
+            generate.assert_called_once()
+            self.assertEqual(len(self._records("mock_trade")), 1)
+            second = client.post(path + "?refresh=true").json()["sample"]
+            self.assertNotEqual(second["id"], sample["id"])
+            self.assertEqual(client.post(path + "?cache_only=true").json()["sample"], second)
+            history = client.get(path + "?limit=1")
+            self.assertIn("no-store", history.headers["cache-control"])
+            self.assertEqual(history.json(), {"samples": [second], "next_offset": 1})
+            self.assertEqual(client.get(path + "?offset=1").json()["samples"], [sample])
+            with patch.object(settings, "AI_MODEL", "different-model"):
+                self.assertEqual(client.post(path + "?cache_only=true").status_code, 404)
+            with patch.dict(app.dependency_overrides, {require_researcher: lambda: {"sub": "other"}}):
+                self.assertEqual(client.get(path).json()["samples"], [])
+                self.assertEqual(client.post(path + "?cache_only=true").status_code, 404)
+            with patch.dict(app.dependency_overrides, {require_researcher: lambda: {}}):
+                self.assertEqual(client.get(path).status_code, 403)
+            self.assertEqual(generate.call_count, 2)
+        with patch.object(openrouter, "complete_chat", return_value=_completion("invalid")):
+            self.assertEqual(client.post(path + "?refresh=true").status_code, 502)
+            self.assertEqual(client.post(path).json()["sample"], second)
+        self.assertEqual(len(self._records("mock_trade")), 2)
+
+    def test_console_verifies_signed_api_replay_and_history(self):
+        from contextlib import nullcontext
+        from pa_mock_trade import hosted
+
+        client = self._client(authenticated=False)
+
+        def connect(**kwargs):
+            client.headers.update(kwargs["headers"])
+            return nullcontext(client)
+
+        completion = _completion(dict(
+            title="Synthetic memo", executive_summary="Sample", bull_case="Reclaim",
+            base_case="Range", bear_case="Breakdown", invalidation_conditions=["Lost support"],
+            confidence="low"))
+        with (patch.object(settings, "SECRET_KEY", "x" * 48),
+              patch.object(openrouter, "complete_chat", return_value=completion) as generate,
+              patch.object(httpx, "Client", side_effect=connect), patch("builtins.print")):
+            for mode in ("api", "api", "history", "refresh"):
+                self.assertEqual(hosted({"SECRET_KEY": settings.SECRET_KEY}, mode), 0)
+            self.assertEqual(generate.call_count, 2)
+        self.assertEqual([r["submitted_by"] for r in self._records("mock_trade")],
+                         ["openrouter-smoke"] * 2)
+
+    def test_mock_trade_requires_authentication(self):
+        client = self._client(authenticated=False)
+        with patch.object(settings, "DEBUG", False):
+            for method in (client.get, client.post):
+                self.assertEqual(method("/api/v1/ai/mock-trades").status_code, 401)
+
     def test_research_memo_calls_openrouter_and_persists_generation_metadata(self):
         model_payload = {
             "title": "Gold memo",

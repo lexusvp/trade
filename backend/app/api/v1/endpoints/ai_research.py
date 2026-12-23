@@ -4,21 +4,25 @@ All AI outputs carry evidence classification labels per docs/AI_QUANT_STRATEGY.m
 Human review is required before any action is taken on AI output.
 """
 
+import hashlib
+import json
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai import openrouter
+from app.ai.paper_trade import paper_request
 from app.ai.openrouter import AIProviderError
 from app.ai.research import (
     CHAT_HISTORY_TURNS,
     EVIDENCE_DISCLAIMER,
     ChatOutput,
     MemoOutput,
+    PROMPT_VERSION,
     SummaryOutput,
     build_chat_messages,
     build_memo_messages,
@@ -27,6 +31,7 @@ from app.ai.research import (
     parse_json_object,
     with_disclaimer,
 )
+from app.core.config import settings
 from app.core.security import require_researcher
 from app.db.research import research_records, save_record
 from app.db.session import get_db
@@ -131,6 +136,75 @@ def generate_research_memo(
         "generation": generation_metadata(completion),
     })
     return memo
+
+
+def _sample_query(user):
+    subject = user.get("sub")
+    if not isinstance(subject, str) or not subject.strip():
+        raise HTTPException(403, "Researcher identity required.")
+    records = research_records.c
+    return select(records.payload).where(
+        records.kind == "mock_trade",
+        records.submitted_by == subject,
+    ).order_by(records.created_at.desc(), records.record_id.desc())
+
+
+@router.post("/ai/mock-trades", summary="Generate or replay the synthetic BTC/USD memo")
+def run_mock_trade(
+    refresh: bool = False,
+    cache_only: bool = False,
+    user: dict = Depends(require_researcher),
+    db: Session = Depends(get_db),
+):
+    query = _sample_query(user)
+    if refresh and cache_only:
+        raise HTTPException(422, "Choose either refresh or cache_only.")
+    request = paper_request()
+    messages = build_memo_messages(request)
+    # Reuse the indexed conversation_id as a lookup key within this record kind.
+    fingerprint = json.dumps(
+        [messages, PROMPT_VERSION, settings.AI_PROVIDER, settings.AI_MODEL,
+         settings.OPENROUTER_BASE_URL, settings.OPENROUTER_MAX_TOKENS],
+        sort_keys=True,
+    )
+    key = "paper:" + hashlib.sha256(fingerprint.encode()).hexdigest()
+    if not refresh:
+        with db.begin():
+            previous = db.scalar(query.where(research_records.c.conversation_id == key).limit(1))
+        if previous is not None:
+            return {"cached": True, "sample": previous}
+        if cache_only:
+            raise HTTPException(404, "No matching sample.")
+
+    # Release the read transaction before waiting for the provider.
+    completion = _complete(messages)
+    memo = _validated_output(completion, MemoOutput)
+    sample_id = "PAPER-" + uuid.uuid4().hex
+    sample = {
+        "id": sample_id,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "input": request.model_dump(mode="json"),
+        "output": memo.model_dump(mode="json"),
+        "generation": generation_metadata(completion),
+        "requested_model": settings.AI_MODEL,
+        "simulation": True,
+        "research_only": True,
+        "human_review_required": True,
+        "not_financial_advice": True,
+    }
+    save_record(db, sample_id, "mock_trade", user, sample, conversation_id=key)
+    return {"cached": False, "sample": sample}
+
+
+@router.get("/ai/mock-trades", summary="Read your saved paper trade inputs and outputs, newest first")
+def mock_trade_history(
+    limit: int = Query(10, ge=1, le=50),
+    offset: int = Query(0, ge=0),
+    user: dict = Depends(require_researcher),
+    db: Session = Depends(get_db),
+):
+    rows = db.scalars(_sample_query(user).limit(limit + 1).offset(offset)).all()
+    return {"samples": rows[:limit], "next_offset": offset + limit if len(rows) > limit else None}
 
 
 @router.post(

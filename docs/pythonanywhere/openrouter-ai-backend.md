@@ -164,6 +164,20 @@ Leave `BACKEND_ORIGIN` pointing at the existing primary backend. Redeploy Vercel
 
 ## 7. Verify the deployment
 
+On the second PythonAnywhere account, check the key in `~/trade-data/.env`
+directly with curl. The default check performs no model generation.
+
+```bash
+cd "$HOME/trade-ai/backend" && .venv/bin/python -I -B pa_openrouter.py
+```
+
+Optionally send one potentially billable synthetic prompt to the configured
+`AI_MODEL` with `.venv/bin/python -I -B pa_openrouter.py --generate` from the same
+directory. Neither check prints the key or response body. HTTP 401 indicates
+authentication failure. For HTTP 403 or curl connection errors check the console's
+outbound proxy and provider access. These direct checks do not exercise the
+ASGI worker, application authentication, database or Vercel proxy.
+
 Basic health and unauthenticated rejection:
 
 ```bash
@@ -254,6 +268,48 @@ pa website reload --domain "$trade_domain"
 A failure stops subsequent commands. Changes already made to the checkout, environment or schema persist. Keep writes paused until [deployment checks](#7-verify-the-deployment) pass after the update or rollback. To roll back, check out the prior recorded runnable SHA, reinstall dependencies if they changed, rerun `pa_site.py init "$trade_domain"`, reload and verify. Database migrations may need the pre-update SQLite backup restored when rolling back across a schema change. Since this is a separate host, rolling it back does not affect the primary research backend; unset `AI_BACKEND_ORIGIN` on Vercel if AI traffic should return to the primary server instead.
 
 ## Operational notes
+
+### Paper trade analysis on PythonAnywhere 2
+
+From `~/trade-ai/backend`, run `.venv/bin/python -I -B pa_mock_trade.py` for a
+free offline BTC/USD simulation. The example assumes exact fills and 10 basis
+points per side. P&L is rounded once to cents after both fees. Stop and target
+are alternative hypothetical fills, not predictions.
+
+Append `--generate` for one potentially billable OpenRouter request with the
+model and key in `~/trade-data/.env`. The runner uses the backend research
+prompt and memo validator. It sends synthetic data only and prints the result
+without saving a record or placing orders. This checks the provider path
+directly. The hosted API, browser login and Vercel proxy are separate checks.
+
+### Saved paper trade runs on vitrixlab2
+
+After updating the QA branch and reloading the ASGI site, run these from
+`~/trade-ai/backend` in the private operator console.
+
+```bash
+.venv/bin/python -I -B pa_mock_trade.py --api
+.venv/bin/python -I -B pa_mock_trade.py --history
+```
+
+The console signs a five-minute researcher token for `openrouter-smoke`.
+The first command checks the returned sample against both the cache and
+history. Use `--refresh` to deliberately pay for another generation.
+Earlier direct CLI runs are outside this history.
+
+With a researcher bearer token, use `/api/v1/ai/mock-trades` on the AI host.
+
+- POST without a body reuses the latest matching sample or calls OpenRouter
+  for the fixed synthetic BTC/USD case. POST with `?cache_only=true` returns
+  404 on a miss without generating. POST with `?refresh=true` appends a run.
+- GET with `?limit=10&offset=0` reads the caller's history newest first.
+  Follow `next_offset` until null. The maximum page size is 50.
+
+The existing persistent `research_records` table stores validated input,
+output and generation metadata under kind `mock_trade`. It also serves as
+the cache, scoped by caller, prompt, scenario and model configuration.
+Entries have no automatic expiry. Cache hits do not append rows.
+Keep DEBUG disabled and the database outside the checkout.
 
 - Async Celery tasks `ai.generate_research_memo` and `ai.generate_signal` remain unimplemented and fail explicitly. The PythonAnywhere profile has no Redis or Celery; use the synchronous `/api/v1/ai/research` and deterministic `/api/v1/ai/signal` endpoints.
 - `/api/v1/ai/signal` never calls OpenRouter and remains deterministic.
