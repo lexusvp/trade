@@ -125,6 +125,22 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
       <button className="quiet-link" onClick={() => window.location.reload()}>Retry</button>
     </div>}
     {view.kind === "guest" && <>
+      {(view.google || view.beta) && <section className={`account-card ${styles.signIn}`} aria-label="Sign-in options">
+        {view.google && <section aria-label="Google sign-in">
+          <h2>Continue with Google</h2>
+          <GoogleSignIn key={attempt} onCredential={signIn} />
+        </section>}
+        {view.google && view.beta && <div className={styles.divider}>or</div>}
+        {view.beta && <form className="account-form" aria-label="Closed beta" onSubmit={event => {
+          event.preventDefault();
+          void submit("beta", { code: new FormData(event.currentTarget).get("code") });
+        }}>
+          <h2>Closed beta (CBT)</h2>
+          <label htmlFor="beta-code">Invite code</label>
+          <input id="beta-code" name="code" type="password" autoComplete="off" disabled={busy} required />
+          <button className="primary-action" disabled={busy}>Open test workspace</button>
+        </form>}
+      </section>}
       {view.testAdmin && <form className="account-card account-form" onSubmit={signInTestAdmin} aria-label="Local test account">
         <h2>Local test account</h2>
         <label htmlFor="test-username">Username</label>
@@ -132,21 +148,6 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
         <label htmlFor="test-password">Password</label>
         <input id="test-password" name="password" type="password" autoComplete="current-password" disabled={busy} required />
         <button className="primary-action" disabled={busy}>Sign in to test workspace</button>
-      </form>}
-      {view.google && <><p className="intro">Use your Gmail or Google Workspace account to create a research workspace or return to one you own.</p>
-      <section className="account-card" aria-label="Google sign-in">
-        <h2>Continue with Google</h2>
-        <p>Choose your Google account. On your first visit, you’ll name your workspace.</p>
-        <GoogleSignIn key={attempt} onCredential={signIn} />
-      </section></>}
-      {view.beta && <form className="account-card account-form" aria-label="Closed beta" onSubmit={event => {
-        event.preventDefault();
-        void submit("beta", { code: new FormData(event.currentTarget).get("code") });
-      }}>
-        <h2>Closed beta</h2>
-        <label htmlFor="beta-code">Invite code</label>
-        <input id="beta-code" name="code" type="password" autoComplete="off" disabled={busy} required />
-        <button className="primary-action" disabled={busy}>Open test workspace</button>
       </form>}
       {!view.google && !view.testAdmin && !view.beta && <p className="intro">Sign-in is not configured for this site yet.</p>}
       {busy && <p role="status">Signing you in…</p>}

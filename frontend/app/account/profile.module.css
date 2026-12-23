@@ -2,6 +2,11 @@
 .rail nav a,.membership a,.identity button { display:inline-flex; align-items:center; gap:10px; min-height:44px; border-radius:12px; color:#244b38; padding:8px 12px; font-weight:600; font-size:14px; }
 .rail nav a:hover,.identity button:hover { background:#e1eee6; }
 .profile { color:#122140; }
+.profile .signIn { margin-top:0; border-radius:18px; background:white; }
+.signIn h2 { margin-bottom:14px; color:#062f20; }
+.signIn input { width:100%; min-height:44px; }
+.divider { display:flex; align-items:center; gap:14px; margin:22px 0; font-size:14px; color:#52605c; }
+.divider::before,.divider::after { content:""; flex:1; height:1px; background:var(--line); }
 .identity,.membership { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
 .identity>span,.membership>span { display:grid; place-items:center; background:#e4f3e9; color:#194932; border-radius:50%; width:44px; height:44px; }
 .identity>span { background:#234936; color:white; font:32px var(--display); width:62px; height:62px; }
