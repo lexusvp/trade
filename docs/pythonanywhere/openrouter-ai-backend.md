@@ -121,6 +121,20 @@ Leave `BACKEND_ORIGIN` pointing at the existing primary backend. Redeploy Vercel
 
 ## 7. Verify the deployment
 
+On the second PythonAnywhere account, check the key in `~/trade-data/.env`
+directly with curl. The default check performs no model generation.
+
+```bash
+cd "$HOME/trade-ai/backend" && .venv/bin/python -I -B pa_openrouter.py
+```
+
+Optionally send one potentially billable synthetic prompt to the configured
+`AI_MODEL` with `.venv/bin/python -I -B pa_openrouter.py --generate` from the same
+directory. Neither check prints the key or response body. HTTP 401 indicates
+authentication failure. For HTTP 403 or curl connection errors check the console's
+outbound proxy and provider access. These direct checks do not exercise the
+ASGI worker, application authentication, database or Vercel proxy.
+
 Basic health and unauthenticated rejection:
 
 ```bash
