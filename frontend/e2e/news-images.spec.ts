@@ -60,7 +60,7 @@ test("blocked publisher preview uses the local newspaper photo on feed and summa
     await expect(photo.first()).toHaveAttribute("src",/preview\.jpg$/);
     await expect(photo.last()).toHaveAttribute("src",/\.webp$/);
     await expect(photo.last()).toHaveCSS("opacity","1");
-    await expect(page.getByText(/Illustration .* Unsplash/)).toBeVisible();
+    await expect(page.getByText("Illustration", {exact:true}).first()).toBeVisible();
   }
 });
 

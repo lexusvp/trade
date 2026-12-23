@@ -1,7 +1,6 @@
 "use client";
 
 import { RelatedRail } from "@/app/related-rail";
-import { SourceLink } from "@/app/source-link";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { paginate } from "../../pagination";
@@ -201,7 +200,6 @@ export function CollectionFeed() {
         <button ref={savedFilter} aria-pressed={onlySaved} onClick={() => navigate(1,true)}><Bookmark />Saved</button>
         <button type="button" onClick={downloadCollection}><Download />Raw JSON</button>
       </div>
-      <SourceLink className="underline" href="https://cryptologos.cc/logos/">Logos by CryptoLogos</SourceLink>
       <p>Bookmarks follow instruments {temporary ? "for this visit only" : "on this browser"}.</p>
     </div>
     <section aria-label="Market updates" className="min-w-0 space-y-4">

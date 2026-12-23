@@ -1,5 +1,4 @@
 import { RelatedRail } from "@/app/related-rail";
-import { SourceLink } from "@/app/source-link";
 import Link from "next/link";
 import { EditorialImage } from "@/app/editorial-image";
 import { notFound } from "next/navigation";
@@ -34,7 +33,6 @@ export default async function Post(props:Props) {
         <article aria-label={post.title} className="feed-card space-y-5 leading-7">
           <h1 className="text-3xl font-semibold leading-tight">{post.title}</h1>
           <EditorialImage id={post.slug} size="article" alt={post.image.alt} className="aspect-video w-full rounded-xl object-cover"/>
-          <p className="text-xs text-[var(--muted)]">Photo via <SourceLink href="https://unsplash.com/" className="underline">Unsplash</SourceLink></p>
           {post.paragraphs.map(text=><p key={text}>{text}</p>)}
           <Link className="inline-block underline" href={post.link}>{post.action}</Link>
           <p className="text-xs">Likes and saves stay on this browser.</p>
