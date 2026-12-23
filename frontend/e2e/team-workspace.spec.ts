@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test("workspace shares the selected sample without copying the reviewer draft", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (value: string) => sessionStorage.setItem("copied-link", value) },
+  }));
+  await page.goto("/workspace?status=pending&plan=spot-gold");
+  await page.getByLabel("Reason for decision").fill("Private reviewer draft");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("copied-link")))
+    .toBe(new URL("/workspace?status=all&plan=spot-gold#plan-detail", page.url()).href);
+  await page.getByRole("link", { name: "History", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Plan history" })).toBeFocused();
+});
+
 test("a plan moves from analyst submission to a reasoned decision in one demo tab", async ({ page, context }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Open review queue" }).click();
