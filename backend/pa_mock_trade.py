@@ -1,9 +1,10 @@
-"""Paper BTC/USD scenario for PythonAnywhere 2. Generation requires --generate."""
+"""Paper BTC/USD scenario for PythonAnywhere 2. Offline unless a mode is selected."""
 
 import argparse
-from decimal import Decimal, ROUND_HALF_UP
+import json
 from pathlib import Path
 import sys
+import time
 
 from dotenv import dotenv_values
 
@@ -12,43 +13,18 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
-def scenario():
-    entry, quantity, fee = Decimal("45000"), Decimal("0.01"), Decimal("0.001")
-    closes = [44980, 45000, 45180, 45200, 45100]
-    lines = [
-        "SIMULATION | BTC/USD | Paper long | No live quotes or orders",
-        "One-minute closes (USD): " + " -> ".join(map(str, closes)),
-        "Entry at second close: 0.01 BTC at $45,000. Resistance: $45,150.",
-        "Fee: 0.10% on each fill. Exact fills assumed. No slippage or funding.",
-        "Hypothetical exits | gross P&L | net P&L after both fees",
-    ]
-    for label, price in [("Last close", closes[-1]), ("Stop", 44500), ("Target", 46000)]:
-        gross = (price - entry) * quantity
-        net = gross - (entry + price) * quantity * fee
-        cents = net.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        lines.append(f"{label} at ${price:,} | {gross:+.2f} USD | {cents:+.2f} USD")
-    return "\n".join(lines)
+from app.ai.paper_trade import paper_request, scenario
 
 
 def generate(config):
     from app.ai.openrouter import OpenRouterClient
     from app.ai.research import MemoOutput, build_memo_messages, parse_json_object
-    from app.schemas.ai_research import ResearchMemoRequest
 
     key = config.get("OPENROUTER_API_KEY") or ""
     model = (config.get("AI_MODEL") or "").strip()
     if not key.strip() or not model or config.get("AI_PROVIDER") != "openrouter":
         raise ValueError("missing provider settings")
-    request = ResearchMemoRequest(
-        instrument_id="BTCUSD",
-        market_context=scenario(),
-        research_question=(
-            "In this fictional paper trade, what does the move back below resistance "
-            "suggest? Explain how fees affect the apparent profit. Compare a reclaim, "
-            "consolidation and failed breakout. What would invalidate each hypothesis? "
-            "Use only the supplied simulation. Do not invent news, volume or probabilities."
-        ),
-    )
+    request = paper_request()
     with OpenRouterClient(api_key=key, model=model, base_url="https://openrouter.ai/api/v1",
                           max_retries=0, max_tokens=1024, timeout=60) as client:
         result = client.complete(build_memo_messages(request))
@@ -56,10 +32,58 @@ def generate(config):
     return result.model, memo
 
 
+def hosted(config, mode):
+    """Use the deployment guide's short-lived smoke-test identity in memory."""
+    import httpx
+    from jose import jwt
+
+    secret = config.get("SECRET_KEY") or ""
+    if len(secret) < 32:
+        return "Check the AI backend's private SECRET_KEY."
+    token = jwt.encode(
+        {"sub": "openrouter-smoke", "role": "researcher", "exp": int(time.time()) + 300},
+        secret, algorithm=config.get("ALGORITHM") or "HS256",
+    )
+    url = "https://vitrixlab2.pythonanywhere.com/api/v1/ai/mock-trades"
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        with httpx.Client(timeout=90, headers=headers, follow_redirects=False) as client:
+            if mode == "history":
+                response = client.get(url)
+            else:
+                response = client.post(url, params={"refresh": mode == "refresh"})
+            response.raise_for_status()
+            result = response.json()
+            if mode != "history":
+                sample = result["sample"]
+                replay = client.post(url, params={"cache_only": True})
+                replay.raise_for_status()
+                if replay.json() != {"cached": True, "sample": sample}:
+                    return "Cache verification failed. Check --history before retrying."
+                history = client.get(url)
+                history.raise_for_status()
+                if sample not in history.json()["samples"]:
+                    return "Sample missing from recent history."
+                print("History and cache verified:", sample["id"])
+    except httpx.HTTPStatusError as exc:
+        return f"AI API HTTP {exc.response.status_code}. Check deployment and authentication."
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return "AI API verification failed. Check --history before retrying."
+    print(json.dumps(result, indent=2, ensure_ascii=True))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--generate", action="store_true", help="one potentially billable OpenRouter request")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--generate", action="store_true", help="direct provider test without storage")
+    modes.add_argument("--api", action="store_true", help="reuse or generate a saved sample on vitrixlab2")
+    modes.add_argument("--history", action="store_true", help="read saved API samples without generation")
+    modes.add_argument("--refresh", action="store_true", help="generate and save a new billable API sample")
     args = parser.parse_args(argv)
+    if args.api or args.history or args.refresh:
+        mode = "history" if args.history else "refresh" if args.refresh else "api"
+        return hosted(dotenv_values(Path.home() / "trade-data/.env", interpolate=False), mode)
     print(scenario(), flush=True)
     if not args.generate:
         return 0

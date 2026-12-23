@@ -216,6 +216,35 @@ prompt and memo validator. It sends synthetic data only and prints the result
 without saving a record or placing orders. This checks the provider path
 directly. The hosted API, browser login and Vercel proxy are separate checks.
 
+### Saved paper trade runs on vitrixlab2
+
+After updating the QA branch and reloading the ASGI site, run these from
+`~/trade-ai/backend` in the private operator console.
+
+```bash
+.venv/bin/python -I -B pa_mock_trade.py --api
+.venv/bin/python -I -B pa_mock_trade.py --history
+```
+
+The console signs a five-minute researcher token for `openrouter-smoke`.
+The first command checks the returned sample against both the cache and
+history. Use `--refresh` to deliberately pay for another generation.
+Earlier direct CLI runs are outside this history.
+
+With a researcher bearer token, use `/api/v1/ai/mock-trades` on the AI host.
+
+- POST without a body reuses the latest matching sample or calls OpenRouter
+  for the fixed synthetic BTC/USD case. POST with `?cache_only=true` returns
+  404 on a miss without generating. POST with `?refresh=true` appends a run.
+- GET with `?limit=10&offset=0` reads the caller's history newest first.
+  Follow `next_offset` until null. The maximum page size is 50.
+
+The existing persistent `research_records` table stores validated input,
+output and generation metadata under kind `mock_trade`. It also serves as
+the cache, scoped by caller, prompt, scenario and model configuration.
+Entries have no automatic expiry. Cache hits do not append rows.
+Keep DEBUG disabled and the database outside the checkout.
+
 - Async Celery tasks `ai.generate_research_memo` and `ai.generate_signal` remain unimplemented and fail explicitly. The PythonAnywhere profile has no Redis or Celery; use the synchronous `/api/v1/ai/research` and deterministic `/api/v1/ai/signal` endpoints.
 - `/api/v1/ai/signal` never calls OpenRouter and remains deterministic.
 - AI outputs are research artifacts: evidence classification, disclaimers and human-review flags are preserved, and no endpoint places or authorizes orders.
