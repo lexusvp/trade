@@ -31,15 +31,15 @@
 }
 .card[data-movement] {
   background-color: var(--card-surface);
-  --scallop-wash: linear-gradient(110deg, #ffffffed 5%, #ffffffad 58%, #ffffff30);
+  --scallop-wash: linear-gradient(110deg, #ffffff70 5%, #ffffff40 58%, #ffffff15);
 }
 .card[data-movement="gain"] {
-  --card-surface: #f1fcf4;
+  --card-surface: #e6f8ec;
   --scallop: #d9f2e1;
   border-color: #d4e8da;
 }
 .card[data-movement="loss"] {
-  --card-surface: #fff4f4;
+  --card-surface: #ffebeb;
   --scallop: #fbe0e0;
   border-color: #f0dada;
 }

@@ -57,6 +57,28 @@ test("a slow collection keeps static cards after the shimmer and respects reduce
   await expect(page.locator(".feed-placeholder")).toHaveCount(0);
 });
 
+test("one-minute unit P&L tints the entire card only for directional moves", async ({page}) => {
+  const series = ["BTCUSD","ETHUSD","SOLUSD","LINKUSD"].map((symbol, i) => ({
+    symbol, provider:"Example", kind:"last trade", unit:`USD per ${symbol.slice(0,-3)}`,
+    minuteBaseline:["100","102","101",undefined][i],
+    observation:{value:"101",observedAt:"2026-01-01T00:00:00Z"},
+    lastAttempt:{status:"saved",retrievedAt:"2026-01-01T00:00:00Z"}
+  }));
+  await page.route("**/api/market/collection", route => route.fulfill({json:{currency:"USD",series}}));
+  await page.goto("/market/collection");
+  for (const [id, amount, color] of [
+    ["BTCUSD","+$1.00","rgb(230, 248, 236)"], ["ETHUSD","-$1.00","rgb(255, 235, 235)"]
+  ]) {
+    const card = page.locator("#"+id);
+    await expect(card).toContainText("1m P&L / unit");
+    await expect(card).toContainText(amount);
+    await expect(card).toHaveCSS("background-color",color);
+  }
+  await expect(page.locator("#SOLUSD")).toContainText("$0.00");
+  await expect(page.locator("#LINKUSD")).not.toContainText("1m P&L");
+  await expect(page.locator("article[data-movement]")).toHaveCount(2);
+});
+
 test("pagination keeps shared pairs and bookmarks accessible", async ({page}) => {
   await page.setViewportSize({width:320,height:760});
   const series = ["BTCUSD","ETHUSD","SOLUSD","LINKUSD","HBARUSD"].map(symbol => ({

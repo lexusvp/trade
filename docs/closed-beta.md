@@ -23,3 +23,8 @@ from the /login link. Never place it in a URL, issue, or build variable.
 Remove the digest or replace it and reload all backend workers to revoke
 access on the next authenticated request. A new code creates a new workspace.
 Previous data remains in the database. Never reuse an old code.
+
+When the beta API only serves test fixtures, set MARKET_BACKEND_ORIGIN on the
+frontend to the separate market API origin and restart the frontend. The
+collection uses BACKEND_ORIGIN by default. One-minute P&L needs two valid
+observations about a minute apart. Missing comparisons leave cards neutral.
