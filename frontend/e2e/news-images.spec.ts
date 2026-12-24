@@ -47,7 +47,12 @@ for (const path of ["/news", "/news/"+id]) {
     await expect(large).toHaveCSS("opacity","1");
     expect(await large.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(160);
     expect(requests.filter(u=>u.includes("/api/news-photo/"))).toHaveLength(2);
-    expect(requests.some(u=>u.includes("bbci.co.uk") || u.includes("/source-trail/"))).toBe(false);
+    // The related-reading rail independently loads the source-trail blog thumbnail.
+    const thumbnails = await page.locator(".related-rail img").evaluateAll(images =>
+      images.map(image => (image as HTMLImageElement).currentSrc));
+    expect(requests.filter(url => url.includes("bbci.co.uk") ||
+      (url.includes("/source-trail/") && !thumbnails.includes(url)))).toEqual([]);
+    await expect(page.locator('article img[src*="/source-trail/"]')).toHaveCount(0);
   });
 }
 

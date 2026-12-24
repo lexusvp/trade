@@ -82,14 +82,16 @@ export function MarketCollection({ dashboard = false }: { dashboard?: boolean })
             {series?.length ? " Showing the last saved observations." : ""}</p>
           <button className="min-h-11 underline" type="button" disabled={loading} onClick={refresh}>Retry collection</button>
         </div>}
-        {!failed && !series && (
-          <div className="market-loading" role="status" aria-label="Loading observations">
-            <Skeleton width="46%" />
-            <Skeleton variant="value" />
-            <Skeleton width="72%" />
-            <Skeleton width="58%" />
-          </div>
-        )}
+        {!failed && !series && <>
+          <span role="status" className="sr-only">Loading observations</span>
+          {["XAU","EUR","BTC","ETH"].map(asset=><div key={asset} aria-hidden="true"
+            className={dashboard ? styles.quote : "market-loading"}>
+            <div className={styles.pair}><strong>{asset} / USD</strong></div>
+            <Skeleton variant="value" width="68%" height={30}/>
+            <Skeleton className="mt-3" width="82%"/>
+            <Skeleton className="mt-3" width="55%"/>
+          </div>)}
+        </>}
         {series?.length === 0 && <p>No observations collected yet.</p>}
         {series?.filter(row => ["XAUUSD","EURUSD","BTCUSD","ETHUSD"].includes(row.symbol)).map(row => {
           const quote = row.observation;

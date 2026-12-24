@@ -84,8 +84,3 @@ main.frame > .related-rail ul { grid-template-columns:repeat(auto-fit,minmax(min
   .feed-stream .evidence-card { padding: 14px; }
   .feed-stream .evidence-card dl { gap: 6px; }
 }
-
-/* Progressive server sections: keep known labels visible while each data source resolves. */
-.source-progress-section[aria-busy="true"] { min-height: 10rem; }
-.source-progress-section[aria-busy="true"] [role="status"] { display: grid; gap: 12px; }
-.source-progress-section[aria-busy="true"] .skeleton { max-width: 100%; }

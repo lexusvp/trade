@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "../ui-skeleton";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -119,7 +120,13 @@ export function AccountPanel({ page, next }: { page: "login" | "account"; next: 
       </>}
     </div>
       <div className={`feed-stream ${styles.profile}`}>
-    {view.kind === "loading" && <p role="status">Checking your session…</p>}
+    {view.kind === "loading" && <div className="feed-card" aria-busy="true">
+      <p role="status">Checking your session…</p>
+      <div className="mt-4 flex items-center gap-3">
+        {page==="account" && <Skeleton variant="avatar" height={62} width={62}/>}
+        <div className="grid flex-1 gap-3"><Skeleton width="52%" height={20}/><Skeleton width="72%"/></div>
+      </div>
+    </div>}
     {view.kind === "unavailable" && <div className="account-feedback">
       <p role="alert">The account service is unavailable. Please try again.</p>
       <button className="quiet-link" onClick={() => window.location.reload()}>Retry</button>

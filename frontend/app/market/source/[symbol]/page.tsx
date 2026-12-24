@@ -18,17 +18,24 @@ export async function generateMetadata({ params }: { params: Promise<{ symbol: s
   return { title: symbol.toUpperCase() + " market source — Trade Analysis" };
 }
 
-function SectionSkeleton({ title, detail = false }: { title: string; detail?: boolean }) {
-  return (
-    <section aria-label={title} aria-busy="true" className="source-progress-section">
-      <h2 className="text-xl font-semibold">{title}</h2>
-      <div className="mt-4 space-y-3" role="status">
-        <span className="sr-only">Loading {title.toLowerCase()}</span>
-        {detail ? <><Skeleton variant="value" width="48%" height={38} /><Skeleton width="72%" /><Skeleton width="58%" /></> :
-          <><Skeleton width="86%" /><Skeleton width="68%" /></>}
-      </div>
-    </section>
-  );
+function PendingRows({trade=false}:{trade?:boolean}) {
+  const fields = trade ? ["Price","Quantity","Trade time","Trade ID"] :
+    ["Source value","Observed","Saved from retrieval","Last collection attempt"];
+  return <div role="status" aria-busy="true">
+    <span className="sr-only">{trade ? "Loading latest trade" : "Loading saved observation"}</span>
+    {!trade && <Skeleton className="mt-3" width="40%"/>}
+    {!trade && <div className="my-4 grid gap-3 rounded-2xl border p-5" aria-hidden="true">
+      <Skeleton width="32%"/><div className="flex min-h-14 items-center justify-between">
+        <Skeleton width="52%" height={38}/><Skeleton width="28%" height={42} variant="block"/>
+      </div><Skeleton width="24%"/>
+    </div>}
+    <div className={trade ? "divide-y" : "divide-y text-sm"} aria-hidden="true">
+      {fields.map(label=><div key={label} className={label==="Price" ? "flex items-center justify-between p-4 text-xl" : "flex items-center justify-between gap-2 py-3"}>
+        {label}<Skeleton width={label==="Trade ID"?"30%":"44%"}/>
+      </div>)}
+    </div>
+    {!trade && <Skeleton width="40%" className="mt-4"/>}
+  </div>;
 }
 
 async function SavedObservation({ symbol }: { symbol: (typeof collectionSymbols)[number] }) {
@@ -37,19 +44,8 @@ async function SavedObservation({ symbol }: { symbol: (typeof collectionSymbols)
   const quote = row?.observation;
   const attempt = row?.lastAttempt;
   return (
-    <section aria-label="Saved observation" aria-busy="false">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <PairLogo symbol={symbol}/>
-          <div><h2 className="text-xl font-semibold">Saved observation</h2>
-            <p className="text-sm text-[var(--muted)]">{quote?.provider ?? row?.provider} {row && "· " + row.kind}</p>
-          </div>
-        </div>
-        <Link href={"/evidence/" + symbol.toLowerCase()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-3 text-white">
-          <ChartCandlestick size={18} aria-hidden="true" /> View chart
-          <span className="sr-only">for {symbol.slice(0, -3)} / USD</span>
-        </Link>
-      </header>
+    <>
+      <p className="mt-2 text-sm text-[var(--muted)]">{quote?.provider ?? row?.provider} {row && "· " + row.kind}</p>
       {row ? <>
         {quote ? <SourceQuote row={row}/> : <p className="my-4">No observation saved for this pair yet.</p>}
         <dl className="divide-y text-sm tabular-nums">
@@ -64,22 +60,20 @@ async function SavedObservation({ symbol }: { symbol: (typeof collectionSymbols)
         </dl>
         {attempt && <p className="border-t pt-3 text-sm">Collection status · <strong>{attempt.status}</strong></p>}
       </> : <p>{snapshot ? "No collection record for this pair yet." : "Collection storage is unavailable."}</p>}
-    </section>
+    </>
   );
 }
 
 async function LatestTrade({ symbol, base }: { symbol: Parameters<typeof lastTrade>[0]; base: string }) {
   const trade = await lastTrade(symbol).catch(() => null);
   return (
-    <section aria-label="Latest trade" aria-busy="false">
-      <h2 className="text-xl font-semibold">Latest trade · Binance.US</h2>
-      <p className="my-3 text-sm text-[var(--muted)]">Fetched on page load. This trade may differ from the saved price.</p>
+    <>
       {trade ? <dl className="divide-y">
         {[["Price", trade.price + " USD"], ["Quantity", trade.qty + " " + base],
           ["Trade time", new Date(trade.time).toISOString().replace("T", " ").replace("Z", " UTC")], ["Trade ID", String(trade.id)]].map(([name, value]) =>
           <div className={name==="Price" ? "trade-scallops rounded-xl p-4 flex flex-wrap items-center justify-between gap-2 text-xl" : "flex flex-wrap justify-between gap-2 py-3"} key={name}><dt>{name}</dt><dd className="font-semibold tabular-nums">{value}</dd></div>)}
       </dl> : <p>Latest trade unavailable.</p>}
-    </section>
+    </>
   );
 }
 
@@ -104,12 +98,28 @@ export default async function SourcePage({ params }: { params: Promise<{ symbol:
         <Link className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#e1eee6] px-4 font-semibold text-[#234833]" href="/market/source">All sources</Link>
       </div>
       <div className="feed-stream">
-        <Suspense fallback={<SectionSkeleton title="Saved observation" detail />}>
-          <SavedObservation symbol={symbol} />
-        </Suspense>
-        {crypto && <Suspense fallback={<SectionSkeleton title="Latest trade" />}>
-          <LatestTrade symbol={symbol} base={base} />
-        </Suspense>}
+        <section aria-label="Saved observation">
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <PairLogo symbol={symbol}/>
+              <h2 className="text-xl font-semibold">Saved observation</h2>
+            </div>
+            <Link href={"/evidence/" + symbol.toLowerCase()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--green)] px-4 py-3 text-white">
+              <ChartCandlestick size={18} aria-hidden="true" /> View chart
+              <span className="sr-only">for {symbol.slice(0, -3)} / USD</span>
+            </Link>
+          </header>
+          <Suspense fallback={<PendingRows/>}>
+            <SavedObservation symbol={symbol} />
+          </Suspense>
+        </section>
+        {crypto && <section aria-label="Latest trade">
+          <h2 className="text-xl font-semibold">Latest trade · Binance.US</h2>
+          <p className="my-3 text-sm text-[var(--muted)]">Fetched on page load. This trade may differ from the saved price.</p>
+          <Suspense fallback={<PendingRows trade/>}>
+            <LatestTrade symbol={symbol} base={base} />
+          </Suspense>
+        </section>}
       </div>
       <RelatedRail topic="markets"/>
     </main>

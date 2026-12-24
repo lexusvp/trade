@@ -36,7 +36,7 @@ test("a slow collection keeps static cards after the shimmer and respects reduce
     const status = feed.getByRole("status");
     const placeholders = feed.locator(".feed-placeholder");
     await expect(status).toContainText("Reading storage");
-    await expect(placeholders).toHaveCount(3);
+    await expect(placeholders).toHaveCount(4);
     const avatar = placeholders.first().locator(".skeleton-avatar");
     await expect(avatar).toHaveCSS("animation-iteration-count", "2");
     await placeholders.evaluateAll(cards => {

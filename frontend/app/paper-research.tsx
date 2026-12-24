@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "./ui-skeleton";
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -130,6 +131,9 @@ function JournalRuns({ demo }: { demo: boolean }) {
     <small>{demo ? "Free examples · Saved in this tab" :
       "New runs use OpenRouter credits. Review required."}</small>
     <p role="status">{status || (runs.length ? `${runs.length} ${demo ? "sample" : "saved"} run${runs.length === 1 ? "" : "s"}` : "")}</p>
+    {busy && !runs.length && <div aria-busy="true" className={styles.run}>
+      <div className="grid flex-1 gap-2 py-1"><Skeleton width="80%"/><Skeleton width="55%"/></div>
+    </div>}
     {runs.map(sample => <button className={styles.run} key={sample.id} onClick={() => select(sample)}>
       <span>{sample.output.title}<time dateTime={sample.generated_at}>{new Date(sample.generated_at).toLocaleString()} · {sample.generation.model}</time></span>
       <span aria-hidden>→</span>

@@ -6,13 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { paginate } from "../../pagination";
 import Link from "next/link";
 import { PairLogo, Quote, movementFor } from "./quote";
+import { Skeleton } from "../../ui-skeleton";
 import { Flame } from "lucide-react";
 import { names, useActivity, rankPairs, sorts, views, type Activity } from "./activity";
 import { ArrowLeft, Bookmark, Download, FileText, Link2, Newspaper, RefreshCw } from "lucide-react";
 import { collectionUrl, useCollection } from "../../market-collection";
 import { displayTime, sourcePath, type Series } from "@/lib/collection";
 import { chartPairs } from "@/lib/chart-data";
-import { CollectionPlaceholders } from "./placeholders";
+import { CollectionPlaceholders, pageSize } from "./placeholders";
 import styles from "./feed.module.css";
 
 const storageKey = "trade:collection:bookmarks";
@@ -20,7 +21,8 @@ const compactUsd = new Intl.NumberFormat("en-US", {
   style:"currency", currency:"USD", notation:"compact", maximumFractionDigits:2,
 });
 
-function Post({ row, saved, toggle, activity, hot }: {
+function Post({ row, saved, toggle, activity, hot, activityPending }: {
+  activityPending:boolean;
   row: Series; saved: boolean; toggle: () => void; activity?:Activity; hot:boolean;
 }) {
   const { symbol, observation, lastAttempt, provider, kind } = row;
@@ -54,6 +56,9 @@ function Post({ row, saved, toggle, activity, hot }: {
       Latest retrieval {lastAttempt.status === "error" ? "failed" : "returned no data"}.{observation && " Showing the last saved value."}
     </p>}
     <div className={styles.times}>
+      {activityPending && !["XAUUSD","EURUSD"].includes(symbol) && <p aria-busy="true" className={styles.activity}>
+        <Skeleton width="44%" height="1.5em"/><Skeleton width="38%"/>
+      </p>}
       {activity && <p className={styles.activity}>
         <span>24h volume <strong>{compactUsd.format(activity.volume)}</strong></span>
         <span>24h change <strong data-sign={Math.sign(activity.change)}>
@@ -93,7 +98,7 @@ export function CollectionFeed() {
   });
   const query = useSearchParams();
   const onlySaved = query.has("saved");
-  const {tickers,retry} = useActivity();
+  const {tickers,retry,stale} = useActivity();
   const view = query.get("view") ?? "all";
   const sort = query.get("sort") ?? "newest";
   const [search,setSearch] = useState(() => query.get("q") ?? "");
@@ -151,7 +156,7 @@ export function CollectionFeed() {
   const ranked = rankPairs(series ?? [],tickers ?? {},view,sort,search);
   const posts = ranked.posts.filter(row=>!onlySaved || saved.includes(row.symbol));
   const filtered = search || view !== "all" || sort !== "newest";
-  const size = 4;
+  const size = pageSize;
   const index = posts.findIndex(row => row.symbol === target);
   const requested = index < 0 ? query.get("page") ?? "1" : String(1 + Math.floor(index / size));
   const {entries,current,pages} = paginate(posts,requested,size);
@@ -196,20 +201,21 @@ export function CollectionFeed() {
           </button>)}
         </div>
         <div className={styles.hint}>
-          <span>{unavailable ? "24h activity unavailable. Retry with Refresh." :
+          <span>{stale ? "24h activity update failed. Showing previous values." : unavailable ? "24h activity unavailable. Retry with Refresh." :
             !tickers ? "Loading 24h activity…" : view==="up" || view==="down" ?
             "Binance.US · 24h change. Cards show 1m P&L." :
             "Hot · Top 5 crypto pairs by Binance.US 24h USD volume"}</span>
           {filtered && <button onClick={()=>filter({q:"",view:"",sort:""})}>Reset</button>}
         </div>
       </div>
-      {loading && series === null && <CollectionPlaceholders />}
+      {((loading && series === null) || (ready && view!=="all" && !tickers)) &&
+        <div className="space-y-4" aria-busy="true"><CollectionPlaceholders /></div>}
       {ready && !posts.length && (view==="all" || tickers) && <p aria-live="polite" className="rounded-xl bg-white p-5">
         {onlySaved && !saved.length ? "Choose Save on a feed post to follow that instrument here." :
           "No matching pairs. Try another filter or search."}
       </p>}
       {entries.map(row => <Post key={row.symbol} row={row} saved={saved.includes(row.symbol)}
-        activity={tickers?.[row.symbol]} hot={ranked.hot.includes(row.symbol)} toggle={() => toggle(row.symbol)} />)}
+        activityPending={!tickers} activity={tickers?.[row.symbol]} hot={ranked.hot.includes(row.symbol)} toggle={() => toggle(row.symbol)} />)}
       {pages > 1 && <nav aria-label="Pagination" className={styles.pages}>
         <button disabled={current === 1} onClick={() => navigate(current-1)}>Previous</button>
         {Array.from({length:pages},(_,i) => <button key={i} aria-label={`Page ${i+1}`}

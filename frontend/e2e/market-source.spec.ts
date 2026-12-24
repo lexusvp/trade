@@ -10,7 +10,8 @@ test("source directory links every pair and keeps quotes readable on mobile", as
     .toEqual(collectionSymbols.map(sourcePath).sort());
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await links.first().click();
-  await expect(page.getByRole("region",{name:"Saved observation"})).toHaveAttribute("aria-busy","false");
+  await expect(page.getByRole("region",{name:"Saved observation"}).getByRole("link",{name:/View chart/})).toBeVisible();
+  await expect(page.getByRole("region",{name:"Saved observation"}).locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(page.getByRole("link",{name:"All sources"})).toHaveAttribute("href","/market/source");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect((await request.get("/market/source/invalid")).status()).toBe(404);

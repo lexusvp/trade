@@ -8,6 +8,7 @@ export type Activity = {volume:number; change:number};
 type Tickers = Partial<Record<CollectionSymbol,Activity>>;
 export function useActivity() {
   const [tickers,setTickers] = useState<Tickers>();
+  const [failed,setFailed] = useState(false);
   const [revision,update] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -17,9 +18,10 @@ export function useActivity() {
         const response = await fetch("/api/market/activity",{signal:controller.signal});
         if (!response.ok) throw Error();
         const data = await response.json();
-        if (!controller.signal.aborted) setTickers(data);
+        if (!data || !Object.keys(data).length) throw Error();
+        if (!controller.signal.aborted) { setTickers(data); setFailed(false); }
       } catch {
-        if (!controller.signal.aborted) setTickers({});
+        if (!controller.signal.aborted) { setTickers(previous=>previous ?? {}); setFailed(true); }
       } finally {
         if (!controller.signal.aborted) timer = setTimeout(load,60_000);
       }
@@ -27,7 +29,7 @@ export function useActivity() {
     void load();
     return () => {controller.abort(); clearTimeout(timer);};
   },[revision]);
-  return {tickers,retry:()=>update(n=>n+1)};
+  return {tickers,stale:failed && !!tickers && Object.keys(tickers).length>0,retry:()=>update(n=>n+1)};
 }
 
 export const views = {all:"All",hot:"Hot",up:"Gainers",down:"Losers"} as const;
