@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import httpx
+from jose import jwt
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import create_engine, select
@@ -29,6 +30,36 @@ def _completion(payload, model="vendor/model", usage=None):
 
 
 class OpenRouterClientTests(unittest.TestCase):
+    def setUp(self):
+        limiter = patch.object(openrouter, "_attempt_limit", openrouter.AttemptLimit())
+        limiter.start()
+        self.addCleanup(limiter.stop)
+
+    def test_retry_consumes_budget_before_network(self):
+        calls = []
+
+        def fail(request):
+            calls.append(request)
+            return httpx.Response(503)
+
+        with patch.object(openrouter, "_attempt_limit", openrouter.AttemptLimit(per_user=1)), self._client(fail) as client:
+            with self.assertRaises(AIProviderError) as error:
+                client.complete([{"role": "user", "content": "hi"}], subject="a")
+        self.assertEqual(error.exception.status_code, 429)
+        self.assertEqual(len(calls), 1)
+
+    def test_per_subject_and_worker_limits_expire(self):
+        limit = openrouter.AttemptLimit(per_user=1, total=2)
+        with patch.object(openrouter.time, "monotonic", side_effect=[0, 1, 2, 3, 60]):
+            limit.reserve("a")
+            with self.assertRaises(AIProviderError):
+                limit.reserve("a")
+            limit.reserve("b")
+            with self.assertRaises(AIProviderError):
+                limit.reserve("c")
+            limit.reserve("a")
+
+
     def _client(self, handler, **overrides):
         self.sleeps = []
         options = dict(
@@ -67,7 +98,7 @@ class OpenRouterClientTests(unittest.TestCase):
             })
 
         with self._client(handler) as client:
-            result = client.complete([{"role": "user", "content": "hello"}])
+            result = client.complete([{"role": "user", "content": "hello"}], subject="test")
 
         self.assertEqual(captured["url"], "https://openrouter.test/api/v1/chat/completions")
         self.assertEqual(captured["headers"]["authorization"], "Bearer sk-or-test-key")
@@ -116,7 +147,7 @@ class OpenRouterClientTests(unittest.TestCase):
                     patch.object(settings, "AI_PROVIDER", provider), \
                     patch.object(settings, "OPENROUTER_API_KEY", key):
                 with self.assertRaises(AIProviderError) as ctx:
-                    openrouter.complete_chat([{"role": "user", "content": "hello"}])
+                    openrouter.complete_chat([{"role": "user", "content": "hello"}], subject="test")
                 self.assertEqual(ctx.exception.status_code, 503)
                 self.assertEqual(ctx.exception.detail, "AI provider is not configured.")
 
@@ -133,7 +164,7 @@ class OpenRouterClientTests(unittest.TestCase):
             })
 
         with self._client(handler) as client:
-            result = client.complete([{"role": "user", "content": "hello"}])
+            result = client.complete([{"role": "user", "content": "hello"}], subject="test")
 
         self.assertEqual(result.content, "ok")
         self.assertEqual(len(calls), 2)
@@ -162,7 +193,7 @@ class OpenRouterClientTests(unittest.TestCase):
 
                 with self._client(counting_handler) as client:
                     with self.assertRaises(AIProviderError) as ctx:
-                        client.complete([{"role": "user", "content": "hello"}])
+                        client.complete([{"role": "user", "content": "hello"}], subject="test")
                 self.assertEqual(ctx.exception.status_code, status)
                 self.assertEqual(len(calls), expected_calls)
                 self.assertNotIn("sk-or-test-key", ctx.exception.detail)
@@ -178,7 +209,7 @@ class OpenRouterClientTests(unittest.TestCase):
 
         with self._client(handler, max_input_chars=10) as client:
             with self.assertRaises(AIProviderError) as ctx:
-                client.complete([{"role": "user", "content": "x" * 11}])
+                client.complete([{"role": "user", "content": "x" * 11}], subject="test")
 
         self.assertEqual(ctx.exception.status_code, 413)
         self.assertEqual(calls, [])
@@ -233,6 +264,78 @@ class AIResearchEndpointTests(unittest.TestCase):
                 created_at=datetime.now(timezone.utc),
                 payload={"message": message, "reply": {"response": reply}},
             ))
+
+    def test_mock_trade_cache_history_and_owner_boundary(self):
+        path = "/api/v1/ai/mock-trades"
+        client = self._client()
+        completion = _completion(dict(
+            title="Synthetic memo", executive_summary="Sample", bull_case="Reclaim",
+            base_case="Range", bear_case="Breakdown", invalidation_conditions=["Lost support"],
+            confidence="low"), usage={"total_tokens": 110})
+        with patch.object(openrouter, "complete_chat", return_value=completion) as generate:
+            self.assertEqual(client.post(path + "?cache_only=true").status_code, 404)
+            self.assertEqual(client.post(path + "?cache_only=true&refresh=true").status_code, 422)
+            generate.assert_not_called()
+            first = client.post(path)
+            self.assertEqual(first.status_code, 200, first.text)
+            self.assertEqual(generate.call_args.kwargs["subject"], "researcher-1")
+            self.assertFalse(first.json()["cached"])
+            sample = first.json()["sample"]
+            self.assertIn("SIMULATION", sample["input"]["market_context"])
+            self.assertEqual(sample["output"]["bull_case"], "Reclaim")
+            self.assertEqual(sample["generation"]["usage"], {"total_tokens": 110})
+            self.engine.dispose()
+            self.assertEqual(client.post(path).json(), {"cached": True, "sample": sample})
+            generate.assert_called_once()
+            self.assertEqual(len(self._records("mock_trade")), 1)
+            second = client.post(path + "?refresh=true").json()["sample"]
+            self.assertNotEqual(second["id"], sample["id"])
+            self.assertEqual(client.post(path + "?cache_only=true").json()["sample"], second)
+            history = client.get(path + "?limit=1")
+            self.assertIn("no-store", history.headers["cache-control"])
+            self.assertEqual(history.json(), {"samples": [second], "next_offset": 1})
+            self.assertEqual(client.get(path + "?offset=1").json()["samples"], [sample])
+            with patch.object(settings, "AI_MODEL", "different-model"):
+                self.assertEqual(client.post(path + "?cache_only=true").status_code, 404)
+            with patch.dict(app.dependency_overrides, {require_researcher: lambda: {"sub": "other"}}):
+                self.assertEqual(client.get(path).json()["samples"], [])
+                self.assertEqual(client.post(path + "?cache_only=true").status_code, 404)
+            with patch.dict(app.dependency_overrides, {require_researcher: lambda: {}}):
+                self.assertEqual(client.get(path).status_code, 403)
+            self.assertEqual(generate.call_count, 2)
+        with patch.object(openrouter, "complete_chat", return_value=_completion("invalid")):
+            self.assertEqual(client.post(path + "?refresh=true").status_code, 502)
+            self.assertEqual(client.post(path).json()["sample"], second)
+        self.assertEqual(len(self._records("mock_trade")), 2)
+
+    def test_console_verifies_signed_api_replay_and_history(self):
+        from contextlib import nullcontext
+        from pa_mock_trade import hosted
+
+        client = self._client(authenticated=False)
+
+        def connect(**kwargs):
+            client.headers.update(kwargs["headers"])
+            return nullcontext(client)
+
+        completion = _completion(dict(
+            title="Synthetic memo", executive_summary="Sample", bull_case="Reclaim",
+            base_case="Range", bear_case="Breakdown", invalidation_conditions=["Lost support"],
+            confidence="low"))
+        with (patch.object(settings, "SECRET_KEY", "x" * 48),
+              patch.object(openrouter, "complete_chat", return_value=completion) as generate,
+              patch.object(httpx, "Client", side_effect=connect), patch("builtins.print")):
+            for mode in ("api", "api", "history", "refresh"):
+                self.assertEqual(hosted({"SECRET_KEY": settings.SECRET_KEY}, mode), 0)
+            self.assertEqual(generate.call_count, 2)
+        self.assertEqual([r["submitted_by"] for r in self._records("mock_trade")],
+                         ["openrouter-smoke"] * 2)
+
+    def test_mock_trade_requires_authentication(self):
+        client = self._client(authenticated=False)
+        with patch.object(settings, "DEBUG", False):
+            for method in (client.get, client.post):
+                self.assertEqual(method("/api/v1/ai/mock-trades").status_code, 401)
 
     def test_research_memo_calls_openrouter_and_persists_generation_metadata(self):
         model_payload = {
@@ -329,6 +432,17 @@ class AIResearchEndpointTests(unittest.TestCase):
                 self.assertEqual(response.json()["detail"], "AI provider is not configured.")
         self.assertEqual(self._records("summary"), [])
 
+    def test_chat_rejects_missing_or_blank_subject(self):
+        client = self._client(authenticated=False)
+        with patch.object(openrouter, "complete_chat") as complete:
+            for claims in ({}, {"sub": ""}, {"sub": "  "}):
+                token = jwt.encode({"role": "researcher", **claims}, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+                response = client.post("/api/v1/ai/chat", json={"message": "Hello"},
+                                       headers={"Authorization": "Bearer " + token})
+                self.assertEqual(response.status_code, 401)
+            complete.assert_not_called()
+        self.assertEqual(self._records(), [])
+
     def test_ai_endpoints_require_researcher_authentication(self):
         with patch.object(settings, "DEBUG", False), \
                 patch.object(openrouter, "complete_chat") as complete:
@@ -389,7 +503,8 @@ class AIResearchEndpointTests(unittest.TestCase):
         )
         calls = []
 
-        def fake_complete(messages):
+        def fake_complete(messages, *, subject):
+            self.assertEqual(subject, "researcher-1")
             calls.append(messages)
             return completion
 
