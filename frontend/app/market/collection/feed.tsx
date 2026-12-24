@@ -5,47 +5,26 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { paginate } from "../../pagination";
 import Link from "next/link";
-import Image from "next/image";
+import { PairLogo, Quote, movementFor } from "./quote";
 import { Flame } from "lucide-react";
 import { names, useActivity, rankPairs, sorts, views, type Activity } from "./activity";
 import { ArrowLeft, Bookmark, Download, FileText, Link2, Newspaper, RefreshCw } from "lucide-react";
-import { minuteChange, MinuteChange, collectionUrl, useCollection } from "../../market-collection";
+import { collectionUrl, useCollection } from "../../market-collection";
 import { displayTime, sourcePath, type Series } from "@/lib/collection";
 import { chartPairs } from "@/lib/chart-data";
 import { CollectionPlaceholders } from "./placeholders";
 import styles from "./feed.module.css";
 
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", maximumFractionDigits: 8,
-});
-const pnlUsd = new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", maximumFractionDigits: 8, signDisplay: "exceptZero",
-});
 const storageKey = "trade:collection:bookmarks";
-const icons: Record<string, string> = { XAUUSD: "Au", BTCUSD: "₿", ETHUSD: "Ξ", EURUSD: "€" };
-
 const compactUsd = new Intl.NumberFormat("en-US", {
   style:"currency", currency:"USD", notation:"compact", maximumFractionDigits:2,
 });
 
-function PairLogo({symbol}: {symbol:Series["symbol"]}) {
-  const [failed,setFailed] = useState(false);
-  const base = symbol.slice(0,-3);
-  if (failed || symbol === "XAUUSD" || symbol === "EURUSD") {
-    return <span aria-hidden="true" className={styles.avatar} data-symbol={symbol}>{icons[symbol] ?? base}</span>;
-  }
-  return <Image src={`/coins/${base.toLowerCase()}.png`} width={46} height={46} alt=""
-    className={styles.logo} onError={()=>setFailed(true)}/>;
-}
-
 function Post({ row, saved, toggle, activity, hot }: {
   row: Series; saved: boolean; toggle: () => void; activity?:Activity; hot:boolean;
 }) {
-  const { symbol, observation, lastAttempt, provider, unit, kind } = row;
-  const percent = minuteChange(row);
-  const change = percent ?? 0;
-  const delta = percent === null ? null : Number(observation?.value) - Number(row.minuteBaseline);
-  const movement = change > 0 ? "gain" : change < 0 ? "loss" : undefined;
+  const { symbol, observation, lastAttempt, provider, kind } = row;
+  const movement = movementFor(row);
   const [copy, setCopy] = useState("");
   const warning = lastAttempt?.status === "error" || lastAttempt?.status === "empty";
   async function share() {
@@ -70,17 +49,7 @@ function Post({ row, saved, toggle, activity, hot }: {
       </div>
       {chartPairs.some(p => p.symbol === symbol) && <Link className="ml-auto underline" href={"/evidence/"+symbol.toLowerCase()} prefetch={false} aria-label={"Chart for "+symbol}>Chart</Link>}
     </div>
-    <div className={styles.quote}>
-      <div className="text-sm">{observation ? "Last saved value" : "No saved value"}</div>
-      <div className={styles.price}>
-        <p>{observation ? usd.format(Number(observation.value)) : "Unavailable"}</p>
-        {delta !== null && <div className={styles.pnl}>
-          <span><small>1m P&amp;L / unit</small> {pnlUsd.format(delta)}</span>
-          <MinuteChange row={row} plain/>
-        </div>}
-      </div>
-      <div className="text-sm">{unit}</div>
-    </div>
+    <Quote row={row}/>
     {warning && <p className={styles.warning}>
       Latest retrieval {lastAttempt.status === "error" ? "failed" : "returned no data"}.{observation && " Showing the last saved value."}
     </p>}

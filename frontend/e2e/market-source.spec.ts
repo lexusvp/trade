@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
-import { publicSnapshot } from "../lib/collection";
+import { collectionSymbols, publicSnapshot, sourcePath } from "../lib/collection";
+
+test("source directory links every pair and keeps quotes readable on mobile", async ({page,request})=>{
+  await page.setViewportSize({width:320,height:840});
+  await page.goto("/market/source");
+  const links = page.locator('main .feed-stream a');
+  await expect(links).toHaveCount(collectionSymbols.length);
+  expect(await links.evaluateAll(items=>items.map(item=>item.getAttribute("href")).sort()))
+    .toEqual(collectionSymbols.map(sourcePath).sort());
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await links.first().click();
+  await expect(page.getByRole("region",{name:"Saved observation"})).toHaveAttribute("aria-busy","false");
+  await expect(page.getByRole("link",{name:"All sources"})).toHaveAttribute("href","/market/source");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect((await request.get("/market/source/invalid")).status()).toBe(404);
+});
 
 test("the collection adapter projects only branded source paths", () => {
   const url = "https://api.binance.us/api/v3/trades?symbol=ETHUSD&limit=1";
